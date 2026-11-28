@@ -459,10 +459,22 @@
           { name: 'Level 46: Qum Cho\'li', floor: 0xc29b5a, wall: 0xa17638, ceil: 0x7c2d12, accent: 0xfbbf24 },
           { name: 'Level Infinity: Oynalar', floor: 0x1e293b, wall: 0x94a3b8, ceil: 0x0f172a, accent: 0x38bdf8 }
         ];
+        const endlessWallTex = (typeof makeBackroomsWallTex === 'function') ? makeBackroomsWallTex() : null;
+        const endlessFloorTex = (typeof makeCarpetTex === 'function') ? makeCarpetTex() : null;
+        const endlessCeilTex = (typeof makeCeilingTex === 'function') ? makeCeilingTex() : null;
+        if (endlessWallTex) { endlessWallTex.repeat.set(3, 1); }
+        if (endlessFloorTex) { endlessFloorTex.repeat.set(6, 6); }
+        if (endlessCeilTex) { endlessCeilTex.repeat.set(6, 6); }
         const matCache = {};
-        function getMat(hex, rough = 0.8, metal = 0.08) {
-          const k = hex + '_' + rough + '_' + metal;
-          if (!matCache[k]) matCache[k] = new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal });
+        function getMat(hex, rough = 0.8, metal = 0.08, kind = 'wall') {
+          const k = hex + '_' + rough + '_' + metal + '_' + kind;
+          if (!matCache[k]) {
+            const opts = { color: hex, roughness: rough, metalness: metal };
+            if (kind === 'wall' && endlessWallTex) opts.map = endlessWallTex;
+            else if (kind === 'floor' && endlessFloorTex) opts.map = endlessFloorTex;
+            else if (kind === 'ceil' && endlessCeilTex) opts.map = endlessCeilTex;
+            matCache[k] = new THREE.MeshStandardMaterial(opts);
+          }
           return matCache[k];
         }
         const floorGeo = new THREE.PlaneGeometry(CHUNK, CHUNK);
@@ -513,9 +525,9 @@
 
           const boxes = [];
           const pits = [];
-          const wMat = getMat(bm.wall, bm.wall === 0x94a3b8 ? 0.15 : 0.78, bm.wall === 0x94a3b8 ? 0.85 : 0.08);
-          const fMat = getMat(bm.floor, 0.85, 0.05);
-          const cMat = getMat(bm.ceil, 0.9, 0.05);
+          const wMat = getMat(bm.wall, bm.wall === 0x94a3b8 ? 0.15 : 0.78, bm.wall === 0x94a3b8 ? 0.85 : 0.08, 'wall');
+          const fMat = getMat(bm.floor, 0.88, 0.04, 'floor');
+          const cMat = getMat(bm.ceil, 0.92, 0.04, 'ceil');
           const lampMat = new THREE.MeshBasicMaterial({ color: bm.accent });
 
           // Floor & Architecture Preset
@@ -610,46 +622,66 @@
             grp.add(archBeam);
           }
 
-          // Deterministic obstacles per chunk scaled to cH
-          const lay = (activeAiDimension && activeAiDimension.layout) ? activeAiDimension.layout : 'pillar_hall';
-          const slots = lay === 'tight_maze'
-            ? [[-10, -10], [0, -10], [10, -10], [-10, 0], [10, 0], [-10, 10], [0, 10], [10, 10]]
-            : [[-9, -9], [9, -9], [-9, 9], [9, 9]];
-          slots.forEach(([sx, sz], idx) => {
-            if (arch === 'abyss_bridges' && !isSpawnSafe && (h % 3 !== 0)) return;
-            const bit = (h >>> ((idx * 3) % 24)) & 7;
-            if (lay === 'open_void' && bit < 5) return;
-            if (lay === 'pillar_hall' && bit < 2) return;
-            const ax = wx + sx, az = wz + sz;
-            if (arch === 'neon_server_corridors') {
-              const rack = new THREE.Mesh(new THREE.BoxGeometry(2.2, cH, 4.4), wMat);
-              rack.position.set(sx, cH * 0.5, sz);
-              const led = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.14, 3.8), lampMat);
-              led.position.set(sx, cH * 0.65, sz);
-              grp.add(rack, led);
-              boxes.push({ x: ax, z: az, halfX: 1.1, halfZ: 2.2 });
-            } else if (lay === 'long_corridors') {
-              const wv = new THREE.Mesh(new THREE.BoxGeometry(1.0, cH, 10.0), wMat);
-              wv.position.set(sx, cH * 0.5, sz);
-              grp.add(wv);
-              boxes.push({ x: ax, z: az, halfX: 0.5, halfZ: 5.0 });
-            } else if (lay === 'pillar_hall' || bit < 4) {
-              const pil = new THREE.Mesh(new THREE.BoxGeometry(3.2, cH, 3.2), wMat);
-              pil.position.set(sx, cH * 0.5, sz);
-              grp.add(pil);
-              boxes.push({ x: ax, z: az, halfX: 1.6, halfZ: 1.6 });
-            } else if (bit === 5) {
-              const wh = new THREE.Mesh(new THREE.BoxGeometry(10.0, cH, 1.0), wMat);
-              wh.position.set(sx, cH * 0.5, sz);
-              grp.add(wh);
-              boxes.push({ x: ax, z: az, halfX: 5.0, halfZ: 0.5 });
-            } else {
-              const wv = new THREE.Mesh(new THREE.BoxGeometry(1.0, cH, 10.0), wMat);
-              wv.position.set(sx, cH * 0.5, sz);
-              grp.add(wv);
-              boxes.push({ x: ax, z: az, halfX: 0.5, halfZ: 5.0 });
+          // Overhead Backrooms 4-panel fluorescent ceiling grid per chunk
+          if (lightStyle === 'fluorescent') {
+            [[-6, -6], [6, -6], [-6, 6], [6, 6]].forEach(([lx, lz]) => {
+              const lp = new THREE.Mesh(lightGeo, lampMat);
+              lp.position.set(lx, cH - 0.06, lz);
+              grp.add(lp);
+            });
+          }
+          // Real Backrooms Labyrinth walls, rooms & doorways (never a flat empty board!)
+          const trimMat = getMat(0x272018, 0.85, 0.05, 'trim');
+          const addMazeWall = (sx, sz, lenX, lenZ) => {
+            const wm = new THREE.Mesh(new THREE.BoxGeometry(lenX, cH, lenZ), wMat);
+            wm.position.set(sx, cH * 0.5, sz);
+            const bb = new THREE.Mesh(new THREE.BoxGeometry(lenX + 0.04, 0.16, lenZ + 0.04), trimMat);
+            bb.position.set(sx, 0.08, sz);
+            grp.add(wm, bb);
+            boxes.push({ x: wx + sx, z: wz + sz, halfX: lenX * 0.5, halfZ: lenZ * 0.5 });
+          };
+          const lay = (activeAiDimension && activeAiDimension.layout) ? activeAiDimension.layout : 'tight_maze';
+          if (arch !== 'abyss_bridges' || isSpawnSafe) {
+            // Outer room dividers with guaranteed 4.8m wide doorways on all 4 cardinal sides
+            const halfC = CHUNK * 0.5;
+            if ((h & 1) || lay === 'tight_maze') {
+              addMazeWall(-7.2, -halfC + 0.35, 9.2, 0.7);
+              addMazeWall(7.2, -halfC + 0.35, 9.2, 0.7);
             }
-          });
+            if (((h >>> 1) & 1) || lay === 'tight_maze') {
+              addMazeWall(-halfC + 0.35, -7.2, 0.7, 9.2);
+              addMazeWall(-halfC + 0.35, 7.2, 0.7, 9.2);
+            }
+            // Inner labyrinth corridors & partitions (skip exact spawn center 0,0 in chunk 0,0)
+            const pat = (h >>> 2) & 3;
+            if (!(cx === 0 && cz === 0)) {
+              if (pat === 0) {
+                addMazeWall(-5.2, 0, 8.4, 0.75);
+                addMazeWall(5.2, -4.5, 0.75, 8.2);
+                addMazeWall(4.8, 6.2, 7.4, 0.75);
+              } else if (pat === 1) {
+                addMazeWall(0, -5.2, 0.75, 8.4);
+                addMazeWall(-5.5, 4.8, 8.2, 0.75);
+                addMazeWall(5.5, 4.8, 0.75, 7.6);
+              } else if (pat === 2) {
+                addMazeWall(-5.8, -5.0, 0.75, 8.4);
+                addMazeWall(5.8, 5.0, 0.75, 8.4);
+                addMazeWall(0, 0.4, 7.2, 0.75);
+              } else {
+                addMazeWall(-5.5, -5.5, 2.2, 2.2);
+                addMazeWall(5.5, -5.5, 2.2, 2.2);
+                addMazeWall(-5.5, 5.5, 2.2, 2.2);
+                addMazeWall(5.5, 5.5, 2.2, 2.2);
+                addMazeWall(0, -5.5, 6.8, 0.75);
+              }
+            } else {
+              // Chunk (0,0) spawn lobby with clean Backrooms hallway framing
+              addMazeWall(-6.5, -5.5, 0.75, 8.0);
+              addMazeWall(6.5, -5.5, 0.75, 8.0);
+              addMazeWall(-6.5, 6.0, 6.0, 0.75);
+              addMazeWall(6.5, 6.0, 6.0, 0.75);
+            }
+          }
           levelEndlessGroup.add(grp);
           return { grp, boxes, pits };
         }
@@ -1109,21 +1141,20 @@
           const pend = window.__zulmatPendingGlbs || 0;
           if (pend > maxPend) maxPend = pend;
           const elapsed = Date.now() - t0;
-          const realRatio = pend === 0 ? 1 : Math.max(0.15, (maxPend - pend) / maxPend);
-          const pct = pend === 0 ? 100 : Math.min(96, Math.round(realRatio * 96));
+          const timePct = Math.min(95, 24 + Math.round((elapsed / 1800) * 71));
+          const realRatio = pend === 0 ? 1 : Math.max(0.24, (maxPend - pend) / maxPend);
+          const pct = pend === 0 ? 100 : Math.max(timePct, Math.min(96, Math.round(realRatio * 96)));
           if (bar) bar.style.width = pct + '%';
-          if ((pend === 0 && elapsed >= 600) || elapsed >= 15000) {
+          if ((pend === 0 && elapsed >= 450) || elapsed >= 2200) {
             clearInterval(window.__zulmatLoadPoll);
             if (bar) bar.style.width = '100%';
-            try { renderer.compile(scene, camera); renderer.render(scene, camera); } catch (e) {}
+            try { renderer.render(scene, camera); } catch (e) {}
             requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                ov.classList.add('hidden');
-                if (state.started && !state.ended) state.paused = false;
-              });
+              ov.classList.add('hidden');
+              if (state.started && !state.ended) state.paused = false;
             });
           }
-        }, 100);
+        }, 80);
       };
 
       function resetGame(lvl) {
@@ -1142,9 +1173,7 @@
         setTimeout(() => Sound.playZoneBgm(state.zone), 60);
         const cur = state.currentLevel;
         ensureLevelBuilt(cur);
-        try { renderer.compile(scene, camera); } catch (e) {}
         const th = LEVEL_THEMES[cur] || LEVEL_THEMES[0];
-        if (state.started && window.__zulmatShowLevelLoading) window.__zulmatShowLevelLoading(th.title || ('LEVEL ' + cur));
         state.zone = ({ 1: 'level1', 2: 'level2', 37: 'level37', run: 'levelrun', fun: 'levelfun', 94: 'level94', 922: 'level922', 9: 'level9', 10: 'level10', 11: 'level11', end: 'levelend', 61: 'level61', 3: 'level3', 4: 'level4', 5: 'level5', 6: 'level6', 7: 'level7', 8: 'level8', 188: 'level188', 974: 'level974', 14: 'level14', 15: 'level15', 22: 'level22', 46: 'level46', manila: 'levelmanila', mirror: 'levelmirror', 33: 'level33', 36: 'level36', shady: 'levelshady', 3999: 'level3999' })[cur] || 'level0';
         metroLobbyGroup.visible = false;
         level0Group.visible = (cur === 0);

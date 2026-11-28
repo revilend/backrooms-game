@@ -154,11 +154,14 @@
           if (!window.__zulmatMenuHero) {
             window.__zulmatMenuHero = { loading: true, ready: false, group: new THREE.Group(), holder: new THREE.Group(), mixer: null, cache: {}, skin: null };
             const hg = window.__zulmatMenuHero.group;
-            hg.position.set(-1.35, 0, 1.85);
-            hg.rotation.y = 0.25;
-            const rimL = new THREE.PointLight(0xfef9c3, 2.6, 12);
-            rimL.position.set(0.2, 2.2, 2.2);
-            hg.add(rimL, window.__zulmatMenuHero.holder);
+            // Clear open Metro platform position (far away from concrete pillars at x=-3/-1.5)
+            hg.position.set(0.15, 0, 1.55);
+            hg.rotation.y = 0.18;
+            const rimL = new THREE.PointLight(0xfffbeb, 3.2, 14);
+            rimL.position.set(0.0, 2.35, 2.3);
+            const fillL = new THREE.PointLight(0xdbeafe, 1.4, 10);
+            fillL.position.set(-1.4, 1.6, 1.8);
+            hg.add(rimL, fillL, window.__zulmatMenuHero.holder);
             if (typeof metroLobbyGroup !== 'undefined' && metroLobbyGroup) metroLobbyGroup.add(hg);
             else level0Group.add(hg);
             const SKIN_FILES = {
@@ -211,15 +214,15 @@
           }
           const skPanelOpen = document.getElementById('start-skins-panel');
           if (skPanelOpen && !skPanelOpen.classList.contains('hidden')) {
-            // Character showcase camera: places large 3D character on the LEFT, compact selector on the RIGHT
-            camera.position.set(-1.35, 1.18, 4.35);
+            // Character showcase camera: unobstructed 3D character on the LEFT, compact selector on the RIGHT
+            camera.position.set(0.35, 1.18, 4.15);
             camera.rotation.order = 'YXZ';
-            camera.lookAt(-0.68, 0.92, 1.85);
+            camera.lookAt(0.78, 0.92, 1.55);
           } else {
-            const pOff = Math.sin(animT * 0.16) * 0.38;
-            camera.position.set(-1.10 + pOff * 0.45, 1.68 + Math.sin(animT * 0.6) * 0.018, 4.55 + pOff * 0.20);
+            const pOff = Math.sin(animT * 0.16) * 0.30;
+            camera.position.set(0.35 + pOff * 0.35, 1.52 + Math.sin(animT * 0.6) * 0.015, 4.45 + pOff * 0.12);
             camera.rotation.order = 'YXZ';
-            camera.lookAt(0.45, 1.32, -2.55);
+            camera.lookAt(0.20, 1.12, -1.80);
           }
           renderer.render(scene, camera);
           return;
@@ -613,7 +616,7 @@
               metroTrain.openAmt = Math.min(1, metroTrain.openAmt + dt * 1.6);
               if (metroTrain.doorL) metroTrain.doorL.position.x = -0.4 - metroTrain.openAmt * 0.68;
               if (metroTrain.doorR) metroTrain.doorR.position.x = 0.4 + metroTrain.openAmt * 0.68;
-              if (metroTrain.glbMixer) metroTrain.glbMixer.setTime(3.875 + (4.250 - 3.875) * metroTrain.openAmt);
+              if (metroTrain.glbMixer) { const _t0 = metroTrain.doorT0 !== undefined ? metroTrain.doorT0 : 3.875; const _t1 = metroTrain.doorT1 !== undefined ? metroTrain.doorT1 : 4.250; metroTrain.glbMixer.setTime(_t0 + (_t1 - _t0) * metroTrain.openAmt); }
             } else if (state.trainAnim === 'departing') {
               state.trainTimer += dt;
               const t = state.trainTimer;
@@ -623,7 +626,7 @@
               metroTrain.openAmt = Math.max(0, 1 - t / 0.65);
               if (metroTrain.doorL) metroTrain.doorL.position.x = -0.4 - metroTrain.openAmt * 0.68;
               if (metroTrain.doorR) metroTrain.doorR.position.x = 0.4 + metroTrain.openAmt * 0.68;
-              if (metroTrain.glbMixer) metroTrain.glbMixer.setTime(3.875 + (4.250 - 3.875) * metroTrain.openAmt);
+              if (metroTrain.glbMixer) { const _t0 = metroTrain.doorT0 !== undefined ? metroTrain.doorT0 : 3.875; const _t1 = metroTrain.doorT1 !== undefined ? metroTrain.doorT1 : 4.250; metroTrain.glbMixer.setTime(_t0 + (_t1 - _t0) * metroTrain.openAmt); }
               // 0.65s - departDur: train accelerates smoothly into the dark tunnel synced to voice duration!
               let tx = 0;
               if (t > 0.65) {
@@ -656,14 +659,15 @@
               return;
             }
 
-            // Let player walk around inside the Metro train carriage freely; show sleek BEKAT TANLASH pill inside
+            // Hide floating HUD button — player controls destination via the 3D Touchscreen Panel inside the train!
             const elBoardPill = document.getElementById('btn-metro-board');
+            if (elBoardPill) elBoardPill.classList.add('hidden');
             const insideTrain = (state.trainAnim === 'parked' && state.pos.z <= -2.30 && Math.abs(state.pos.x) < 7.6);
-            if (elBoardPill) {
-              const stOv = document.getElementById('station-overlay');
-              const stOpen = stOv && !stOv.classList.contains('hidden');
-              elBoardPill.classList.toggle('hidden', !insideTrain || stOpen);
+            if (insideTrain && !window.__zulmatPanelHintShown) {
+              window.__zulmatPanelHintShown = true;
+              if (typeof showToast === 'function') showToast("Vagon ichidagi sensorli panelga bosing!");
             }
+            if (!insideTrain) window.__zulmatPanelHintShown = false;
 
             nearMetroReturn = false;
             nearMetroTrain = false;
@@ -2411,3 +2415,28 @@
       }
 
       animate();
+
+      // 3D Diegetic Touchscreen Panel tap/click handler inside Metro train
+      (function bindMetroTouchPanel() {
+        const rc = new THREE.Raycaster();
+        const ndc = new THREE.Vector2();
+        let downX = 0, downY = 0;
+        const dom = renderer && renderer.domElement;
+        if (!dom) return;
+        dom.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; }, { passive: true });
+        dom.addEventListener('pointerup', (e) => {
+          if (!state.started || state.paused || state.zone !== 'metro_lobby' || state.trainAnim !== 'parked') return;
+          if (!metroTrain || !metroTrain.touchPanel) return;
+          if (Math.hypot(e.clientX - downX, e.clientY - downY) > 18) return; // ignore camera drag
+          const rect = dom.getBoundingClientRect();
+          ndc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+          ndc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+          rc.setFromCamera(ndc, camera);
+          const hits = rc.intersectObjects([metroTrain.touchPanel], true);
+          if (hits && hits.length > 0 && hits[0].distance <= 5.5) {
+            if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+            if (typeof openStationMenu === 'function') openStationMenu();
+          }
+        });
+      })();
+

@@ -1235,7 +1235,7 @@
         scene.add(root);
 
         let mixer = null, walkAct = null, glbLoaded = false, loadedSkinId = null;
-        let rArmBone = null, rForeBone = null, rHandBone = null, lHandBone = null;
+        let rArmBone = null, rForeBone = null, rHandBone = null, lHandBone = null, lThighBone = null, rThighBone = null, lShinBone = null, rShinBone = null, lArmBone = null, fpWalkPhase = 0;
         window.__zulmatGetGlbHand = () => rHandBone ? { hand: rHandBone, arm: rArmBone, fore: rForeBone } : null;
         window.__zulmatGetGlbLeftHand = () => lHandBone ? { hand: lHandBone } : null;
         function ensureGlbBody() {
@@ -1245,7 +1245,7 @@
           if (loadedSkinId === sid) return;
           loadedSkinId = sid;
           glbLoaded = false;
-          rHandBone = null; rForeBone = null; rArmBone = null; mixer = null; walkAct = null;
+          rHandBone = null; lHandBone = null; rForeBone = null; rArmBone = null; lArmBone = null; lThighBone = null; rThighBone = null; lShinBone = null; rShinBone = null; mixer = null; walkAct = null;
           while (glbWrap.children.length) glbWrap.remove(glbWrap.children[0]);
           const map = {
             businessman: 'player_businessman.glb',
@@ -1276,7 +1276,12 @@
                   if (!rHandBone && /(righthand|hand[._]r|wrist[._]r)/i.test(bn) && !/(thumb|index|middle|ring|pinky|finger)/i.test(bn)) rHandBone = o;
                   else if (!lHandBone && /(lefthand|hand[._]l|wrist[._]l)/i.test(bn) && !/(thumb|index|middle|ring|pinky|finger)/i.test(bn)) lHandBone = o;
                   else if (!rForeBone && /(rightforearm|forearm_r|lowerarm_r)/i.test(bn)) rForeBone = o;
-                  else if (!rArmBone && /(rightarm|upperarm_r|arm_r)/i.test(bn) && !/fore/i.test(bn)) rArmBone = o;
+                  else if (!rArmBone && /(rightarm|upperarm_r|arm_r|upper_arm[._]r)/i.test(bn) && !/fore/i.test(bn)) rArmBone = o;
+                  else if (!lArmBone && /(leftarm|upperarm_l|arm_l|upper_arm[._]l)/i.test(bn) && !/fore/i.test(bn)) lArmBone = o;
+                  else if (!lThighBone && /(leftupleg|thigh[._]l|upperleg[._]l|hip[._]l)/i.test(bn)) lThighBone = o;
+                  else if (!rThighBone && /(rightupleg|thigh[._]r|upperleg[._]r|hip[._]r)/i.test(bn)) rThighBone = o;
+                  else if (!lShinBone && /(leftleg|shin[._]l|calf[._]l|lowerleg[._]l)/i.test(bn) && !/upleg|upper/i.test(bn)) lShinBone = o;
+                  else if (!rShinBone && /(rightleg|shin[._]r|calf[._]r|lowerleg[._]r)/i.test(bn) && !/upleg|upper/i.test(bn)) rShinBone = o;
                 }
               });
               glbWrap.add(mdl);
@@ -1319,6 +1324,26 @@
               walkAct.paused = true;
             }
             mixer.update(dt);
+          }
+          // Procedural leg/arm stride swing so looking down ALWAYS shows real footsteps on all 10 skins
+          if (spd > 0.25) {
+            fpWalkPhase += dt * (spd > 5.0 ? 11.2 : 7.8);
+            const sw = Math.sin(fpWalkPhase) * (spd > 5.0 ? 0.56 : 0.42);
+            if (lThighBone) lThighBone.rotation.x = sw;
+            if (rThighBone) rThighBone.rotation.x = -sw;
+            if (lShinBone) lShinBone.rotation.x = Math.max(0, -sw * 0.72);
+            if (rShinBone) rShinBone.rotation.x = Math.max(0, sw * 0.72);
+            if (lArmBone) lArmBone.rotation.x = -sw * 0.45;
+            if (rArmBone && !radarActive) rArmBone.rotation.x = sw * 0.45;
+            glbWrap.position.y = Math.abs(Math.sin(fpWalkPhase)) * 0.055;
+          } else {
+            if (lThighBone) lThighBone.rotation.x *= 0.82;
+            if (rThighBone) rThighBone.rotation.x *= 0.82;
+            if (lShinBone) lShinBone.rotation.x *= 0.82;
+            if (rShinBone) rShinBone.rotation.x *= 0.82;
+            if (lArmBone) lArmBone.rotation.x *= 0.82;
+            if (rArmBone && !radarActive) rArmBone.rotation.x *= 0.82;
+            glbWrap.position.y *= 0.82;
           }
           if (radarActive && rArmBone) {
             rArmBone.rotation.x = -0.95;

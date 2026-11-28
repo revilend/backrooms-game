@@ -166,13 +166,13 @@
         [-9, -3, 3, 9].forEach((lx, idx) => {
           const housing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.34), darkMetalMat);
           housing.position.set(lx, 4.65, 2.2);
-          metroLobbyGroup.add(housing);
+          procStationGroup.add(housing);
           const tubeMat = new THREE.MeshBasicMaterial({ color: 0xe6f2ec });
           const tube = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.16), tubeMat);
           tube.position.set(lx, 4.56, 2.2);
-          metroLobbyGroup.add(tube);
+          procStationGroup.add(tube);
           if (idx === 1 || idx === 2) {
-            const pl = new THREE.PointLight(0xd9ece6, 0.58, 16, 1.5);
+            const pl = new THREE.PointLight(0xeef6f2, 1.25, 22, 1.3);
             pl.position.set(lx, 4.1, 2.2);
             metroLobbyGroup.add(pl);
             metroFlickLights.push({ light: pl, mat: tubeMat, phase: idx * 2.1 });
@@ -183,14 +183,14 @@
         [-8, -2.8, 2.8, 8].forEach((px) => {
           const pil = new THREE.Mesh(new THREE.BoxGeometry(0.85, 5.1, 0.85), tileMat);
           pil.position.set(px, 2.55, 2.1);
-          metroLobbyGroup.add(pil);
+          procStationGroup.add(pil);
           metroBoxes.push({ x: px, z: 2.1, halfX: 0.48, halfZ: 0.48 });
         });
 
         // Real 3D GLB Metro Waiting Benches (bench.glb with collision!)
         [-5.4, 5.4].forEach((bx) => {
           if (typeof loadGlbIntoGroup === 'function') {
-            loadGlbIntoGroup('bench.glb', metroLobbyGroup, { x: bx, y: 0, z: 4.9, rotY: Math.PI, targetH: 0.92 });
+            loadGlbIntoGroup('bench.glb', procStationGroup, { x: bx, y: 0, z: 4.9, rotY: Math.PI, targetH: 0.92 });
           }
           metroBoxes.push({ x: bx, z: 4.9, halfX: 1.15, halfZ: 0.42 });
         });
@@ -198,17 +198,17 @@
         // Metro Station Upgrade: Ticket Turnstiles + Wall Tile Trim + Glowing Station Lightboxes
         const trimBand = new THREE.Mesh(new THREE.BoxGeometry(28, 0.24, 0.08), new THREE.MeshBasicMaterial({ color: 0xca8a04 }));
         trimBand.position.set(0, 2.2, 6.55);
-        metroLobbyGroup.add(trimBand);
+        procStationGroup.add(trimBand);
         [-10.5, -9.2, -7.9].forEach((tx) => {
           const gate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.05, 1.15), darkMetalMat);
           gate.position.set(tx, 0.52, 5.4);
           const ind = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.14), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
           ind.position.set(tx, 1.07, 4.95);
-          metroLobbyGroup.add(gate, ind);
+          procStationGroup.add(gate, ind);
           metroBoxes.push({ x: tx, z: 5.4, halfX: 0.18, halfZ: 0.62 });
         });
         if (typeof loadGlbIntoGroup === 'function') {
-          loadGlbIntoGroup('vending_machine.glb', metroLobbyGroup, { x: 11.4, y: 0, z: 5.4, rotY: -Math.PI / 2, targetH: 2.05 });
+          loadGlbIntoGroup('vending_machine.glb', procStationGroup, { x: 11.4, y: 0, z: 5.4, rotY: -Math.PI / 2, targetH: 2.05 });
           metroBoxes.push({ x: 11.4, z: 5.4, halfX: 0.65, halfZ: 0.65 });
         }
 
@@ -288,37 +288,93 @@
         };
         if (typeof gltfLoader !== 'undefined') {
           const stRoot = new THREE.Group();
-          // Station raw bounds are cm: M_Tiled_Floor y=50 (0.50m), M_Wood track z=+310 (3.10m)
-          stRoot.scale.setScalar(0.01);
-          stRoot.position.set(0, -0.50, -7.70);
           metroLobbyGroup.add(stRoot);
-          let stPartsLoaded = 0;
-          let stPartsFailed = 0;
-          const onStationGlb = (gltf) => {
+          const onMetroGlb = (gltf) => {
             try {
               const st = gltf.scene;
               if (typeof stripGltfLights === 'function') stripGltfLights(st);
+              st.updateMatrixWorld(true);
+              const _tb = new THREE.Box3();
+              st.traverse((o) => {
+                if (o.isMesh) {
+                  const nm = o.name || '';
+                  if (/subway_car|trains_01|seats\.|railing_v/i.test(nm)) {
+                    o.visible = false;
+                    return;
+                  }
+                  if (!/road_rails|tile_tile|tiles|concrete|tactile/i.test(nm)) {
+                    _tb.setFromObject(o);
+                    // Hide ALL 86 parked-train meshes (doors, glass, seats, handrails, chassis) inside exact train track volume
+                    if (_tb.min.x >= -10.1 && _tb.max.x <= -5.7 && _tb.max.y <= -0.1 && _tb.min.z >= 24.0 && _tb.max.z <= 49.0) {
+                      o.visible = false;
+                      return;
+                    }
+                  }
+                }
+                if (o.isMesh && o.material) {
+                  o.frustumCulled = false;
+                  const mats = Array.isArray(o.material) ? o.material : [o.material];
+                  mats.forEach((mt) => {
+                    if (mt.metalness !== undefined && mt.metalness > 0.35) mt.metalness = 0.2;
+                    if (mt.roughness !== undefined && mt.roughness < 0.4) mt.roughness = 0.65;
+                    mt.side = THREE.DoubleSide;
+                    mt.needsUpdate = true;
+                  });
+                }
+              });
               stRoot.add(st);
-              stPartsLoaded++;
-              if (stPartsLoaded >= 3) procStationGroup.visible = false;
-              if (stPartsLoaded >= 3) {
-                window.__zulmatMetroGlbReady = true;
-                const stOvEl = document.getElementById('start-overlay');
-                if (stOvEl) stOvEl.classList.add('glb-ready');
+              // Exact 1:1 alignment verified from Elbolillo metro.glb (22.8m x 13.0m x 67.0m):
+              // rotY = -PI/2 maps (x, y, z) -> (-z, y, x):
+              // Platform floor y=-4.05 + 4.05 => Y=0.00m | Track x=-7.64 + 3.09 => Z=-4.55m (exact trainGroup.z!)
+              // Yellow edge x=-4.81 + 3.09 => Z=-1.72m | Back tiled wall x=+3.15 + 3.09 => Z=+6.24m
+              stRoot.scale.setScalar(1.0);
+              stRoot.rotation.y = -Math.PI / 2;
+              stRoot.position.set(16.0, 4.05, 3.09);
+              // Hide 100% of procedural station geometry so ONLY the real metro.glb + animated train are visible!
+              procStationGroup.visible = false;
+              // Clean platform boundaries matching real metro.glb platform (X: -20..+20, Z: -1.8..+5.9)
+              metroBoxes.length = 0;
+              metroBoxes.push({ x: 0, z: 6.15, halfX: 22.0, halfZ: 0.45 });       // Back tiled wall
+              metroBoxes.push({ x: -12.0, z: -2.05, halfX: 9.6, halfZ: 0.40 });   // Track edge left of doors
+              metroBoxes.push({ x: 12.0, z: -2.05, halfX: 9.6, halfZ: 0.40 });    // Track edge right of doors
+              metroBoxes.push({ x: 0, z: -5.85, halfX: 9.2, halfZ: 0.35 });       // Train far interior wall
+              metroBoxes.push({ x: -8.6, z: -4.2, halfX: 0.4, halfZ: 2.0 });      // Train left interior end
+              metroBoxes.push({ x: 8.6, z: -4.2, halfX: 0.4, halfZ: 2.0 });       // Train right interior end
+              metroBoxes.push({ x: -20.5, z: 2.0, halfX: 0.6, halfZ: 5.0 });      // Left tunnel/stairs end
+              metroBoxes.push({ x: 20.5, z: 2.0, halfX: 0.6, halfZ: 5.0 });       // Right tunnel end
+              // Warm overhead subway ceiling lights along the 44m platform
+              if (!stRoot.userData.lightsAdded) {
+                stRoot.userData.lightsAdded = true;
+                [[-12, 4.1, 1.5], [-4, 4.1, 1.5], [4, 4.1, 1.5], [12, 4.1, 1.5]].forEach(([lx, ly, lz]) => {
+                  const hl = new THREE.PointLight(0xeef6f2, 1.15, 22, 1.35);
+                  hl.position.set(lx, ly, lz);
+                  metroLobbyGroup.add(hl);
+                });
               }
-              if (trainGroup && trainGroup.position.y < -0.6) trainGroup.position.y = -0.48;
+              if (trainGroup) trainGroup.position.y = -1.28;
+              window.__zulmatMetroGlbReady = true;
+              const stOvEl = document.getElementById('start-overlay');
+              if (stOvEl) stOvEl.classList.add('glb-ready');
             } catch (e) {}
           };
-          ['metro_station_1.glb', 'metro_station_2.glb', 'metro_station_3.glb'].forEach((fname) => {
-            loadGlbWithFallback(fname, onStationGlb, () => {
-              stPartsFailed++;
-            });
-          });
+          loadGlbWithFallback('metro.glb', onMetroGlb, () => {});
         }
         if (typeof gltfLoader !== 'undefined') {
           loadGlbWithFallback('subway_train.glb', (gltf) => {
             const tm = gltf.scene;
             stripGltfLights(tm);
+            // Hide floating "Please Read!" sign plane inside Transperth A-series GLB (creator credited in Credits)
+            let isTransperth = false;
+            tm.traverse((o) => {
+              const nm = o.name || '';
+              if (/please.?read|^plane$|pantograph/i.test(nm) || (o.material && o.material.name && /please.?read/i.test(o.material.name))) {
+                o.visible = false;
+                isTransperth = true;
+              }
+              if (o.isMesh) o.frustumCulled = false;
+            });
+            const clip0 = (gltf.animations && gltf.animations[0]) ? gltf.animations[0] : null;
+            if (clip0 && clip0.name === 'Doors') isTransperth = true;
             tm.updateMatrixWorld(true);
             const tb = new THREE.Box3().setFromObject(tm);
             const tsz = new THREE.Vector3(); tb.getSize(tsz);
@@ -326,26 +382,78 @@
             tm.updateMatrixWorld(true);
             const tb2 = new THREE.Box3().setFromObject(tm);
             const tsz2 = new THREE.Vector3(); tb2.getSize(tsz2);
-            const sc = 3.05 / Math.max(0.1, tsz2.y);
+            // Transperth A-series has tall roof pantograph (6.18m total -> 0.80 scale puts car roof at 3.2m inside 4.7m tunnel)
+            const sc = isTransperth ? 0.80 : (3.05 / Math.max(0.1, tsz2.y));
             tm.scale.setScalar(sc);
             tm.updateMatrixWorld(true);
             const tb3 = new THREE.Box3().setFromObject(tm);
             const tctr = new THREE.Vector3(); tb3.getCenter(tctr);
-            tm.position.set(-tctr.x, 0.08 - tb3.min.y, -tctr.z);
+            // Align door doorway cleanly with platform center X=0
+            tm.position.set(-tctr.x + (isTransperth ? -4.2 : 0), 0.08 - tb3.min.y, -tctr.z);
             trainGroup.children.forEach((c) => { c.visible = false; });
             trainGroup.add(tm);
-            // Wire built-in GLB door-opening animation (t=3.875 closed -> t=4.250 fully open)
-            if (gltf.animations && gltf.animations.length) {
+            // Wire built-in GLB door-opening animation (Transperth Doors: 0.0->1.50s | Legacy: 3.875->4.250s)
+            metroTrain.doorT0 = isTransperth ? 0.0 : 3.875;
+            metroTrain.doorT1 = isTransperth ? 1.50 : 4.250;
+            if (clip0) {
               const mixer = new THREE.AnimationMixer(tm);
-              const act = mixer.clipAction(gltf.animations[0]);
+              const act = mixer.clipAction(clip0);
               act.play();
               metroTrain.glbMixer = mixer;
               metroTrain.glbAction = act;
-              mixer.setTime(3.875 + (4.250 - 3.875) * (metroTrain.openAmt || 0));
+              mixer.setTime(metroTrain.doorT0 + (metroTrain.doorT1 - metroTrain.doorT0) * (metroTrain.openAmt || 0));
             }
             const cabLight = new THREE.PointLight(0xfffbeb, 1.65, 18);
             cabLight.position.set(0, 2.55, 0);
             trainGroup.add(cabLight);
+            // Diegetic 3D Glowing Touchscreen Panel mounted inside the train right beside the doorway!
+            if (!metroTrain.touchPanel) {
+              const tpGrp = new THREE.Group();
+              tpGrp.position.set(1.65, 2.45, 0.55);
+              tpGrp.rotation.y = -0.42;
+              const bezel = new THREE.Mesh(
+                new THREE.BoxGeometry(0.68, 0.46, 0.06),
+                new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.7 })
+              );
+              const scCv = document.createElement('canvas');
+              scCv.width = 512; scCv.height = 320;
+              const scCtx = scCv.getContext('2d');
+              scCtx.fillStyle = '#04121c';
+              scCtx.fillRect(0, 0, 512, 320);
+              scCtx.strokeStyle = '#38bdf8';
+              scCtx.lineWidth = 6;
+              scCtx.strokeRect(10, 10, 492, 300);
+              scCtx.fillStyle = 'rgba(56,189,248,0.16)';
+              scCtx.fillRect(22, 22, 468, 52);
+              scCtx.fillStyle = '#7dd3fc';
+              scCtx.font = 'bold 24px monospace';
+              scCtx.textAlign = 'center';
+              scCtx.fillText('ZULMAT METRO // TERMINAL', 256, 56);
+              scCtx.fillStyle = '#facc15';
+              scCtx.font = 'bold 38px sans-serif';
+              scCtx.fillText('BEKAT TANLASH', 256, 152);
+              scCtx.fillStyle = 'rgba(34,197,94,0.22)';
+              scCtx.fillRect(86, 194, 340, 68);
+              scCtx.strokeStyle = '#4ade80';
+              scCtx.lineWidth = 4;
+              scCtx.strokeRect(86, 194, 340, 68);
+              scCtx.fillStyle = '#86efac';
+              scCtx.font = 'bold 26px monospace';
+              scCtx.fillText('[ SENSORLI PANEL ]', 256, 238);
+              const scTex = new THREE.CanvasTexture(scCv);
+              const screenMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.60, 0.38),
+                new THREE.MeshBasicMaterial({ map: scTex })
+              );
+              screenMesh.position.z = 0.036;
+              screenMesh.name = 'metro_touch_screen';
+              const tpGlow = new THREE.PointLight(0x38bdf8, 0.9, 4.5);
+              tpGlow.position.set(0, 0, 0.35);
+              tpGrp.add(bezel, screenMesh, tpGlow);
+              trainGroup.add(tpGrp);
+              metroTrain.touchPanel = screenMesh;
+              metroTrain.touchPanelGroup = tpGrp;
+            }
           });
         }
         [-5.2, 0, 5.2].forEach((ax) => {
@@ -442,7 +550,7 @@
         );
         mainSign.position.set(0, 4.35, 6.52);
         mainSign.rotation.y = Math.PI;
-        metroLobbyGroup.add(mainSign);
+        procStationGroup.add(mainSign);
 
         // Ascending Concrete Exit Staircase (Tepaga ko'tariladigan zina, x = 0, z = 5.4..8.4)
         const stairGrp = new THREE.Group();
@@ -472,7 +580,7 @@
         const stairLight = new THREE.PointLight(0xfde68a, 1.35, 11);
         stairLight.position.set(0, 3.1, 7.6);
         stairGrp.add(stairLight);
-        metroLobbyGroup.add(stairGrp);
+        procStationGroup.add(stairGrp);
         if (window.__zulmatMakeGraffitiTex) {
           const mg1 = new THREE.Mesh(
             new THREE.PlaneGeometry(2.0, 2.0),
@@ -484,7 +592,7 @@
             new THREE.MeshBasicMaterial({ map: window.__zulmatMakeGraffitiTex('noexit'), transparent: true, opacity: 0.72, depthWrite: false })
           );
           mg2.position.set(7.6, 1.85, 6.53); mg2.rotation.y = Math.PI;
-          metroLobbyGroup.add(mg1, mg2);
+          procStationGroup.add(mg1, mg2);
         }
 
         // Platform Boundary Collisions (keep player safely on the 28m x 8.4m platform!)
