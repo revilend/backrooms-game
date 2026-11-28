@@ -187,9 +187,9 @@
                 mh.ready = true;
               };
               if (mh.cache[k]) { mount(mh.cache[k]); return; }
-              if (THREE.GLTFLoader) {
-                const ml = new THREE.GLTFLoader();
-                if (typeof dracoLoader !== 'undefined') ml.setDRACOLoader(dracoLoader);
+              if (typeof gltfLoader !== 'undefined' || THREE.GLTFLoader) {
+                const ml = (typeof gltfLoader !== 'undefined') ? gltfLoader : new THREE.GLTFLoader();
+                if (ml !== gltfLoader && window.dracoLoader) ml.setDRACOLoader(window.dracoLoader);
                 const fname = SKIN_FILES[k];
                 const base = (typeof REPO_GLB_BASE === 'string') ? REPO_GLB_BASE : 'models/';
                 ml.load(base + fname, (gltf) => {
@@ -999,7 +999,7 @@
             const dx7 = tx7 - state.monsterPos.x, dz7 = tz7 - state.monsterPos.z;
             const dd7 = Math.hypot(dx7, dz7) || 1;
             const spd7 = (state.monsterChasing ? cfg.chaseSpeed : cfg.mSpeed) * 1.05;
-            state.monsterPos.x += (dx7 / dd7) * spd7 * dt; state.monsterPos.z += (dz7 / dd7) * spd7 * dt;
+            state.monsterPos.x += (dx7 / dd7) * spd7 * dt; state.monsterPos.z += (dz7 / dd7) * spd7 * dt; resolveWallCollision(state.monsterPos, 0.6);
             monsterGroup.position.set(state.monsterPos.x, -0.35, state.monsterPos.z);
             monsterGroup.rotation.y = Math.atan2(dx7, dz7);
             const df7 = Math.max(0, Math.min(1, 1 - (dM7 - 2) / 16));
@@ -2027,8 +2027,37 @@
             const mDz37 = state.monsterTarget.z - state.monsterPos.z;
             const mDistT37 = Math.hypot(mDx37, mDz37) || 1;
             const mSpd37 = huntingSplash ? 7.6 : 3.2;
-            state.monsterPos.x += (mDx37 / mDistT37) * mSpd37 * dt;
-            state.monsterPos.z += (mDz37 / mDistT37) * mSpd37 * dt;
+            const stepX37 = (mDx37 / mDistT37) * mSpd37 * dt;
+            const stepZ37 = (mDz37 / mDistT37) * mSpd37 * dt;
+            let nx37 = state.monsterPos.x + stepX37;
+            let nz37 = state.monsterPos.z + stepZ37;
+            // Solid collision push-out against Poolrooms pillars (l37Boxes) AND dry islands/platforms (l37Platforms)
+            const mRad37 = 0.68;
+            const pushOut37 = (bx, bz, hx, hz) => {
+              const dx = nx37 - bx, dz = nz37 - bz;
+              const ox = (hx + mRad37) - Math.abs(dx);
+              const oz = (hz + mRad37) - Math.abs(dz);
+              if (ox > 0 && oz > 0) {
+                if (ox < oz) nx37 += (dx >= 0 ? ox : -ox);
+                else nz37 += (dz >= 0 ? oz : -oz);
+              }
+            };
+            if (typeof l37Boxes !== 'undefined') {
+              for (let bi = 0; bi < l37Boxes.length; bi++) {
+                const b = l37Boxes[bi];
+                pushOut37(b.x, b.z, b.halfX !== undefined ? b.halfX : (b.half || 1), b.halfZ !== undefined ? b.halfZ : (b.half || 1));
+              }
+            }
+            if (typeof l37Platforms !== 'undefined') {
+              for (let pi = 0; pi < l37Platforms.length; pi++) {
+                const pl = l37Platforms[pi];
+                const px = pl.mesh ? pl.mesh.position.x : (pl.x || 0);
+                const pz = pl.mesh ? pl.mesh.position.z : (pl.z || 0);
+                pushOut37(px, pz, (pl.w || 3) * 0.5, (pl.d || 3) * 0.5);
+              }
+            }
+            state.monsterPos.x = nx37;
+            state.monsterPos.z = nz37;
             state.monsterYaw = Math.atan2(mDx37, mDz37);
             monsterGroup.position.set(state.monsterPos.x, 0, state.monsterPos.z);
             monsterGroup.rotation.y = state.monsterYaw;
@@ -2054,7 +2083,7 @@
             elHudObj.textContent = (inWater ? 'SUVDASIZ! ' : 'Tugma:' + state.l37SwitchesDone + '/5 • ') + rem37 + 'm • Tosh:' + state.pebbles;
             if (state.pos.z <= l37Exit.z + 1.8 && onDry) {
               if (l37Exit.unlocked) { enterMetroLobby(true); return; }
-              else if (Math.random() < dt * 1.2) showToast("Chiqish qulflangan! Avval 5 ta qizil tugmani yoqing (" + state.l37SwitchesDone + "/3)", true);
+              else if (Math.random() < dt * 1.2) showToast("Chiqish qulflangan! Avval 5 ta qizil tugmani yoqing (" + state.l37SwitchesDone + "/5)", true);
             }
 
             if (state.pebbles > 0) {

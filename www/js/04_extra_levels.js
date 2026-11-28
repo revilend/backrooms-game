@@ -365,14 +365,18 @@
             stripGltfLights(tm);
             // Hide floating "Please Read!" sign plane inside Transperth A-series GLB (creator credited in Credits)
             let isTransperth = false;
+            const _toRemove = [];
             tm.traverse((o) => {
               const nm = o.name || '';
               if (/please.?read|^plane$|pantograph/i.test(nm) || (o.material && o.material.name && /please.?read/i.test(o.material.name))) {
                 o.visible = false;
+                _toRemove.push(o);
                 isTransperth = true;
               }
               if (o.isMesh) o.frustumCulled = false;
             });
+            // Physically remove Plane (at Z=+9.4m) & pantograph BEFORE Box3 calculation so train is centered on tracks, not pushed into the wall!
+            _toRemove.forEach((o) => { if (o.parent) o.parent.remove(o); });
             const clip0 = (gltf.animations && gltf.animations[0]) ? gltf.animations[0] : null;
             if (clip0 && clip0.name === 'Doors') isTransperth = true;
             tm.updateMatrixWorld(true);
@@ -646,7 +650,7 @@
                     : ((-box.min.y * sc) + (item.yOffset || 0));
                   cl.position.set(sp.x - ctr.x * sc, baseY, sp.z - ctr.z * sc);
                   cl.rotation.y = sp.rot || 0;
-                  metroLobbyGroup.add(cl);
+                  procStationGroup.add(cl);
                   if (item.solid) {
                     cl.updateMatrixWorld(true);
                     const pb = new THREE.Box3().setFromObject(cl);
@@ -993,6 +997,47 @@
         addPlatform(-3.4, -141.5, 3.0, 3.0, 0.9, 'sink');
         addPlatform(3.0, -147.2, 3.0, 3.0, 0.9, 'sink');
         addPlatform(0, -153.5, 3.8, 3.4, 0.9, 'move', 5.8, 1.9, 1.7);
+
+        // --- MASSIVE MULTI-DIRECTIONAL LABYRINTH BRANCHES (Left, Right, Diagonal, Cross-Bridges & Decoy Islands) ---
+        // Dense confusing Poolrooms platform web extending +-32m left & right across the entire 175m flooded hall!
+        const mazeBranches = [
+          // Left wing branching paths & confusing loops (x: -6 .. -30)
+          [-6.2, 11.5, 3.0, 2.8, 'static'], [-10.8, 9.2, 2.8, 2.8, 'static'], [-15.4, 11.8, 3.2, 3.0, 'sink'],
+          [-19.8, 7.5, 3.0, 6.2, 'static'], [-15.2, 3.2, 2.8, 2.8, 'static'], [-10.4, 2.2, 3.0, 2.6, 'sink'],
+          [-7.5, -3.5, 2.6, 5.8, 'static'], [-12.5, -7.2, 3.2, 3.0, 'static'], [-18.0, -4.5, 3.0, 3.0, 'sink'],
+          [-23.2, -8.5, 4.4, 4.0, 'safe'],  [-23.0, -15.5, 2.6, 6.4, 'static'], [-17.5, -18.5, 3.4, 3.0, 'static'],
+          [-11.8, -18.5, 4.2, 2.2, 'static'], [-6.5, -18.5, 3.0, 2.2, 'sink'],
+          [-9.8, -26.2, 3.0, 3.0, 'static'], [-15.6, -28.0, 3.2, 3.0, 'sink'], [-21.5, -26.5, 3.6, 3.4, 'static'],
+          [-27.0, -32.0, 4.2, 4.0, 'static'], [-21.2, -35.8, 2.8, 6.0, 'static'], [-15.4, -39.0, 3.2, 3.0, 'sink'],
+          [-14.8, -46.5, 3.0, 3.0, 'static'], [-20.5, -49.5, 3.4, 3.2, 'sink'], [-26.2, -53.5, 4.0, 4.0, 'safe'],
+          [-20.0, -58.5, 2.6, 6.8, 'static'], [-14.2, -62.5, 3.2, 3.0, 'static'], [-8.5, -67.5, 3.6, 2.4, 'sink'],
+          [-10.5, -76.0, 3.0, 3.0, 'static'], [-16.8, -79.5, 3.2, 3.2, 'sink'], [-22.8, -83.0, 4.4, 4.2, 'static'],
+          [-17.2, -89.5, 2.8, 6.2, 'static'], [-11.5, -94.0, 3.8, 2.6, 'static'], [-6.4, -94.0, 2.8, 2.2, 'sink'],
+          [-10.2, -104.0, 3.2, 3.2, 'sink'], [-16.4, -108.0, 3.4, 3.2, 'static'], [-22.4, -114.5, 4.2, 4.0, 'safe'],
+          [-16.8, -121.0, 2.8, 6.6, 'static'], [-11.0, -128.0, 3.2, 3.0, 'sink'], [-7.2, -134.5, 3.4, 2.4, 'static'],
+          [-11.8, -142.5, 3.0, 3.0, 'static'], [-18.2, -146.5, 3.4, 3.2, 'sink'], [-12.5, -152.5, 3.2, 3.0, 'static'],
+
+          // Right wing branching paths & confusing loops (x: +6 .. +30)
+          [6.2, 11.5, 3.0, 2.8, 'static'],  [10.8, 9.0, 2.8, 2.8, 'sink'],   [15.6, 11.4, 3.4, 3.0, 'static'],
+          [20.2, 6.8, 3.0, 6.4, 'static'],  [15.4, 1.8, 3.0, 2.8, 'static'], [10.2, 0.5, 2.8, 2.6, 'sink'],
+          [7.4, -5.2, 2.6, 5.8, 'static'],  [12.8, -9.2, 3.2, 3.0, 'static'], [18.5, -6.8, 3.0, 3.0, 'sink'],
+          [23.8, -11.5, 4.4, 4.0, 'safe'],  [23.2, -18.5, 2.6, 6.4, 'static'], [17.4, -21.2, 3.4, 3.0, 'static'],
+          [11.6, -18.5, 4.2, 2.2, 'static'], [6.4, -18.5, 3.0, 2.2, 'sink'],
+          [9.6, -27.5, 3.0, 3.0, 'static'], [15.4, -30.5, 3.2, 3.0, 'sink'], [21.8, -29.0, 3.6, 3.4, 'static'],
+          [27.4, -35.0, 4.2, 4.0, 'static'], [21.0, -39.2, 2.8, 6.2, 'static'], [14.8, -41.5, 3.4, 2.8, 'static'],
+          [8.6, -41.5, 3.8, 2.2, 'sink'],   [15.2, -48.8, 3.0, 3.0, 'static'], [21.2, -52.5, 3.4, 3.2, 'sink'],
+          [26.8, -56.5, 4.2, 4.0, 'safe'],  [20.4, -62.0, 2.6, 6.8, 'static'], [14.4, -66.5, 3.2, 3.0, 'static'],
+          [8.4, -68.5, 3.8, 2.4, 'sink'],   [10.8, -77.5, 3.0, 3.0, 'static'], [17.2, -81.5, 3.2, 3.2, 'sink'],
+          [23.4, -86.0, 4.4, 4.2, 'static'], [17.6, -92.0, 2.8, 6.2, 'static'],
+          [10.6, -103.5, 3.2, 3.2, 'sink'], [16.8, -108.5, 3.4, 3.2, 'static'], [22.8, -115.0, 4.2, 4.0, 'safe'],
+          [17.0, -122.5, 2.8, 6.6, 'static'], [11.2, -129.5, 3.2, 3.0, 'sink'], [7.4, -134.5, 3.4, 2.4, 'static'],
+          [12.0, -143.0, 3.0, 3.0, 'static'], [18.4, -147.0, 3.4, 3.2, 'sink'], [12.8, -153.0, 3.2, 3.0, 'static']
+        ];
+        mazeBranches.forEach(([bx, bz, bw, bd, bt]) => addPlatform(bx, bz, bw, bd, 0.9, bt));
+        // Extra moving side bridges connecting outer wings back into the maze
+        [[-15, -33, 4.2, 1.3, 0.4], [15, -34, 4.2, 1.4, 2.0], [-16, -72, 4.5, 1.5, 1.1], [16, -73, 4.5, 1.45, 3.1], [-15, -114, 4.8, 1.6, 0.8], [15, -115, 4.8, 1.6, 2.6]].forEach(([mx, mz, amp, spd, ph]) => {
+          addPlatform(mx, mz, 3.2, 3.0, 0.9, 'move', amp, spd, ph);
+        });
         addPlatform(0, -162.5, 7.6, 5.0, 0.9, 'safe'); // Safe Island #5 (Switch #4!)
         addPlatform(-9.5, -162.5, 4.0, 3.6, 0.9, 'safe');
         addPlatform(-5.6, -162.5, 2.8, 2.0, 0.9, 'sink');

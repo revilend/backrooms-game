@@ -245,14 +245,18 @@
             gltfLoader.load(REPO_GLB_BASE + glbFile, (gltf) => {
               try {
                 const mdl = gltf.scene;
-                const bx = new THREE.Box3().setFromObject(mdl);
-                const sz = new THREE.Vector3(); bx.getSize(sz);
-                const sc = 1.75 / Math.max(sz.y || 1, 0.01);
-                mdl.scale.setScalar(sc);
-                mdl.updateMatrixWorld(true);
-                const bx2 = new THREE.Box3().setFromObject(mdl);
-                const ctr = new THREE.Vector3(); bx2.getCenter(ctr);
-                mdl.position.set(-ctr.x, -bx2.min.y, -ctr.z);
+                if (window.__zulmatNormalizeRigged) {
+                  window.__zulmatNormalizeRigged(mdl, 1.75);
+                } else {
+                  const bx = new THREE.Box3().setFromObject(mdl);
+                  const sz = new THREE.Vector3(); bx.getSize(sz);
+                  mdl.scale.setScalar(1.75 / Math.max(sz.y || 1, 0.01));
+                  mdl.updateMatrixWorld(true);
+                  const bx2 = new THREE.Box3().setFromObject(mdl);
+                  const ctr = new THREE.Vector3(); bx2.getCenter(ctr);
+                  mdl.position.set(-ctr.x, -bx2.min.y, -ctr.z);
+                }
+                mdl.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) o.frustumCulled = false; });
                 root.add(mdl);
                 procGroup.visible = false;
                 if (gltf.animations && gltf.animations.length > 0) {
@@ -720,11 +724,12 @@
                 const isPublicOnline = (roomCode === 'ENDLESSPUBLIC');
                 const dPeer = Math.hypot(state.pos.x - p.targetPos.x, state.pos.z - p.targetPos.z);
                 if (isPublicOnline) {
-                  p.avatar.label.material.depthTest = true;
-                  p.avatar.label.material.fog = true;
-                  p.avatar.label.renderOrder = 0;
-                  p.avatar.label.scale.set(1.35, 0.34, 1);
-                  p.avatar.label.visible = (dPeer < 28) && (typeof hasLineOfSight !== 'function' || hasLineOfSight(state.pos.x, state.pos.z, p.targetPos.x, p.targetPos.z));
+                  p.avatar.label.material.depthTest = false;
+                  p.avatar.label.material.fog = false;
+                  p.avatar.label.renderOrder = 999;
+                  const scPub = Math.min(3.0, Math.max(1.0, dPeer * 0.075));
+                  p.avatar.label.scale.set(1.35 * scPub, 0.34 * scPub, 1);
+                  p.avatar.label.visible = (dPeer < 120);
                 } else {
                   p.avatar.label.material.depthTest = false;
                   p.avatar.label.material.fog = false;

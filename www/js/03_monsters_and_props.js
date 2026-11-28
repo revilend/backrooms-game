@@ -580,15 +580,15 @@
       })();
 
       function setMonsterVariant(cur) {
-        const pick = cur === 0 ? 'bacteria'
-          : ((cur === 1 || cur === 6 || cur === 'mirror') ? 'smiler'
+        const pick = (cur === 0 || cur === 'mirror') ? 'bacteria'
+          : (cur === 6 ? 'smiler'
           : ((cur === 2 || cur === 33 || cur === 15) ? 'skinstealer'
-          : ((cur === 3 || cur === 36 || cur === 22) ? 'volthound'
+          : ((cur === 1 || cur === 3 || cur === 36 || cur === 22) ? 'volthound'
           : (cur === 5 ? 'butler'
           : (cur === 974 ? 'kitty'
-          : ((cur === 37 || cur === 7) ? 'poolstalker'
-          : ((cur === 8 || cur === 14 || cur === 46) ? 'humandeer'
-          : ((cur === 'end' || cur === 'shady') ? 'wraith' : 'wolf'))))))));
+          : ((cur === 37 || cur === 7) ? 'skinstealer'
+          : ((cur === 8 || cur === 14 || cur === 46 || cur === 'end' || cur === 'shady') ? 'humandeer'
+          : 'wolf')))))));
         Object.keys(monsterVariants).forEach((k) => {
           monsterVariants[k].visible = (k === pick);
         });

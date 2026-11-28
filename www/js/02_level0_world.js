@@ -393,6 +393,7 @@
       })();
       if (THREE.DRACOLoader) {
         const dracoLoader = new THREE.DRACOLoader();
+        window.dracoLoader = dracoLoader;
         dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/draco/gltf/');
         gltfLoader.setDRACOLoader(dracoLoader);
       }

@@ -875,6 +875,8 @@
         // Hide all story level groups & show levelEndlessGroup
         [level0Group, level1Group, level2Group, level3Group, level4Group, level5Group, level6Group, level7Group, level8Group, level9Group, level10Group, level11Group, level14Group, level15Group, level22Group, level33Group, level36Group, level37Group, level46Group, level61Group, level94Group, level188Group, level922Group, level974Group, level3999Group, levelRunGroup, levelFunGroup, levelEndGroup, levelShadyGroup, levelManilaGroup, levelMirrorGroup, metroLobbyGroup].forEach((g) => { if (g) g.visible = false; });
         levelEndlessGroup.visible = true;
+        if (typeof setMonsterVariant === 'function') setMonsterVariant(0);
+        if (typeof monsterGroup !== 'undefined') { levelEndlessGroup.add(monsterGroup); monsterGroup.visible = true; }
         scene.background.setHex(0x0b0d12);
         scene.fog.color.setHex(0x0b0d12);
         scene.fog.density = 0.024;
@@ -1158,6 +1160,12 @@
       };
 
       function resetGame(lvl) {
+        if (((lvl === undefined && (state.currentLevel === 'endless50k' || state.zone === 'levelendless')) || lvl === 'endless50k') && window.__zulmatStartEndless) {
+          if (elEndOv) elEndOv.classList.add('hidden');
+          state.ended = false; state.paused = false; state.killing = false;
+          window.__zulmatStartEndless();
+          return;
+        }
         if (!state.started || !window.__zulmatShowLevelLoading) return _resetGameNow(lvl);
         if (window.__zulmatResetPending) return;
         window.__zulmatResetPending = true;
@@ -3594,20 +3602,28 @@
       const vhsLbl = document.getElementById('vhs-lbl');
       let vhsFrameTick = 0;
 
+      const _vhsGrainCache = (function () {
+        const frames = [];
+        try {
+          for (let f = 0; f < 4; f++) {
+            const img = vhsGrainCtx.createImageData(160, 120);
+            const d = img.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const n = (Math.random() * 255) | 0;
+              d[i] = n; d[i + 1] = n; d[i + 2] = (n * 0.88) | 0; d[i + 3] = 255;
+            }
+            frames.push(img);
+          }
+        } catch (e) {}
+        return frames;
+      })();
       function updateVhsGrain(danger) {
         if (!state.vhsOn) return;
         vhsFrameTick++;
-        if (vhsFrameTick % 2 !== 0) return; // 30fps authentic VHS tape grain
-        const d = vhsGrainImg.data;
-        const len = d.length;
-        for (let i = 0; i < len; i += 4) {
-          const n = (Math.random() * 255) | 0;
-          d[i] = n;
-          d[i + 1] = n;
-          d[i + 2] = (n * 0.88) | 0;
-          d[i + 3] = 255;
+        if (vhsFrameTick % 5 !== 0) return; // 12fps zero-CPU pre-baked VHS tape grain
+        if (_vhsGrainCache.length) {
+          vhsGrainCtx.putImageData(_vhsGrainCache[(vhsFrameTick / 5) % _vhsGrainCache.length], 0, 0);
         }
-        vhsGrainCtx.putImageData(vhsGrainImg, 0, 0);
         // Horizontal VHS tracking tear glitches when Stalker is close!
         if (danger > 0.25 && Math.random() < 0.35 + danger * 0.45) {
           const gy = (Math.random() * 114) | 0;

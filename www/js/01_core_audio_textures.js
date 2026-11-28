@@ -249,8 +249,8 @@
           if (!this.ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (AC) {
-              this.ctx = new AC();
-              setTimeout(() => this.preloadSfxAll(), 150);
+              try { this.ctx = new AC({ latencyHint: 'playback' }); } catch (e) { this.ctx = new AC(); }
+              setTimeout(() => this.preloadSfxAll(), 900);
               const sr = this.ctx.sampleRate;
               const buf = this.ctx.createBuffer(1, sr * 2, sr);
               const d = buf.getChannelData(0);
@@ -386,7 +386,8 @@
         playZoneBgm(zone) {
           if (this.muted || !state.started || state.paused) return;
           const baseName = this.zoneBgmMap[zone];
-          if (this.activeZoneBgm) { this._fadeOutAudio(this.activeZoneBgm); this.activeZoneBgm = null; }
+          if (this.activeZoneBgm) { try { this.activeZoneBgm.pause(); } catch (e) {} this.activeZoneBgm = null; }
+          if (this.bgm && !this.bgm.paused) { try { this.bgm.pause(); } catch (e) {} }
           if (!baseName) {
             if (this.bgm && this.bgm.paused) this.bgm.play().catch(() => {});
             return;
@@ -1329,7 +1330,8 @@
 
       const camera = new THREE.PerspectiveCamera(savedFov, window.innerWidth / window.innerHeight, 0.1, 70);
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const _isMobGpu = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 0);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _isMobGpu ? 1.25 : 1.75));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.toneMapping = THREE.LinearToneMapping;
       renderer.toneMappingExposure = 0.95;
@@ -1346,7 +1348,7 @@
       const dirLight = new THREE.DirectionalLight(0xfffbe6, 0.24);
       dirLight.position.set(10, 18, 7);
       dirLight.castShadow = true;
-      dirLight.shadow.mapSize.set(1024, 1024);
+      dirLight.shadow.mapSize.set(_isMobGpu ? 512 : 1024, _isMobGpu ? 512 : 1024);
       dirLight.shadow.camera.near = 2;
       dirLight.shadow.camera.far = 42;
       dirLight.shadow.camera.left = -14;
