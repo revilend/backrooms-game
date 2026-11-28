@@ -53,8 +53,10 @@ jobs:
             echo "Optimizing heavy GLB (simplify + draco): $f"
             npx -y @gltf-transform/cli simplify "$f" "$f" --ratio 0.65 --error 0.002 || true
           done
-          find www/models -type f -name "*.glb" -size +3M | while read -r f; do
-            echo "Draco compressing: $f"
+          find www/models -type f -name "*.glb" -size +2M | while read -r f; do
+            echo "Compressing textures (1024px WebP) & Draco: $f"
+            npx -y @gltf-transform/cli resize "$f" "$f" --width 1024 --height 1024 || true
+            npx -y @gltf-transform/cli webp "$f" "$f" --quality 78 || true
             npx -y @gltf-transform/cli draco "$f" "$f" || true
           done
           curl -fsSL https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js -o www/vendor/three.min.js
