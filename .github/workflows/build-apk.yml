@@ -104,6 +104,8 @@ jobs:
                   xml = xml.replace("<application", perm + "\n    <application", 1)
           if 'android:usesCleartextTraffic' not in xml:
               xml = xml.replace('<application', '<application\n        android:usesCleartextTraffic="true"', 1)
+          if 'android:appCategory="game"' not in xml:
+              xml = xml.replace('<application', '<application\n        android:isGame="true"\n        android:appCategory="game"', 1)
           if 'android:screenOrientation' not in xml:
               xml = xml.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"', 1)
           with open(p, "w", encoding="utf-8") as f:
@@ -228,6 +230,8 @@ jobs:
                       "      android.webkit.WebView wv = getBridge().getWebView();\n"
                       "      wv.getSettings().setMediaPlaybackRequiresUserGesture(false);\n"
                       "      wv.addJavascriptInterface(new ZulmatLanBridge(), \"ZulmatLan\");\n"
+                      "      if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 101); }\n"
+                      "      wv.setWebChromeClient(new android.webkit.WebChromeClient() { @Override public void onPermissionRequest(final android.webkit.PermissionRequest req) { runOnUiThread(() -> req.grant(req.getResources())); } });\n"
                       "    } catch (Exception e) {}\n"
                       "  }\n"
                       "  @Override\n"
