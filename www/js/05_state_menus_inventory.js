@@ -248,12 +248,12 @@
 
       const STORY_BRIEFS = {
         0: {
-          uz: "[M.E.G. RATSIA]: Siz 0-qavatdasiz. Oldindagi shkafdan fonarni oling va 8 ta kalitni topib metroni oching.",
-          en: "[M.E.G. RADIO]: You fell into Level 0. Grab the flashlight from the cabinet ahead and find 8 keys for the Metro.",
-          ru: "[РАЦИЯ M.E.G.]: Вы на Уровне 0. Возьмите фонарик со шкафа впереди и найдите 8 ключей к метро."
+          uz: "[M.E.G. RATSIA]: Siz 0-qavatdasiz. Oldindagi shkafdan fonarni oling va labirintdan Chiqish eshigini toping.",
+          en: "[M.E.G. RADIO]: You fell into Level 0. Grab the flashlight from the cabinet ahead and find the Exit door.",
+          ru: "[РАЦИЯ M.E.G.]: Вы на Уровне 0. Возьмите фонарик со шкафа впереди и найдите дверь выхода."
         },
         1: {
-          uz: "[M.E.G. RATSIA]: 1-qavat — Omborxona. Chiroqlar o'chishi mumkin, Skin-Stealer ga yaqinlashmang.",
+          uz: "[M.E.G. RATSIA]: 1-qavat — Omborxonada svet o'chgan. Benzin topib generatorlarni yoqing, shunda svet yonib eshik ochiladi!",
           en: "[M.E.G. RADIO]: Level 1 — Habitable Zone. Watch for power blackouts and avoid the Skin-Stealer.",
           ru: "[РАЦИЯ M.E.G.]: Уровень 1 — Обитаемая зона. Следите за светом и избегайте Кожекрада."
         },
@@ -273,9 +273,9 @@
           ru: "[ТРЕВОГА]: Уровень ! — НЕ ОГЛЯДЫВАЙТЕСЬ! Бегите вперёд по красному коридору!"
         },
         3999: {
-          uz: "[M.E.G. RATSIA]: 3999-qavat — Haqiqiy Dunyo darvozasi. Oxirgi kalitlarni yig'ing va uyga qayting!",
-          en: "[M.E.G. RADIO]: Level 3999 — The True Exit awaits. Gather the final keys and return home!",
-          ru: "[РАЦИЯ M.E.G.]: Уровень 3999 — Выход в реальный мир. Соберите ключи и вернитесь домой!"
+          uz: "[M.E.G. RATSIA]: 3999-qavat — Haqiqiy Dunyo darvozasi. Chiqish eshigiga yetib boring va uyga qayting!",
+          en: "[M.E.G. RADIO]: Level 3999 — The True Exit awaits. Reach the exit gate and return home!",
+          ru: "[РАЦИЯ M.E.G.]: Уровень 3999 — Выход в реальный мир. Найдите дверь и вернитесь домой!"
         },
         end: {
           uz: "[TERMINAL]: The End. Siz Backrooms ning oxiriga yetdingiz — kompyuterdan qochish kodini ishga tushiring.",
@@ -450,14 +450,17 @@
           return activeAiDimension;
         };
         const BIOMES = [
-          { name: 'Level 0: Sariq Labirint', floor: 0x8f8248, wall: 0xc2b262, ceil: 0xb5a866, accent: 0xfef08a },
-          { name: 'Level 37: Poolrooms', floor: 0x0e7490, wall: 0x67e8f9, ceil: 0x155e75, accent: 0x22d3ee },
-          { name: 'Level 1: Omborxona', floor: 0x334155, wall: 0x475569, ceil: 0x1e293b, accent: 0xef4444 },
-          { name: 'Level 5: Terror Hotel', floor: 0x5c1919, wall: 0x4a2c20, ceil: 0x2b1710, accent: 0xf59e0b },
-          { name: 'Level 6: Mutlaq Zulmat', floor: 0x0b0b0e, wall: 0x18181b, ceil: 0x050507, accent: 0xdc2626 },
-          { name: 'Level Fun: Bayram', floor: 0x3b82f6, wall: 0xfacc15, ceil: 0xec4899, accent: 0x4ade80 },
-          { name: 'Level 46: Qum Cho\'li', floor: 0xc29b5a, wall: 0xa17638, ceil: 0x7c2d12, accent: 0xfbbf24 },
-          { name: 'Level Infinity: Oynalar', floor: 0x1e293b, wall: 0x94a3b8, ceil: 0x0f172a, accent: 0x38bdf8 }
+          { name: 'Level 0: Sariq Labirint', texKey: 'l0', floor: 0xe2e8f0, wall: 0xffffff, ceil: 0xe2e8f0, accent: 0xfef08a },
+          { name: 'Level 37: Poolrooms', texKey: 'pool', floor: 0xffffff, wall: 0xffffff, ceil: 0xe0f2fe, accent: 0x22d3ee },
+          { name: 'Level 1: Omborxona', texKey: 'warehouse', floor: 0xe2e8f0, wall: 0xe2e8f0, ceil: 0x94a3b8, accent: 0xef4444 },
+          { name: 'Level 15: Futuristik Zallar', texKey: 'scifi', floor: 0xffffff, wall: 0xffffff, ceil: 0xffffff, accent: 0x38bdf8 },
+          { name: 'Level 46: Qum Cho\'li', texKey: 'desert', floor: 0xffffff, wall: 0xffffff, ceil: 0xfde68a, accent: 0xfbbf24 },
+          { name: 'Level Shady: Kulrang Zulmat', texKey: 'shady', floor: 0xd4d4d8, wall: 0xd4d4d8, ceil: 0x71717a, accent: 0xe4e4e7 },
+          { name: 'Level 33: Savdo Markazi', texKey: 'mall', floor: 0xffffff, wall: 0xffffff, ceil: 0xcbd5e1, accent: 0x2dd4bf },
+          { name: 'Level 974: Kitti Uyi', texKey: 'kitty', floor: 0xffffff, wall: 0xffffff, ceil: 0xfdf2f8, accent: 0xf472b6 },
+          { name: 'Level 3999: Neon Arkada', texKey: 'arcade', floor: 0xffffff, wall: 0xffffff, ceil: 0x818cf8, accent: 0xe879f9 },
+          { name: 'Level Mirror: Ko\'zgu Dunyosi', texKey: 'mirror', floor: 0xffffff, wall: 0xddd6fe, ceil: 0x4c1d95, accent: 0xc084fc },
+          { name: 'Level 14: Qizil O\'rmon', texKey: 'forest', floor: 0xffffff, wall: 0xffffff, ceil: 0x991b1b, accent: 0xef4444 }
         ];
         const endlessWallTex = (typeof makeBackroomsWallTex === 'function') ? makeBackroomsWallTex() : null;
         const endlessFloorTex = (typeof makeCarpetTex === 'function') ? makeCarpetTex() : null;
@@ -466,11 +469,14 @@
         if (endlessFloorTex) { endlessFloorTex.repeat.set(6, 6); }
         if (endlessCeilTex) { endlessCeilTex.repeat.set(6, 6); }
         const matCache = {};
-        function getMat(hex, rough = 0.8, metal = 0.08, kind = 'wall') {
-          const k = hex + '_' + rough + '_' + metal + '_' + kind;
+        function getMat(hex, rough = 0.8, metal = 0.08, kind = 'wall', texKey = 'l0') {
+          const k = texKey + '_' + hex + '_' + rough + '_' + metal + '_' + kind;
           if (!matCache[k]) {
             const opts = { color: hex, roughness: rough, metalness: metal };
-            if (kind === 'wall' && endlessWallTex) opts.map = endlessWallTex;
+            const bt = (window.__zulmatGetBiomeTexSet ? window.__zulmatGetBiomeTexSet(texKey) : null);
+            const t = bt && bt[kind];
+            if (t) opts.map = t;
+            else if (kind === 'wall' && endlessWallTex) opts.map = endlessWallTex;
             else if (kind === 'floor' && endlessFloorTex) opts.map = endlessFloorTex;
             else if (kind === 'ceil' && endlessCeilTex) opts.map = endlessCeilTex;
             matCache[k] = new THREE.MeshStandardMaterial(opts);
@@ -525,9 +531,28 @@
 
           const boxes = [];
           const pits = [];
-          const wMat = getMat(bm.wall, bm.wall === 0x94a3b8 ? 0.15 : 0.78, bm.wall === 0x94a3b8 ? 0.85 : 0.08, 'wall');
-          const fMat = getMat(bm.floor, 0.88, 0.04, 'floor');
-          const cMat = getMat(bm.ceil, 0.92, 0.04, 'ceil');
+          let tk = bm.texKey;
+          if (!tk) {
+            const nm = String((bm && bm.name) || '').toLowerCase();
+            if (/pool|water|hovuz|suv|aqua/.test(nm)) tk = 'pool';
+            else if (/desert|sand|qum|cho'l|dune/.test(nm)) tk = 'desert';
+            else if (/arcade|neon|cyber|retro|3999/.test(nm)) tk = 'arcade';
+            else if (/sci|future|tech|server|space|station/.test(nm)) tk = 'scifi';
+            else if (/mirror|glass|oyna|ko'zgu|crystal/.test(nm)) tk = 'mirror';
+            else if (/forest|crimson|blood|o'rmon|qizil|paradise/.test(nm)) tk = 'forest';
+            else if (/mall|shop|savdo|store/.test(nm)) tk = 'mall';
+            else if (/pink|kitty|pastel|pushti|dream/.test(nm)) tk = 'kitty';
+            else if (/grey|gray|shady|ash|kulrang|void/.test(nm)) tk = 'shady';
+            else if (/warehouse|concrete|ombor|rust|factory|industrial/.test(nm)) tk = 'warehouse';
+            else {
+              const allKeys = ['l0', 'pool', 'warehouse', 'scifi', 'desert', 'shady', 'mall', 'kitty', 'arcade', 'mirror', 'forest'];
+              let nh = 0; for (let ci = 0; ci < nm.length; ci++) nh = (nh * 31 + nm.charCodeAt(ci)) >>> 0;
+              tk = allKeys[nh % allKeys.length];
+            }
+          }
+          const wMat = getMat(bm.wall, tk === 'mirror' ? 0.15 : 0.78, tk === 'mirror' ? 0.85 : 0.08, 'wall', tk);
+          const fMat = getMat(bm.floor, tk === 'mirror' ? 0.18 : 0.88, tk === 'mirror' ? 0.72 : 0.04, 'floor', tk);
+          const cMat = getMat(bm.ceil, 0.92, 0.04, 'ceil', tk);
           const lampMat = new THREE.MeshBasicMaterial({ color: bm.accent });
 
           // Floor & Architecture Preset
@@ -682,8 +707,64 @@
               addMazeWall(6.5, 6.0, 6.0, 0.75);
             }
           }
+          // Dimension 9-inspired Deterministic Online Anomalies & Residents
+          let watcherHead = null;
+          let floatPapers = null;
+          let anomalyTag = null;
+          if (!isSpawnSafe) {
+            if ((h % 13 === 2) && arch !== 'pool_chambers') {
+              anomalyTag = { id: 'poolhall', file: 'FILE #02 — THE POOLHALL', x: wx, z: wz };
+              const pMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.48, roughness: 0.1, metalness: 0.25 });
+              const poolM = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 10.5), pMat);
+              poolM.rotation.x = -Math.PI / 2; poolM.position.set(0, 0.05, 0);
+              grp.add(poolM);
+              [[-5.4, 0, 0.35, 10.8], [5.4, 0, 0.35, 10.8], [0, -5.4, 11.1, 0.35], [0, 5.4, 11.1, 0.35]].forEach(([rx, rz, rw, rd]) => {
+                const rim = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.26, rd), wMat);
+                rim.position.set(rx, 0.13, rz);
+                grp.add(rim);
+              });
+            } else if (h % 7 === 1) {
+              anomalyTag = { id: 'office_glitch', file: 'FILE #04 — OFFICE GLITCH', x: wx, z: wz };
+              const deskMat = getMat(0x5b3a29, 0.8, 0.08, 'd9desk');
+              const chairMat = getMat(0x1e293b, 0.7, 0.2, 'd9chair');
+              const desk = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.75, 0.85), deskMat);
+              desk.position.set(-11.2, 0.55, 2.2); desk.rotation.set(0.18, 0.35, -0.24);
+              const chair = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.05, 0.65), chairMat);
+              chair.position.set(-10.1, 0.75, 1.4); chair.rotation.set(-0.22, -0.5, 0.28);
+              grp.add(desk, chair);
+            } else if (h % 11 === 3) {
+              anomalyTag = { id: 'red_watcher', file: 'FILE #06 — THE WATCHER', x: wx, z: wz };
+              const wg = new THREE.Group();
+              wg.position.set(7.5, 0, -7.5);
+              const suitM = getMat(0x1f2937, 0.85, 0.08, 'd9suit');
+              const tieM = getMat(0x991b1b, 0.7, 0.1, 'd9tie');
+              const crtM = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+              const legs = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.92, 0.26), suitM); legs.position.y = 0.46;
+              const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.68, 0.28), suitM); torso.position.y = 1.26;
+              const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.04), tieM); tie.position.set(0, 1.24, 0.15);
+              watcherHead = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), crtM);
+              watcherHead.position.y = 1.84;
+              const lens = new THREE.Mesh(new THREE.CircleGeometry(0.09, 10), new THREE.MeshBasicMaterial({ color: 0xfef2f2 }));
+              lens.position.set(0, 0, 0.225);
+              watcherHead.add(lens);
+              wg.add(legs, torso, tie, watcherHead);
+              grp.add(wg);
+              watcherHead = wg;
+            } else if (h % 9 === 5) {
+              anomalyTag = { id: 'floating_archive', file: 'FILE #07 — FLOATING ARCHIVE', x: wx, z: wz };
+              floatPapers = [];
+              const pMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
+              for (let pi = 0; pi < 7; pi++) {
+                const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.42), pMat);
+                sh.position.set(((pi % 3) - 1) * 1.4, 0.9 + (pi % 4) * 0.38, -2 + pi * 0.65);
+                sh.rotation.set(0.3 * pi, 0.5 * pi, 0.2 * pi);
+                grp.add(sh);
+                floatPapers.push({ mesh: sh, baseY: sh.position.y, phase: pi * 1.1 });
+              }
+            }
+          }
           levelEndlessGroup.add(grp);
-          return { grp, boxes, pits };
+          return { grp, boxes, pits, watcherHead, floatPapers, anomalyTag };
         }
 
         function syncEndlessCollisionCache() {
@@ -744,11 +825,79 @@
           updateChunks(rx, rz);
         }
 
+        // Dimension 9 Discovery Ledger + SCAN / EMP Abilities
+        const D9_TOTAL_FILES = 8;
+        let d9Found = {};
+        try { d9Found = JSON.parse(LSget('zulmat_d9_discoveries') || '{}') || {}; } catch (e) { d9Found = {}; }
+        function recordD9Discovery(id, label) {
+          if (!id || d9Found[id]) return;
+          d9Found[id] = 1;
+          try { LSset('zulmat_d9_discoveries', JSON.stringify(d9Found)); } catch (e) {}
+          const cnt = Object.keys(d9Found).length;
+          if (typeof Sound !== 'undefined' && Sound.pickup) Sound.pickup();
+          if (typeof showToast === 'function') showToast('YANGI TOPILMA (' + cnt + '/' + D9_TOTAL_FILES + '): ' + label, 3800);
+        }
+        window.__zulmatTriggerScan = function() {
+          if (state.zone !== 'endless' || !state.started || state.paused || state.ended) return;
+          const now = performance.now();
+          if (state._d9ScanCd && now < state._d9ScanCd) {
+            showToast('SCAN tayyorlanmoqda: ' + Math.ceil((state._d9ScanCd - now) / 1000) + 's');
+            return;
+          }
+          if (state.battery < 8) { showToast('SCAN uchun kamida 8% batareya kerak!', true); return; }
+          state.battery = Math.max(0, state.battery - 8);
+          state._d9ScanCd = now + 12000;
+          state._d9ScanUntil = now + 6000;
+          if (typeof Sound !== 'undefined' && Sound.keypadBeep) Sound.keypadBeep();
+          const dxE = exitPos.x - state.pos.x, dzE = exitPos.z - state.pos.z;
+          const dEx = Math.round(Math.hypot(dxE, dzE));
+          const dMn = Math.round(Math.hypot(state.monsterPos.x - state.pos.x, state.monsterPos.z - state.pos.z));
+          const dir = (dzE < -15 ? 'Shimol' : (dzE > 15 ? 'Janub' : '')) + (dxE > 15 ? (Math.abs(dzE) >= 15 ? '-Sharq' : 'Sharq') : (dxE < -15 ? (Math.abs(dzE) >= 15 ? '-G\'arb' : 'G\'arb') : ''));
+          showToast('SCAN: Chiqish ' + dEx + 'm (' + (dir || 'Yaqin') + ') • Maxluq ' + dMn + 'm', 4200);
+        };
+        window.__zulmatTriggerEmp = function() {
+          if (state.zone !== 'endless' || !state.started || state.paused || state.ended) return;
+          const now = performance.now();
+          if (state._d9EmpCd && now < state._d9EmpCd) {
+            showToast('EMP zaryadlanmoqda: ' + Math.ceil((state._d9EmpCd - now) / 1000) + 's');
+            return;
+          }
+          if (state.battery < 18) { showToast('EMP uchun kamida 18% batareya kerak!', true); return; }
+          state.battery = Math.max(0, state.battery - 18);
+          state._d9EmpCd = now + 22000;
+          if (typeof Sound !== 'undefined' && Sound.electricZap) Sound.electricZap();
+          const dMn = Math.hypot(state.monsterPos.x - state.pos.x, state.monsterPos.z - state.pos.z);
+          if (dMn <= 20) {
+            state._empStunUntil = now + 4500;
+            state.monsterChasing = false;
+            showToast('EMP ZARBA! Maxluq 4.5 soniyaga falajlandi!', 3500);
+          } else {
+            showToast('EMP impuls yuborildi (yaqinda maxluq yo\'q)', 2400);
+          }
+        };
+
         function tick(dt, animT, cfg) {
           // Clamp to 50,000m x 50,000m world bounds
           state.pos.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, state.pos.x));
           state.pos.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, state.pos.z));
           updateChunks(state.pos.x, state.pos.z);
+          const nowTick = performance.now();
+          // Animate Dimension 9 Watchers & Floating Papers + track discoveries
+          for (const ch of activeChunks.values()) {
+            if (ch.watcherHead) {
+              ch.watcherHead.rotation.y = Math.atan2(state.pos.x - (ch.watcherHead.position.x + ch.grp.position.x), state.pos.z - (ch.watcherHead.position.z + ch.grp.position.z));
+            }
+            if (ch.floatPapers) {
+              for (let fi = 0; fi < ch.floatPapers.length; fi++) {
+                const fp = ch.floatPapers[fi];
+                fp.mesh.position.y = fp.baseY + Math.sin(animT * 1.9 + fp.phase) * 0.14;
+                fp.mesh.rotation.y += dt * 0.45;
+              }
+            }
+            if (ch.anomalyTag && Math.hypot(state.pos.x - ch.anomalyTag.x, state.pos.z - ch.anomalyTag.z) < 12) {
+              recordD9Discovery(ch.anomalyTag.id, ch.anomalyTag.file);
+            }
+          }
 
           const bm = biomeAt(Math.round(state.pos.x / CHUNK), Math.round(state.pos.z / CHUNK));
           pBeam.rotation.y += dt * 1.6;
@@ -793,9 +942,11 @@
               }
             }
           }
+          const empStunned = !!(state._empStunUntil && nowTick < state._empStunUntil);
+          if (empStunned) state.monsterChasing = false;
           const anMult = anId === 'fast_stalker' ? 1.24 : 1.0;
-          const spd = (state.monsterChasing ? cfg.chaseSpeed : cfg.mSpeed) * anMult * (1 + Math.min(0.45, window.__zulmatEndlessStreak * 0.05));
-          steerMonsterStep(state.monsterPos, state.monsterPos.x + dx, state.monsterPos.z + dz, spd, dt);
+          const spd = empStunned ? 0 : (state.monsterChasing ? cfg.chaseSpeed : cfg.mSpeed) * anMult * (1 + Math.min(0.45, window.__zulmatEndlessStreak * 0.05));
+          if (spd > 0) steerMonsterStep(state.monsterPos, state.monsterPos.x + dx, state.monsterPos.z + dz, spd, dt);
           monsterGroup.visible = true;
           monsterGroup.position.set(state.monsterPos.x, 0, state.monsterPos.z);
           const tgtYaw = Math.atan2(dx, dz);
@@ -830,8 +981,20 @@
             }
           }
 
+          recordD9Discovery('biome_' + bm.name, 'SEKTOR — ' + bm.name);
+          const camHud = document.getElementById('d9-cam-hud');
+          if (camHud) {
+            camHud.classList.remove('hidden');
+            const secX = Math.round(state.pos.x / CHUNK), secZ = Math.round(state.pos.z / CHUNK);
+            const discCnt = Object.keys(d9Found).length;
+            camHud.textContent = 'PLAY ▶ SEKTOR ' + secX + ':' + secZ + ' • TOPILMA ' + discCnt + '/' + D9_TOTAL_FILES;
+          }
+          const bScan = document.getElementById('btn-d9-scan');
+          const bEmp = document.getElementById('btn-d9-emp');
+          if (bScan) { bScan.classList.remove('hidden'); bScan.classList.toggle('cooling', !!(state._d9ScanCd && nowTick < state._d9ScanCd)); }
+          if (bEmp) { bEmp.classList.remove('hidden'); bEmp.classList.toggle('cooling', !!(state._d9EmpCd && nowTick < state._d9EmpCd)); }
           if (typeof elHudObj !== 'undefined' && elHudObj) {
-            elHudObj.textContent = '50,000m CHEKSIZ • ' + bm.name + ' • Chiqish: ' + Math.round(dExit) + 'm • Hisob: ' + window.__zulmatEndlessStreak + ' (X:' + Math.round(state.pos.x) + ' Z:' + Math.round(state.pos.z) + ')';
+            elHudObj.textContent = '50,000m CHEKSIZ • ' + bm.name + ' • Chiqish: ' + Math.round(dExit) + 'm • Hisob: ' + window.__zulmatEndlessStreak + (empStunned ? ' • EMP STUN!' : '');
           }
           if (typeof drawRadar === 'function') drawRadar(dMon);
           if (typeof updateVhsGrain === 'function') updateVhsGrain(0.18 + Math.max(0, 1 - dMon / 25) * 0.35);
@@ -1264,8 +1427,8 @@
         if (cur === 1) {
           state.pos.copy(l1Spawn);
           state.yaw = 0;
-          state.l1Blackout = false;
-          state.l1BlackoutTimer = 18;
+          state.l1Blackout = true;
+          state.l1BlackoutTimer = 9999;
           state.l1GensDone = 0;
           state.l1FuelHeld = 0;
           l1FuelCans.forEach((fc) => { fc.taken = false; fc.mesh.visible = true; });
@@ -1275,10 +1438,10 @@
             g.lampMat.color.setHex(0xef4444);
             g.light.color.setHex(0xef4444);
           });
-          l1Exit.unlocked = true;
+          l1Exit.unlocked = false;
           if (l1Exit.doorPivot) l1Exit.doorPivot.rotation.y = 0;
-          if (l1Exit.signMat) l1Exit.signMat.color.setHex( 0x22c55e);
-          if (l1Exit.light) l1Exit.light.color.setHex( 0x22c55e);
+          if (l1Exit.signMat) l1Exit.signMat.color.setHex(0xef4444);
+          if (l1Exit.light) l1Exit.light.color.setHex(0xef4444);
         } else if (cur === 2) {
           state.pos.copy(l2Spawn);
           state.yaw = Math.PI * 0.75;
@@ -1373,7 +1536,8 @@
           state.pos.copy(l5Spawn); state.yaw = 0; state.l5KeysDone = 0;
           l5Keys.forEach((k) => { k.taken = false; k.mesh.visible = true; });
           l5RoomDoors.forEach((rd) => { rd.open = false; rd.hinge.rotation.y = 0; });
-          l5Exit.unlocked = true; l5Exit.signMat.color.setHex( 0x22c55e); l5Exit.light.color.setHex( 0x22c55e);
+          if (window.__zulmatL5PickRandomExit) window.__zulmatL5PickRandomExit();
+          l5Exit.unlocked = true; l5Exit.signMat.color.setHex(0x22c55e); l5Exit.light.color.setHex(0x22c55e);
           Sound.stopAllClips(); Sound.playLoopClip('windchime', 0.22);
         } else if (cur === 6) {
           state.pos.copy(l6Spawn); state.yaw = 0; state.l6SwitchesDone = 0;
@@ -1656,7 +1820,7 @@
               elHudObj.textContent = 'CHIQISH OCHILDI! GARAGDAN QOCHING!';
               showToast("6/6 generator yoqildi! Chiroqlar tiklandi — Yashil EXIT eshigiga yuguring!");
             } else {
-              elHudObj.textContent = 'Level 1 • Generatorlar: ' + state.l1GensDone + ' / 6';
+              elHudObj.textContent = 'Level 1 • Svet o\'chgan! Generatorlar: ' + state.l1GensDone + ' / 6' + (state.l1FuelHeld > 0 ? ' • Benzin: ' + state.l1FuelHeld : '');
               showToast('Generator yoqildi! (' + state.l1GensDone + '/6)');
             }
             return;
@@ -1754,6 +1918,14 @@
           return;
         }
         if (state.zone === 'level7') {
+          if (l7Exit.doorPivot && state.pos.y < 4.5) {
+            const dLh = l7Exit.doorPos ? Math.hypot(state.pos.x - l7Exit.doorPos.x, state.pos.z - l7Exit.doorPos.z) : Math.hypot(state.pos.x - l7Exit.x, state.pos.z - l7Exit.z);
+            if (dLh < 3.8) {
+              l7Exit.doorOpen = !l7Exit.doorOpen;
+              if (typeof Sound !== 'undefined' && Sound.locker) Sound.locker();
+              return;
+            }
+          }
           for (let i = 0; i < l7Buoys.length; i++) {
             const b = l7Buoys[i];
             if (!b.active && Math.hypot(state.pos.x - b.x, state.pos.z - b.z) < 3.2) {
@@ -2013,7 +2185,7 @@
             }
           }
           if (Math.hypot(state.pos.x - lEndTerminal.x, state.pos.z - lEndTerminal.z) < 3.2) {
-            if (state.lEndDisksDone < 4) { showToast("Avval kutubxonadan 4 ta disketani toping! (" + state.lEndDisksDone + "/4)"); return; }
+            if (false && state.lEndDisksDone < 4) { return; }
             state.paused = true;
             document.getElementById('end-term-msg').textContent = "Barcha 4 disketa o'qildi. Kerakli dasturni ishga tushiring (ehtiyot bo'ling — bittasi yolg'onchi tuzoq!):";
             document.getElementById('end-terminal-overlay').classList.remove('hidden');
@@ -2099,7 +2271,7 @@
                 elHudObj.textContent = 'CHIQISH =) OCHILDI! QOCHING!';
                 showToast("8/8 chipta topildi! Yashil tug'ilgan kun chiqish eshigiga yuguring!");
               } else {
-                elHudObj.textContent = 'Level Fun =) • Chiptalar: ' + state.lFunTickets + ' / 8';
+                elHudObj.textContent = 'Level Fun =) • Chiqish eshigini toping!';
                 showToast("Haqiqiy chipta topildi! (" + state.lFunTickets + "/8)");
               }
             }
@@ -2129,7 +2301,7 @@
               elHudObj.textContent = 'LYUK OCHILDI! (64,-64) CHIQISHGA YUGURING!';
               showToast("7/7 bosim uzgichi o'chirildi! Yashil chiqish lyukiga yuguring!");
             } else {
-              elHudObj.textContent = 'L2 (' + state.l2BreakersDone + '/7) • Keyingi: ' + L2_SEQ_NAMES[state.l2BreakersDone];
+              elHudObj.textContent = 'Level 2 • Quvurlar orasidan chiqishni toping!';
               showToast('Bosim uzgichi o\'chirildi! (' + state.l2BreakersDone + '/7)');
             }
             return;
@@ -2199,7 +2371,18 @@
       }
       const btnCrouch = document.getElementById('btn-crouch');
       function toggleCrouch(forceState) {
-        state.crouching = (forceState !== undefined) ? !!forceState : !state.crouching;
+        const _nextCrouch = (forceState !== undefined) ? !!forceState : !state.crouching;
+        if (!_nextCrouch && state.crouching && typeof getZoneBoxes === 'function') {
+          const _zb = getZoneBoxes();
+          for (let _vi = 0; _vi < _zb.length; _vi++) {
+            const _b = _zb[_vi];
+            if (_b && _b.ventCeil && Math.abs(state.pos.x - _b.x) < (_b.halfX || 0.72) + 0.35 && Math.abs(state.pos.z - _b.z) < (_b.halfZ || 0.72) + 0.35) {
+              if (typeof showToast === 'function') showToast(window.__zulmatTr ? window.__zulmatTr("Tor ventilyatsiya ichida turib bo'lmaydi!", "Can't stand up inside a low vent!", "Нельзя встать внутри низкой вентиляции!") : "Tor ventilyatsiya ichida turib bo'lmaydi!", true);
+              return;
+            }
+          }
+        }
+        state.crouching = _nextCrouch;
         if (btnCrouch) {
           btnCrouch.classList.toggle('on', state.crouching);
           btnCrouch.style.color = state.crouching ? '#fde047' : '#ffffff';
@@ -3696,46 +3879,62 @@
           btn.addEventListener('click', () => {
             const sc = btn.getAttribute('data-ss');
             if (elSetOv) elSetOv.classList.add('hidden');
+            if (elPauseOv) elPauseOv.classList.add('hidden');
             if (elStartOv) elStartOv.classList.add('hidden');
+            const _lov = document.getElementById('level-loading-overlay');
+            if (_lov) _lov.classList.add('hidden');
             state.started = true;
             state.paused = false;
             state.ended = false;
             state.killing = false;
-            state._photoFreeze = true;
+            state._photoFreeze = (sc === 'monster');
             state._photoMonsterPose = (sc === 'monster');
             document.body.classList.add('game-started');
             if (sc === 'metro') {
               enterMetroLobby(false);
+              state.started = true; state.paused = false;
               state.trainAnim = 'parked';
-              if (metroTrain && metroTrain.group) metroTrain.group.position.x = 0;
-              state.pos.set(-3.4, 1.65, 3.6);
-              state.yaw = -0.45;
+              if (metroTrain) {
+                if (metroTrain.group) metroTrain.group.position.x = 0;
+                metroTrain.openAmt = 1;
+              }
+              state.pos.set(-4.2, 1.60, 3.2);
+              state.yaw = -0.48;
               state.pitch = -0.04;
             } else if (sc === 'lvl0') {
-              resetGame(0);
+              _resetGameNow(0);
+              state.started = true; state.paused = false;
               state.hasFlashlight = true; state.flashOn = true; state.battery = 100;
               if (btnFlash) { btnFlash.style.display = ''; btnFlash.classList.add('on'); }
               state.pitch = -0.04;
             } else if (sc === 'lvl37') {
-              resetGame(37);
+              _resetGameNow(37);
+              state.started = true; state.paused = false;
               state.hasFlashlight = true; state.flashOn = false; state.battery = 100;
               state.pitch = -0.06;
             } else if (sc === 'monster') {
-              resetGame(0);
+              _resetGameNow(0);
+              state.started = true; state.paused = false;
+              state._photoFreeze = true;
+              state._photoMonsterPose = true;
               state.hasFlashlight = true; state.flashOn = true; state.battery = 100;
               if (btnFlash) { btnFlash.style.display = ''; btnFlash.classList.add('on'); }
               const fwdX = -Math.sin(state.yaw), fwdZ = -Math.cos(state.yaw);
-              state.monsterPos.set(state.pos.x + fwdX * 4.2, 0, state.pos.z + fwdZ * 4.2);
+              state.monsterPos.set(state.pos.x + fwdX * 3.8, 0, state.pos.z + fwdZ * 3.8);
               if (monsterGroup) {
+                level0Group.add(monsterGroup);
                 monsterGroup.visible = true;
                 monsterGroup.position.copy(state.monsterPos);
                 monsterGroup.rotation.y = Math.atan2(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
               }
               state.sanity = 35;
               state.monsterChasing = false;
-              if (elDangerVig) elDangerVig.style.opacity = '0.82';
+              if (elDangerVig) elDangerVig.style.opacity = '0.72';
             } else if (sc === 'online') {
-              if (typeof startEndless50K === 'function') startEndless50K();
+              if (window.__zulmatStartEndless) window.__zulmatStartEndless();
+              state.started = true; state.paused = false;
+              const _lov2 = document.getElementById('level-loading-overlay');
+              if (_lov2) _lov2.classList.add('hidden');
             }
             applyCleanHud();
           });
@@ -4186,6 +4385,7 @@
           if ((Math.abs(pos.x - b.x) > 8.5 || Math.abs(pos.z - b.z) > 8.5) && b.halfX === undefined && b.halfZ === undefined) continue;
           if (b.upperWall && (state.zone !== 'level0' || pos.y < 3.6)) continue;
           if (!b.upperWall && state.zone === 'level0' && pos.y >= 3.6) continue;
+          if (b.floor !== undefined && Math.abs((pos.y - (forMonster ? 0 : 1.65)) - b.floor * 4.2) > 2.3) continue;
           if (b.lockerRef && state.hiding && state.hideLocker === b.lockerRef) continue;
           if (b.ventCeil && state.crouching) continue;
           const hx = b.halfX !== undefined ? b.halfX : b.half;
@@ -4482,6 +4682,24 @@
           radarCtx.fill();
         });
 
+        if (state.zone === 'endless' && typeof lEndlessBoxes !== 'undefined') {
+          radarCtx.fillStyle = 'rgba(226, 232, 240, 0.36)';
+          for (let bi = 0; bi < lEndlessBoxes.length; bi++) {
+            const b = lEndlessBoxes[bi];
+            if (Math.abs(b.x - state.pos.x) > 36 || Math.abs(b.z - state.pos.z) > 36) continue;
+            const rp = worldToRadar(b.x, b.z);
+            const rw = Math.max(2, b.halfX * 2 * scale);
+            const rd = Math.max(2, b.halfZ * 2 * scale);
+            radarCtx.fillRect(rp.x - rw * 0.5, rp.y - rd * 0.5, rw, rd);
+          }
+          if (state._d9ScanUntil && performance.now() < state._d9ScanUntil) {
+            radarCtx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+            radarCtx.lineWidth = 1.5;
+            radarCtx.beginPath();
+            radarCtx.arc(cx, cy, ((performance.now() % 1000) / 1000) * 38, 0, Math.PI * 2);
+            radarCtx.stroke();
+          }
+        }
         // Draw Exit gate (on Level 0 only visible when within 30m so the maze stays mysterious!)
         if (state.radarTimer > 0 || state.zone !== 'level0' || Math.hypot(exitInfo.x - state.pos.x, exitInfo.z - state.pos.z) <= 30) {
           const ePt = worldToRadar(exitInfo.x, exitInfo.z);

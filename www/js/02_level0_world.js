@@ -188,8 +188,8 @@
           name: 'Level 10',
           title: 'LEVEL 10: THE BUMPER CROP',
           wall: backWallTex, floor: l0FloorTex, ceil: l0CeilTex,
-          fog: 0x9ca3af, fogDens: 0.011,
-          hemiSky: 0xe5e7eb, hemiGnd: 0x854d0e, hemiInt: 0.88,
+          fog: 0x8f5641, fogDens: 0.0052,
+          hemiSky: 0xfdba74, hemiGnd: 0x713f12, hemiInt: 0.92,
           speedMult: 1.0
         },
         11: {
@@ -747,13 +747,19 @@
 
         window.l0Ladders = [];
         const woodMat = new THREE.MeshLambertMaterial({ color: 0x784b2a });
-        const upperFloorMat = new THREE.MeshLambertMaterial({ color: 0x3a372a, map: backWallTex });
-        const upperWallMat = new THREE.MeshLambertMaterial({ color: 0x9c9258, map: backWallTex });
-        const upperCeilMat = new THREE.MeshLambertMaterial({ color: 0x1e2024 });
+        const upFlTex = l0FloorTex ? l0FloorTex.clone() : null;
+        if (upFlTex) { upFlTex.needsUpdate = true; upFlTex.repeat.set(22, 22); }
+        const upClTex = l0CeilTex ? l0CeilTex.clone() : null;
+        if (upClTex) { upClTex.needsUpdate = true; upClTex.repeat.set(22, 22); }
+        const upperFloorMat = new THREE.MeshLambertMaterial({ color: 0xd6c79c, map: upFlTex || backWallTex });
+        const upperWallMat = new THREE.MeshLambertMaterial({ color: 0xf3edd2, map: (window.__zulmatMakePhotoWallTex ? window.__zulmatMakePhotoWallTex('pale') : backWallTex) });
+        const upperCeilMat = new THREE.MeshLambertMaterial({ color: 0xd9d2b0, map: upClTex });
+        const upperSkirtMat = new THREE.MeshLambertMaterial({ color: 0xe5e0d0 });
+        const upperLampMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
         const hatchMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
 
-        // 100m x 100m Upper Floor (-50..+50 in X & Z) above WALL_H (3.8m)
-        const UP_Y = 4.05, UP_H = 3.4;
+        // 100m x 100m Upper Floor (-50..+50 in X & Z) styled like backrooms_another_level.glb
+        const UP_Y = 4.05, UP_H = 3.2;
         const upFloor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), upperFloorMat);
         upFloor.rotation.x = -Math.PI / 2;
         upFloor.position.set(0, UP_Y, 0);
@@ -762,31 +768,40 @@
         upCeil.rotation.x = Math.PI / 2;
         upCeil.position.set(0, UP_Y + UP_H, 0);
         level0Group.add(upCeil);
+        const addUpWall = (wx, wz, ww, wd, isPillar) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(ww, UP_H, wd), upperWallMat);
+          m.position.set(wx, UP_Y + UP_H / 2, wz);
+          const sk = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.08, 0.22, wd + 0.08), upperSkirtMat);
+          sk.position.set(wx, UP_Y + 0.11, wz);
+          level0Group.add(m, sk);
+          if (isPillar) {
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.06, 0.14, wd + 0.06), upperSkirtMat);
+            cap.position.set(wx, UP_Y + UP_H - 0.07, wz);
+            level0Group.add(cap);
+          }
+          wallBoxes.push({ x: wx, z: wz, halfX: ww / 2, halfZ: wd / 2, upperWall: true });
+        };
         [
           { x: 0, z: -50, w: 100, d: 0.6 },
           { x: 0, z: 50, w: 100, d: 0.6 },
           { x: -50, z: 0, w: 0.6, d: 100 },
           { x: 50, z: 0, w: 0.6, d: 100 }
-        ].forEach((pw) => {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(pw.w, UP_H, pw.d), upperWallMat);
-          m.position.set(pw.x, UP_Y + UP_H / 2, pw.z);
-          level0Group.add(m);
-          wallBoxes.push({ x: pw.x, z: pw.z, halfX: pw.w / 2, halfZ: pw.d / 2, upperWall: true });
-        });
-        // Support pillars & warm industrial lights across the 100x100 upper hall
+        ].forEach((pw) => addUpWall(pw.x, pw.z, pw.w, pw.d, false));
+        // Support pillars with white skirtings & recessed ceiling light panels across the 100x100 upper hall
         for (let ux = -36; ux <= 36; ux += 24) {
           for (let uz = -36; uz <= 36; uz += 24) {
             if (Math.abs(ux) < 8 && Math.abs(uz) < 8) continue;
-            const pil = new THREE.Mesh(new THREE.BoxGeometry(1.1, UP_H, 1.1), upperWallMat);
-            pil.position.set(ux, UP_Y + UP_H / 2, uz);
-            level0Group.add(pil);
-            wallBoxes.push({ x: ux, z: uz, halfX: 0.55, halfZ: 0.55, upperWall: true });
-            const ul = new THREE.PointLight(0xfef08a, 0.7, 22);
+            addUpWall(ux, uz, 1.2, 1.2, true);
+            const lp = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), upperLampMat);
+            lp.rotation.x = Math.PI / 2;
+            lp.position.set(ux + 3, UP_Y + UP_H - 0.02, uz + 3);
+            level0Group.add(lp);
+            const ul = new THREE.PointLight(0xfef08a, 0.72, 22);
             ul.position.set(ux + 3, UP_Y + UP_H - 0.35, uz + 3);
             level0Group.add(ul);
           }
         }
-        // Interior partition walls with doorways inside the 100m x 100m Upper Floor
+        // Interior partition walls with doorways & white skirting inside the 100m x 100m Upper Floor
         [
           { x: -25, z: -18, w: 32, d: 0.55 },
           { x: 25, z: -18, w: 32, d: 0.55 },
@@ -794,12 +809,7 @@
           { x: 25, z: 18, w: 32, d: 0.55 },
           { x: -18, z: 0, w: 0.55, d: 24 },
           { x: 18, z: 0, w: 0.55, d: 24 }
-        ].forEach((uw) => {
-          const wm = new THREE.Mesh(new THREE.BoxGeometry(uw.w, UP_H, uw.d), upperWallMat);
-          wm.position.set(uw.x, UP_Y + UP_H / 2, uw.z);
-          level0Group.add(wm);
-          wallBoxes.push({ x: uw.x, z: uw.z, halfX: uw.w / 2, halfZ: uw.d / 2, upperWall: true });
-        });
+        ].forEach((uw) => addUpWall(uw.x, uw.z, uw.w, uw.d, false));
 
         // Upper-floor supply pickups (grounded on cabinets at UP_Y)
         const upSpots = [[-32, -32], [32, -32], [-32, 32], [32, 32], [0, -34]];
@@ -1395,3 +1405,75 @@
       })();
 
       // --- Terrifying 3D Backrooms Nightmare Creature ("YIRTQICH") with Snapping Jaw, 14 Fangs & Razor Claws ---
+
+      // --- High-Detail Baked Lobby Wing (backrooms_another_level.glb) attached to Level 0 (keeps all vents, 2nd floor & 525m maze!) ---
+      window.__zulmatL0GlbReady = false;
+      (function initBackroomsAnotherLevelGlb() {
+        let tries = 0;
+        function tryLoad() {
+          if (typeof gltfLoader === 'undefined' || typeof REPO_GLB_BASE === 'undefined') {
+            if (++tries < 30) setTimeout(tryLoad, 250);
+            return;
+          }
+          gltfLoader.load(REPO_GLB_BASE + 'backrooms_another_level.glb', (gltf) => {
+            const root = gltf.scene;
+            const offX = -295.0, offZ = spawnPos.z;
+            const wrap = new THREE.Group();
+            wrap.position.set(offX, 0, offZ);
+            wrap.add(root);
+            wrap.updateMatrixWorld(true);
+            const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+            const wingBoxes = [];
+            root.traverse((o) => {
+              if (!o.isMesh) return;
+              o.frustumCulled = false;
+              const mats = Array.isArray(o.material) ? o.material : [o.material];
+              mats.forEach((m) => {
+                if (!m) return;
+                m.side = THREE.DoubleSide;
+                if (m.name === 'light') { m.emissive = new THREE.Color(0xfffbeb); m.emissiveIntensity = 1.1; }
+                m.needsUpdate = true;
+              });
+              const matName = (mats[0] && mats[0].name) ? mats[0].name : '';
+              if (matName === 'WallsBaked' || matName === 'ColumnsBaked' || matName === 'LiftBake') {
+                const posAttr = o.geometry && o.geometry.attributes && o.geometry.attributes.position;
+                if (posAttr) {
+                  const idxAttr = o.geometry.index;
+                  const count = idxAttr ? idxAttr.count : posAttr.count;
+                  for (let i = 0; i < count; i += 3) {
+                    const ia = idxAttr ? idxAttr.getX(i) : i;
+                    const ib = idxAttr ? idxAttr.getX(i + 1) : i + 1;
+                    const ic = idxAttr ? idxAttr.getX(i + 2) : i + 2;
+                    vA.fromBufferAttribute(posAttr, ia).applyMatrix4(o.matrixWorld);
+                    vB.fromBufferAttribute(posAttr, ib).applyMatrix4(o.matrixWorld);
+                    vC.fromBufferAttribute(posAttr, ic).applyMatrix4(o.matrixWorld);
+                    const minY = Math.min(vA.y, vB.y, vC.y), maxY = Math.max(vA.y, vB.y, vC.y);
+                    if (maxY < 0.2 || minY > 2.2) continue;
+                    const minX = Math.min(vA.x, vB.x, vC.x), maxX = Math.max(vA.x, vB.x, vC.x);
+                    const minZ = Math.min(vA.z, vB.z, vC.z), maxZ = Math.max(vA.z, vB.z, vC.z);
+                    if ((maxX - minX) < 4.5 && (maxZ - minZ) < 4.5) {
+                      wingBoxes.push({ x: (minX + maxX) * 0.5, z: (minZ + maxZ) * 0.5, halfX: Math.max(0.18, (maxX - minX) * 0.5), halfZ: Math.max(0.18, (maxZ - minZ) * 0.5) });
+                    }
+                  }
+                }
+              }
+            });
+            // Keep ALL of Level 0 (525x525 maze, vents, 2nd floor stairs, lockers, exit) intact!
+            level0Group.add(wrap);
+            // Outer perimeter for the attached West Lobby Wing
+            wingBoxes.push({ x: offX, z: offZ - 26.5, halfX: 34, halfZ: 0.6 });
+            wingBoxes.push({ x: offX, z: offZ + 20.6, halfX: 34, halfZ: 0.6 });
+            wingBoxes.push({ x: offX - 32.2, z: offZ, halfX: 0.6, halfZ: 28 });
+            for (let i = 0; i < wingBoxes.length; i++) wallBoxes.push(wingBoxes[i]);
+            // Open a clean connecting doorway between Level 0 spawn corridor and the West Lobby Wing
+            for (let wi = wallBoxes.length - 1; wi >= 0; wi--) {
+              const b = wallBoxes[wi];
+              if (!b.upperWall && !b.ventCeil && b.x < -258 && b.x > -265 && Math.abs(b.z - spawnPos.z) < 4.5) {
+                wallBoxes.splice(wi, 1);
+              }
+            }
+            window.__zulmatL0GlbReady = true;
+          }, undefined, () => {});
+        }
+        setTimeout(tryLoad, 350);
+      })();

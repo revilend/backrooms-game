@@ -1,21 +1,23 @@
       if (!window.__zulmatNormalizeRigged) {
         window.__zulmatNormalizeRigged = function(m, targetH) {
+          m.scale.setScalar(1);
+          m.position.set(0, 0, 0);
           m.traverse((o) => {
             if (o.isMesh || o.isSkinnedMesh) {
               o.frustumCulled = false;
-              if (o.geometry && !o.geometry.boundingBox) o.geometry.computeBoundingBox();
+              if (o.isSkinnedMesh && typeof o.computeBoundingBox === 'function') {
+                try { o.computeBoundingBox(); } catch (e) {}
+              } else if (o.geometry && !o.geometry.boundingBox) {
+                o.geometry.computeBoundingBox();
+              }
             }
           });
           m.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(m);
           const sz = box.getSize(new THREE.Vector3());
-          let armScale = 1;
-          m.traverse((o) => {
-            if (o !== m && o.scale && o.scale.y > 50) armScale = Math.max(armScale, o.scale.y);
-          });
-          let effH = (isFinite(sz.y) && sz.y > 0.001) ? sz.y : 1.8;
-          if (armScale > 50) effH = effH * armScale;
-          const sc = Math.min(2.5, Math.max(0.002, targetH / effH));
+          let effH = (isFinite(sz.y) && sz.y > 0.0001) ? sz.y : 1.72;
+          // Never double-multiply by armScale; only recover tiny unposed bounds
+          const sc = Math.min(180, Math.max(0.002, targetH / effH));
           m.scale.setScalar(sc);
           m.updateMatrixWorld(true);
           const b2 = new THREE.Box3().setFromObject(m);
@@ -307,15 +309,17 @@
             const bm = gltf.scene;
             stripGltfLights(bm);
             bm.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-            window.__zulmatNormalizeRigged(bm, 2.05);
-            while (g.children.length > 0) g.remove(g.children[0]);
-            g.add(bm);
             if (gltf.animations && gltf.animations.length > 0) {
               const mx = new THREE.AnimationMixer(bm);
               const act = mx.clipAction(gltf.animations[0]);
               act.play();
+              mx.update(0.05);
+              bm.updateMatrixWorld(true);
               activeMonsterMixers.push({ mixer: mx, walkAct: act, runAct: act, current: 'walk', walkRate: 0.95, chaseRate: 1.45 });
             }
+            window.__zulmatNormalizeRigged(bm, 2.05);
+            while (g.children.length > 0) g.remove(g.children[0]);
+            g.add(bm);
           }, undefined, () => {});
         }
       })();
@@ -703,6 +707,7 @@
         });
         armPivot.add(handGroup);
         monsterGroup.add(armPivot);
+        armPivot.visible = false;
         obsArms.push(armPivot);
       });
 

@@ -122,34 +122,33 @@
           dirLight.target.position.set(-1.0, 1.0, 1.5);
           flashLight.intensity = 0.0;
           if (!window.__zulmatNormalizeRigged) {
-            window.__zulmatNormalizeRigged = function(m, targetH) {
-              m.traverse((o) => {
-                if (o.isMesh || o.isSkinnedMesh) {
-                  o.frustumCulled = false;
-                  if (o.geometry && !o.geometry.boundingBox) o.geometry.computeBoundingBox();
-                }
-              });
-              m.updateMatrixWorld(true);
-              let box = new THREE.Box3().setFromObject(m);
-              let sz = box.getSize(new THREE.Vector3());
-              // Handle Mixamo/Blender 100x cm Armature where SkinnedMesh bounds read 100x smaller than world
-              let armScale = 1;
-              m.traverse((o) => {
-                if (o !== m && o.scale && o.scale.y > 50) armScale = Math.max(armScale, o.scale.y);
-              });
-              let effH = (isFinite(sz.y) && sz.y > 0.001) ? sz.y : 1.7;
-              if (armScale > 50 && effH < 0.25) effH = effH * armScale;
-              const sc = Math.min(2.5, Math.max(0.002, targetH / effH));
-              m.scale.setScalar(sc);
-              m.updateMatrixWorld(true);
-              const b2 = new THREE.Box3().setFromObject(m);
-              const ctr = b2.getCenter(new THREE.Vector3());
-              if (isFinite(ctr.x) && isFinite(b2.min.y) && isFinite(ctr.z) && Math.abs(ctr.x) < 12 && Math.abs(b2.min.y) < 12 && Math.abs(ctr.z) < 12) {
-                m.position.set(-ctr.x, -b2.min.y, -ctr.z);
-              } else {
-                m.position.set(0, 0, 0);
+        window.__zulmatNormalizeRigged = function(m, targetH) {
+          m.scale.setScalar(1);
+          m.position.set(0, 0, 0);
+          m.traverse((o) => {
+            if (o.isMesh || o.isSkinnedMesh) {
+              o.frustumCulled = false;
+              if (o.isSkinnedMesh && typeof o.computeBoundingBox === 'function') {
+                try { o.computeBoundingBox(); } catch (e) {}
+              } else if (o.geometry && !o.geometry.boundingBox) {
+                o.geometry.computeBoundingBox();
               }
-            };
+            }
+          });
+          m.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(m);
+          const sz = box.getSize(new THREE.Vector3());
+          let effH = (isFinite(sz.y) && sz.y > 0.0001) ? sz.y : 1.72;
+          // Never double-multiply by armScale; only recover tiny unposed bounds
+          const sc = Math.min(180, Math.max(0.002, targetH / effH));
+          m.scale.setScalar(sc);
+          m.updateMatrixWorld(true);
+          const b2 = new THREE.Box3().setFromObject(m);
+          const ctr = b2.getCenter(new THREE.Vector3());
+          if (isFinite(ctr.x) && isFinite(b2.min.y) && isFinite(ctr.z)) {
+            m.position.set(-ctr.x, -b2.min.y, -ctr.z);
+          }
+        };
           }
           if (!window.__zulmatMenuHero) {
             window.__zulmatMenuHero = { loading: true, ready: false, group: new THREE.Group(), holder: new THREE.Group(), mixer: null, cache: {}, skin: null };
@@ -180,9 +179,13 @@
                 window.__zulmatNormalizeRigged(m, 1.72);
                 mh.holder.add(m);
                 mh.mixer = null;
+                // Keep character standing still (frozen idle pose) in Characters showcase so it never walks away
                 if (gltf.animations && gltf.animations.length) {
                   mh.mixer = new THREE.AnimationMixer(m);
-                  mh.mixer.clipAction(gltf.animations[0]).play();
+                  const _act = mh.mixer.clipAction(gltf.animations[0]);
+                  _act.play();
+                  _act.paused = true;
+                  mh.mixer.setTime(0);
                 }
                 mh.ready = true;
               };
@@ -207,10 +210,9 @@
           }
           if (window.__zulmatMenuHero && window.__zulmatMenuHero.group) {
             window.__zulmatMenuHero.group.visible = true;
+            // No auto-walk or auto-spin: user drags left/right with finger to inspect front & back!
             const skOpen = document.getElementById('start-skins-panel');
-            if (skOpen && !skOpen.classList.contains('hidden')) window.__zulmatMenuHero.holder.rotation.y += dt * 0.75;
-            else window.__zulmatMenuHero.holder.rotation.y = 0;
-            if (window.__zulmatMenuHero.mixer) window.__zulmatMenuHero.mixer.update(dt);
+            if (!skOpen || skOpen.classList.contains('hidden')) window.__zulmatMenuHero.holder.rotation.y = 0;
           }
           const skPanelOpen = document.getElementById('start-skins-panel');
           if (skPanelOpen && !skPanelOpen.classList.contains('hidden')) {
@@ -420,6 +422,16 @@
           if (state.monsterStunTimer > 0) state.monsterStunTimer = Math.max(0, state.monsterStunTimer - dt);
           if (state.flashStunCd > 0) state.flashStunCd = Math.max(0, state.flashStunCd - dt);
           if (state.flashSurgeT > 0) state.flashSurgeT = Math.max(0, state.flashSurgeT - dt);
+          const _bScan = document.getElementById('btn-d9-scan');
+          if (_bScan && !_bScan._d9Wired) {
+            _bScan._d9Wired = true;
+            _bScan.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (window.__zulmatTriggerScan) window.__zulmatTriggerScan(); });
+          }
+          const _bEmp = document.getElementById('btn-d9-emp');
+          if (_bEmp && !_bEmp._d9Wired) {
+            _bEmp._d9Wired = true;
+            _bEmp.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (window.__zulmatTriggerEmp) window.__zulmatTriggerEmp(); });
+          }
           const _bs = document.getElementById('btn-flash-stun');
           if (_bs) _bs.style.opacity = (state.flashStunCd > 0 || state.battery < 15) ? '0.36' : '0.92';
           flashLight.intensity = state.flashSurgeT > 0 ? 9.5 : ((state.hasFlashlight && state.flashOn && !state.hiding && state.battery > 0) ? (2.2 * lowFlick) : 0);
@@ -686,22 +698,13 @@
 
           if (state.zone === 'level1') {
             // --- LEVEL 1: HABITABLE ZONE (Periodic Blackouts + 5 Diesel Generators + Warehouse Stalker!) ---
-            if (!l1Exit.unlocked) {
-              state.l1BlackoutTimer -= dt;
-              if (state.l1BlackoutTimer <= 0) {
-                state.l1Blackout = !state.l1Blackout;
-                state.l1BlackoutTimer = state.l1Blackout ? 11.5 : 15.5;
-                if (state.l1Blackout) {
-                  Sound.blackout();
-                  showToast("DIQQAT! CHIROQLAR O'CHDI (BLACKOUT) — FONARNI YOQING YOKI YASHIRINING!", true);
-                } else {
-                  showToast("Zaxira chiroqlar vaqtincha yondi — generatorlarni tezroq yoqing!");
-                }
-              }
-            } else {
-              state.l1Blackout = false;
+            state.l1Blackout = !l1Exit.unlocked;
+            if (window.__zulmatL1Lights) {
+              const lit = !state.l1Blackout;
+              window.__zulmatL1Lights.tubeMat.color.setHex(lit ? 0xe2e8f0 : 0x1e293b);
+              window.__zulmatL1Lights.points.forEach((pt) => { pt.intensity = lit ? 0.72 : 0; });
             }
-            // Dim warehouse lights completely during Blackout!
+            // Dim warehouse lights completely until power is restored!
             const targetHemi = state.l1Blackout ? 0.04 : 0.54;
             const targetAmb = state.l1Blackout ? 0.02 : 0.28;
             hemiLight.intensity += (targetHemi - hemiLight.intensity) * Math.min(1, dt * 6);
@@ -770,7 +773,7 @@
             const mSpd1 = (state.monsterChasing ? cfg.chaseSpeed : cfg.mSpeed) * (state.l1Blackout ? 1.14 : 1.05);
             steerMonsterStep(state.monsterPos, state.monsterPos.x + (mDx1), state.monsterPos.z + (mDz1), mSpd1, dt);
             state.monsterYaw = Math.atan2(mDx1, mDz1);
-            monsterGroup.position.set(state.monsterPos.x, 0, state.monsterPos.z);
+            const mY5 = state.monsterPos.y || 0; state.monsterPos.y = mY5 + ((state.pos.y - 1.65) - mY5) * Math.min(1, dt * 1.2); monsterGroup.position.set(state.monsterPos.x, state.monsterPos.y, state.monsterPos.z);
             monsterGroup.rotation.y = state.monsterYaw;
             if (monsterMixer) monsterMixer.update(dt * (state.monsterChasing ? 1.5 : 0.95)); updateActiveMonsterMixers(dt, state.monsterChasing);
             obsWalkPhase += dt * (state.monsterChasing ? 8.8 : 4.8);
@@ -849,7 +852,7 @@
             elDangerVig.style.opacity = String(df3 * 0.85);
             if (!state.hiding && dM3 < 1.5) { startKillAnimation(); return; }
 
-            elHudObj.textContent = 'Level 3 • Uzgichlar: ' + state.l3BreakersDone + ' / 8' + (l3Exit.unlocked ? ' • LIFT OCHILDI!' : '');
+            elHudObj.textContent = 'Level 3 • Lift eshigini toping!';
             const bob3 = state.hiding ? 0 : Math.sin(state.bobPhase) * (len > 0.05 ? 0.05 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob3, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -879,7 +882,7 @@
             else if (l4Exit.unlocked && dEx4 < 3.2) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'OFISDAN CHIQISH (E)'; }
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
-            elHudObj.textContent = 'Level 4 • Ruxsatnoma: ' + state.l4BadgesDone + ' / 6' + (l4Exit.unlocked ? ' • CHIQISH OCHILDI!' : '');
+            elHudObj.textContent = 'Level 4 • Ofisdan chiqish eshigini toping!';
             elDangerVig.style.opacity = '0';
             const bob4 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.045 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob4, state.pos.z);
@@ -888,25 +891,28 @@
           }
 
           if (state.zone === 'level5') {
+            if (window.__zulmatL5FloorY) {
+              const baseY5 = window.__zulmatL5FloorY(state.pos.x, state.pos.z, state.pos.y);
+              const tgtY5 = baseY5 + (state.crouching ? 1.05 : 1.65);
+              state.pos.y += (tgtY5 - state.pos.y) * Math.min(1, dt * 12);
+            }
+            const curFl5 = Math.round((state.pos.y - 1.65) / 4.2);
             let nearDoor5 = null;
             for (let i = 0; i < l5RoomDoors.length; i++) {
               const rd = l5RoomDoors[i];
               const targetRot = rd.open ? (rd.side * 1.48) : 0;
               rd.hinge.rotation.y += (targetRot - rd.hinge.rotation.y) * Math.min(1, dt * 8);
-              if (Math.hypot(state.pos.x - rd.x, state.pos.z - rd.z) < 2.8) nearDoor5 = rd;
+              if (Math.abs((state.pos.y - 1.65) - (rd.yBase || 0)) < 2.2 && Math.hypot(state.pos.x - rd.x, state.pos.z - rd.z) < 2.8) nearDoor5 = rd;
             }
             let nearK5 = false;
-            for (let i = 0; i < l5Keys.length; i++) {
-              const k = l5Keys[i]; if (k.taken) continue; k.mesh.rotation.y += dt * 2.2;
-              if (Math.hypot(state.pos.x - k.x, state.pos.z - k.z) < 2.5) nearK5 = true;
-            }
             nearestLocker = null; let minL5 = 2.4;
             for (let i = 0; i < l5Lockers.length; i++) {
+              if (Math.abs((state.pos.y - 1.65) - (l5Lockers[i].yBase || 0)) > 2.2) continue;
               const d = Math.hypot(state.pos.x - l5Lockers[i].x, state.pos.z - l5Lockers[i].z);
               if (d < minL5) { minL5 = d; nearestLocker = l5Lockers[i]; }
             }
-            const dEx5 = Math.hypot(state.pos.x - l5Exit.x, state.pos.z - l5Exit.z);
-            if (l5Exit.unlocked && dEx5 < 2.2) { enterMetroLobby(true); return; }
+            const dEx5 = Math.hypot(state.pos.x - l5Exit.x, (state.pos.y - 1.65) - (l5Exit.yBase || 0), state.pos.z - l5Exit.z);
+            if (l5Exit.unlocked && dEx5 < 2.4) { enterMetroLobby(true); return; }
             if (state.hiding) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'SHKAFDAN CHIQISH (E)'; }
             else if (nearK5) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'OLTIN KALITNI OLISH (E)'; }
             else if (nearDoor5) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'XONA ' + nearDoor5.num + (nearDoor5.open ? ' YOPISH (E)' : ' OCHISH (E)'); }
@@ -931,7 +937,7 @@
             elDangerVig.style.opacity = String(df5 * 0.85);
             if (!state.hiding && dM5 < 1.5) { startKillAnimation(); return; }
 
-            elHudObj.textContent = 'Level 5 • Oltin kalitlar: ' + state.l5KeysDone + ' / 7' + (l5Exit.unlocked ? ' • LIFT OCHILDI!' : '');
+            elHudObj.textContent = 'Level 5 • ' + (curFl5 + 1) + '-qavat (100 xona) • Chiqish eshigini toping!';
             const bob5 = state.hiding ? 0 : Math.sin(state.bobPhase) * (len > 0.05 ? 0.048 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob5, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -965,7 +971,7 @@
             const df6 = Math.max(0, Math.min(1, 1 - (dM6 - 2) / 14));
             elDangerVig.style.opacity = String(df6 * 0.88);
             if (dM6 < 1.5) { startKillAnimation(); return; }
-            elHudObj.textContent = 'Level 6 • Qizil tugmalar: ' + state.l6SwitchesDone + ' / 6' + (l6Exit.unlocked ? ' • CHIQISH OCHILDI!' : '');
+            elHudObj.textContent = 'Level 6 • Qorong\'ulikdan chiqishni toping!';
             const bob6 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.048 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob6, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -978,17 +984,34 @@
               const dk = l7Docks[i];
               if (Math.abs(state.pos.x - dk.x) <= dk.hw + 0.3 && Math.abs(state.pos.z - dk.z) <= dk.hd + 0.3) { onDock = true; break; }
             }
-            const targetY = onDock ? 1.85 : 1.15;
-            state.pos.y += (targetY - state.pos.y) * Math.min(1, dt * 7);
+            if (l7Exit.doorPivot) {
+              const tDoor7 = l7Exit.doorOpen ? -1.45 : 0;
+              l7Exit.doorPivot.rotation.y += (tDoor7 - l7Exit.doorPivot.rotation.y) * Math.min(1, dt * 7);
+            }
+            const dTower7 = Math.hypot(state.pos.x - l7Exit.x, state.pos.z - l7Exit.z);
+            const dLhDoor7 = l7Exit.doorPos ? Math.hypot(state.pos.x - l7Exit.doorPos.x, state.pos.z - l7Exit.doorPos.z) : dTower7;
+            let targetY = onDock ? 1.85 : 1.15;
+            if (dTower7 < 3.25) {
+              if (state.pos.y > 10.0) {
+                targetY = 11.65;
+              } else {
+                let ang7 = Math.atan2(state.pos.x - l7Exit.x, state.pos.z - l7Exit.z);
+                if (ang7 < 0) ang7 += Math.PI * 2;
+                const prog = Math.max(0, Math.min(1, (ang7 - 0.35) / (Math.PI * 2.0)));
+                targetY = Math.max(state.pos.y - 0.15, 1.85 + prog * 9.8);
+              }
+            }
+            state.pos.y += (targetY - state.pos.y) * Math.min(1, dt * 9);
             state.pos.x = Math.max(-90, Math.min(90, state.pos.x));
             state.pos.z = Math.max(-90, Math.min(90, state.pos.z));
             let nearB7 = false;
             for (let i = 0; i < l7Buoys.length; i++) {
               if (!l7Buoys[i].active && Math.hypot(state.pos.x - l7Buoys[i].x, state.pos.z - l7Buoys[i].z) < 3.2) nearB7 = true;
             }
-            const dEx7 = Math.hypot(state.pos.x - l7Exit.x, state.pos.z - l7Exit.z);
-            if (l7Exit.unlocked && dEx7 < 2.5) { enterMetroLobby(true); return; }
+            const dEx7 = Math.hypot(state.pos.x - l7Exit.x, (state.pos.y - 1.65) - (l7Exit.yBase || 10.2), state.pos.z - l7Exit.z);
+            if (l7Exit.unlocked && dEx7 < 2.6) { enterMetroLobby(true); return; }
             if (nearB7) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'MAYOQNI YOQISH (E)'; }
+            else if (l7Exit.doorPivot && state.pos.y < 4.5 && dLhDoor7 < 3.6) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = l7Exit.doorOpen ? 'ESHIKNI YOPISH (E)' : 'MAYOQ ESHIGINI OCHISH (E)'; }
             else if (l7Exit.unlocked && dEx7 < 3.8) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'MAYOQ CHIQISHI (E)'; }
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
@@ -1005,7 +1028,7 @@
             const df7 = Math.max(0, Math.min(1, 1 - (dM7 - 2) / 16));
             elDangerVig.style.opacity = String(df7 * 0.85);
             if (dM7 < 1.65) { startKillAnimation(); return; }
-            elHudObj.textContent = 'Level 7 • Mayoqlar: ' + state.l7BuoysDone + ' / 5' + (l7Exit.unlocked ? ' • MAYOQ OCHILDI!' : (!onDock ? ' • SUVDA!' : ''));
+            elHudObj.textContent = 'Level 7 • Chiqish eshigini toping!' + (!onDock ? ' • SUVDA!' : '');
             const bob7 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.045 : 0.015);
             camera.position.set(state.pos.x, state.pos.y + bob7, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1040,7 +1063,7 @@
             const df8 = Math.max(0, Math.min(1, 1 - (dM8 - 2) / 14));
             elDangerVig.style.opacity = String(df8 * 0.85);
             if (dM8 < 1.5) { startKillAnimation(); return; }
-            elHudObj.textContent = "Level 8 • Kristallar: " + state.l8CrystalsDone + ' / 6' + (l8Exit.unlocked ? " • G'OR OCHILDI!" : '');
+            elHudObj.textContent = "Level 8 • G'ordan chiqishni toping!";
             const bob8 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.048 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob8, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1071,7 +1094,7 @@
             const df188 = Math.max(0, Math.min(1, 1 - (dM188 - 2) / 14));
             elDangerVig.style.opacity = String(df188 * 0.85);
             if (dM188 < 1.5) { startKillAnimation(); return; }
-            elHudObj.textContent = 'Level 188 • Televizorlar: ' + state.l188TvsDone + ' / 4' + (l188Exit.unlocked ? ' • LIFT OCHILDI!' : '');
+            elHudObj.textContent = 'Level 188 • Lift eshigini toping!';
             const bob188 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.048 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob188, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1104,7 +1127,7 @@
             const df974 = Math.max(0, Math.min(1, 1 - (dM974 - 2) / 14));
             elDangerVig.style.opacity = String(df974 * 0.8);
             if (dM974 < 1.5) { startKillAnimation(); return; }
-            elHudObj.textContent = "Level 974 • Yulduzchalar: " + state.l974ItemsDone + ' / 6' + (l974Exit.unlocked ? ' • ESHIK OCHILDI!' : '');
+            elHudObj.textContent = 'Level 974 • Pushti uydan chiqishni toping!';
             const bob974 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.045 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob974, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1123,7 +1146,7 @@
             else if (l3999Exit.unlocked && dEx3999 < 3.8) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'HAQIQIY CHIQISH (E)'; }
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
             elDangerVig.style.opacity = '0';
-            elHudObj.textContent = 'Level 3999 • Topshiriqlar: ' + state.l3999TasksDone + ' / 6' + (l3999Exit.unlocked ? ' • CHIQISH OCHILDI!' : '');
+            elHudObj.textContent = 'Level 3999 • Haqiqiy dunyo eshigini toping!';
             const bob3999 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.045 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob3999, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1151,7 +1174,7 @@
             monsterGroup.position.set(state.monsterPos.x, 0, state.monsterPos.z); monsterGroup.rotation.y = Math.atan2(dx, dz);
             const df = Math.max(0, Math.min(1, 1 - (dM - 2) / 14)); elDangerVig.style.opacity = String(df * 0.85);
             if (dM < 1.5) { startKillAnimation(); return; }
-            elHudObj.textContent = 'Level 33 • Terminallar: ' + state.l33NodesDone + ' / 6' + (l33Exit.unlocked ? ' • CHIQISH OCHILDI!' : '');
+            elHudObj.textContent = 'Level 33 • Savdo markazidan chiqing!';
             const bob = Math.sin(state.bobPhase) * (len > 0.05 ? 0.045 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1179,7 +1202,7 @@
             monsterGroup.position.set(state.monsterPos.x, 0, state.monsterPos.z); monsterGroup.rotation.y = Math.atan2(dx, dz);
             const df = Math.max(0, Math.min(1, 1 - (dM - 2) / 14)); elDangerVig.style.opacity = String(df * 0.85);
             if (dM < 1.5) { startKillAnimation(); return; }
-            elHudObj.textContent = 'Level 36 • Chiptalar: ' + state.l36TicketsDone + ' / 5' + (l36Exit.unlocked ? ' • DARVOZA OCHILDI!' : '');
+            elHudObj.textContent = 'Level 36 • Aeroport darvozasini toping!';
             const bob = Math.sin(state.bobPhase) * (len > 0.05 ? 0.045 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1210,7 +1233,7 @@
             monsterGroup.position.set(state.monsterPos.x, 0, state.monsterPos.z); monsterGroup.rotation.y = Math.atan2(dx, dz);
             const df = Math.max(0, Math.min(1, 1 - (dM - 2) / 14)); elDangerVig.style.opacity = String(df * 0.88);
             if (dM < 1.5) { startKillAnimation(); return; }
-            elHudObj.textContent = 'TH3 SH4DY GR3Y • Anomaliyalar: ' + state.lShadyDone + ' / 5' + (lShadyExit.unlocked ? ' • CHIQISH OCHILDI!' : '');
+            elHudObj.textContent = 'TH3 SH4DY GR3Y • Chiqish eshigini toping!';
             const bob = Math.sin(state.bobPhase) * (len > 0.05 ? 0.048 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1285,7 +1308,7 @@
             }
             const df = zCfg.safe ? 0 : Math.max(0, Math.min(1, 1 - (dM - 2) / 14));
             elDangerVig.style.opacity = String(df * 0.85);
-            elHudObj.textContent = zCfg.hud + zCfg.done + ' / ' + zCfg.tot + (zCfg.ex.unlocked ? ' • CHIQISH OCHILDI!' : '');
+            elHudObj.textContent = zCfg.hud.split('•')[0].trim() + ' • Chiqish eshigini toping!';
             const bob = Math.sin(state.bobPhase) * (len > 0.05 ? 0.045 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1324,7 +1347,7 @@
             elDangerVig.style.opacity = String(df9 * 0.85);
             if (dW < 1.8) { startKillAnimation(); return; }
 
-            elHudObj.textContent = 'Level 9 • Elektr qutilari: ' + state.l9FusesDone + ' / 6' + (l9Exit.unlocked ? ' • CHIQISH OCHILDI!' : '');
+            elHudObj.textContent = 'Level 9 • Tungi ko\'chadan chiqishni toping!';
             const bob9 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.05 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob9, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1343,7 +1366,7 @@
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
             scene.fog.density = 0.022 + Math.sin(animT * 0.45) * 0.007;
-            elHudObj.textContent = 'Level 10 • Radio minoralar: ' + state.l10RadiosDone + ' / 5' + (l10Exit.unlocked ? ' • LYUK OCHILDI!' : '');
+            elHudObj.textContent = 'Level 10 • Bug\'doyzordan chiqishni toping!';
             elDangerVig.style.opacity = '0';
             const bob10 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.05 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob10, state.pos.z);
@@ -1378,7 +1401,7 @@
             elDangerVig.style.opacity = String(df11 * 0.8);
             if (dM11 < 1.55) { startKillAnimation(); return; }
 
-            elHudObj.textContent = 'Level 11 • Metro kartalar: ' + state.l11CardsDone + ' / 6' + (l11Exit.unlocked ? ' • BEKAT OCHILDI!' : '');
+            elHudObj.textContent = 'Level 11 • Shahardan chiqishni toping!';
             const bob11 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.05 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bob11, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1415,7 +1438,7 @@
               if (dME < 1.55) { startKillAnimation(); return; }
             } else elDangerVig.style.opacity = '0';
 
-            elHudObj.textContent = 'The End • Disketa: ' + state.lEndDisksDone + '/4' + (lEndExit.unlocked ? ' • ORQA ESHIK OCHILDI!' : (state.lEndDisksDone >= 4 ? ' • TERMINALNI OCHING!' : ''));
+            elHudObj.textContent = 'The End • Orqa chiqish eshigini toping!';
             const bobE = Math.sin(state.bobPhase) * (len > 0.05 ? 0.045 : 0.01);
             camera.position.set(state.pos.x, state.pos.y + bobE, state.pos.z);
             camera.rotation.order = 'YXZ'; camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
@@ -1433,7 +1456,7 @@
             else if (dEx61 < 3.6) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'METROGA QAYTISH (E)'; }
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
-            elHudObj.textContent = 'Level 6.1: Snackrooms (XAVFSIZ) • Barlar: ' + state.l61SnacksDone + '/3';
+            elHudObj.textContent = 'Level 6.1: Snackrooms • Chiqish eshigini toping!';
             elDangerVig.style.opacity = '0';
             const bob61 = Math.sin(state.bobPhase) * (len > 0.05 ? 0.04 : 0.008);
             camera.position.set(state.pos.x, state.pos.y + bob61, state.pos.z);
@@ -1584,8 +1607,26 @@
             scene.fog.color.copy(scene.background);
             scene.fog.density += ((state.l94IsNight ? 0.028 : 0.0046) - scene.fog.density) * Math.min(1, dt * 2.5);
             hemiLight.intensity += ((state.l94IsNight ? 0.22 : 0.92) - hemiLight.intensity) * Math.min(1, dt * 2.5);
-            if (l94SunMesh) {
-              l94SunMesh.material.color.setHex(state.l94IsNight ? 0xc084fc : 0xfef08a);
+            {
+              const dayP = state.l94IsNight
+                ? (Math.PI + (1.0 - Math.max(0, Math.min(1, state.l94CycleTimer / 25.0))) * Math.PI)
+                : ((1.0 - Math.max(0, Math.min(1, state.l94CycleTimer / 60.0))) * Math.PI);
+              const R94 = 240;
+              const sx = Math.cos(dayP) * R94, sy = Math.sin(dayP) * 165;
+              const mx = Math.cos(dayP + Math.PI) * R94, my = Math.sin(dayP + Math.PI) * 165;
+              if (l94SunMesh) {
+                l94SunMesh.position.set(sx, sy, -195);
+                l94SunMesh.visible = sy > -24;
+                l94SunMesh.material.color.setHex(sy < 45 ? 0xfb923c : 0xfef08a);
+              }
+              if (l94MoonMesh) {
+                l94MoonMesh.position.set(mx, my, -195);
+                l94MoonMesh.visible = my > -24;
+              }
+              if (l94SunDirLight) {
+                if (!state.l94IsNight) l94SunDirLight.position.set(sx * 0.65, Math.max(25, sy), -140);
+                else l94SunDirLight.position.set(mx * 0.65, Math.max(25, my), -140);
+              }
             }
 
             // Eerie nostalgic music box plays during Daytime from Siren Poles
@@ -2080,7 +2121,7 @@
             }
 
             const rem37 = Math.max(0, Math.ceil(state.pos.z - l37Exit.z));
-            elHudObj.textContent = (inWater ? 'SUVDASIZ! ' : 'Tugma:' + state.l37SwitchesDone + '/5 • ') + rem37 + 'm • Tosh:' + state.pebbles;
+            elHudObj.textContent = (inWater ? 'SUVDASIZ! ' : 'Level 37 • ') + 'Chiqish: ' + rem37 + 'm';
             if (state.pos.z <= l37Exit.z + 1.8 && onDry) {
               if (l37Exit.unlocked) { enterMetroLobby(true); return; }
               else if (Math.random() < dt * 1.2) showToast("Chiqish qulflangan! Avval 5 ta qizil tugmani yoqing (" + state.l37SwitchesDone + "/5)", true);
@@ -2151,6 +2192,11 @@
               state.hasFlashlight = true;
               state.flashOn = true;
               if (btnFlash) { btnFlash.style.display = ''; btnFlash.classList.add('on'); }
+              if (state.zone !== 'endless') {
+                const _dh = document.getElementById('d9-cam-hud'); if (_dh) _dh.classList.add('hidden');
+                const _ds = document.getElementById('btn-d9-scan'); if (_ds) _ds.classList.add('hidden');
+                const _de = document.getElementById('btn-d9-emp'); if (_de) _de.classList.add('hidden');
+              }
               const _bfs1 = document.getElementById('btn-flash-stun');
               if (_bfs1) _bfs1.style.display = '';
               Sound.pickup();
@@ -2467,5 +2513,27 @@
             if (typeof openStationMenu === 'function') openStationMenu();
           }
         });
+      })();
+
+      // Touch & mouse drag to rotate 3D Character 360° in Characters screen
+      (function bindMenuHeroDrag() {
+        const stOv = document.getElementById('start-overlay');
+        if (!stOv) return;
+        let dragging = false, lastX = 0;
+        stOv.addEventListener('pointerdown', (e) => {
+          const sk = document.getElementById('start-skins-panel');
+          if (!sk || sk.classList.contains('hidden')) return;
+          if (e.target && e.target.closest && e.target.closest('#start-skins-panel')) return;
+          dragging = true;
+          lastX = e.clientX;
+        }, { passive: true });
+        window.addEventListener('pointermove', (e) => {
+          if (!dragging || !window.__zulmatMenuHero || !window.__zulmatMenuHero.holder) return;
+          const dx = e.clientX - lastX;
+          lastX = e.clientX;
+          window.__zulmatMenuHero.holder.rotation.y += dx * 0.012;
+        }, { passive: true });
+        window.addEventListener('pointerup', () => { dragging = false; }, { passive: true });
+        window.addEventListener('pointercancel', () => { dragging = false; }, { passive: true });
       })();
 

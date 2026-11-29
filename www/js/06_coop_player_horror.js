@@ -361,7 +361,7 @@
               p.authed = true;
               p.isHost = !!d.isHost;
               p.name = String(d.name).slice(0, 16);
-              const sk = ['businessman','tvman','casual','man','girl','hazmat','survivor'].includes(d.skin) ? d.skin : 'businessman';
+              const sk = ['businessman','tvman','casual','man','girl','hazmat','survivor','anime_boy','anime_girl','fashion_girl'].includes(d.skin) ? d.skin : 'businessman';
               p.skin = sk;
               if (p.avatar) scene.remove(p.avatar.root);
               p.avatar = createHazmatAvatar(p.name, sk);
@@ -420,8 +420,13 @@
             if (!peers[pid]) return;
             let a = peers[pid].audioEl;
             if (!a) {
-              a = new Audio();
+              a = document.createElement('audio');
               a.autoplay = true;
+              a.playsInline = true;
+              a.muted = false;
+              a.volume = 1.0;
+              a.style.display = 'none';
+              document.body.appendChild(a);
               peers[pid].audioEl = a;
             }
             a.srcObject = remoteStream;
@@ -1230,7 +1235,7 @@
         const root = new THREE.Group();
         const glbWrap = new THREE.Group();
         // Shift slightly behind camera eye (+Z in local Three.js space) so forward view stays 100% clear
-        glbWrap.position.set(0, 0, 0.14);
+        glbWrap.position.set(0, 0, 0.24);
         glbWrap.rotation.y = Math.PI;
         glbWrap.visible = false;
         const fpShadow = makeContactShadow(0.56, 0.56);
@@ -1317,7 +1322,7 @@
 
           // Show real 3D GLB body when looking down OR when raising GLB right arm to hold Radar
           const radarActive = (state.radarTimer > 0);
-          glbWrap.visible = glbLoaded && (state.pitch < -0.35 || radarActive);
+          glbWrap.visible = glbLoaded && (state.pitch < -0.14 || radarActive);
           glbWrap.scale.y = state.crouching ? 0.62 : 1.0;
 
           const spd = Math.hypot(vx, vz);
