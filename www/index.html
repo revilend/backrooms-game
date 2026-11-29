@@ -74,6 +74,7 @@
         </div>
         <div class="radar-wrap">
           <canvas id="radar-canvas" width="84" height="84" style="display:none;"></canvas>
+          <div id="d9-cam-hud" class="d9-cam-hud hidden">PLAY &#9654; SECTOR N-00 &bull; 0/8</div>
         </div>
       </div>
 
@@ -168,6 +169,12 @@
         </button>
         <button class="act-btn" id="btn-flash-stun" type="button" title="Fonar chaqnatish (G)" style="position:fixed;left:16px;top:calc(50% - 88px);z-index:30;width:44px;height:44px;border-color:rgba(250,204,21,0.65);background:rgba(15,23,42,0.72);">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#fde047"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+        </button>
+        <button class="act-btn d9-tool-btn hidden" id="btn-d9-scan" type="button" title="Skaner (R)">
+          <span>SCAN</span>
+        </button>
+        <button class="act-btn d9-tool-btn d9-emp-btn hidden" id="btn-d9-emp" type="button" title="EMP Zarba (X)">
+          <span>EMP</span>
         </button>
         <button class="act-btn on" id="btn-flash" type="button" title="Fonar (F)">
           <svg class="act-ring-svg" viewBox="0 0 58 58"><circle class="act-ring-bg" cx="29" cy="29" r="25"/><circle class="act-ring-fg" id="ring-battery" cx="29" cy="29" r="25"/></svg>
