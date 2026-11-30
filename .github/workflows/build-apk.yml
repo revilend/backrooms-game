@@ -46,7 +46,12 @@ jobs:
       - name: Bundle local 3D models, audio, Three.js & Draco decoders offline into www/
         run: |
           mkdir -p www/vendor/draco www/models www/audio www/video
-          if [ -d "models" ]; then cp -r models/* www/models/ || true; fi
+          if [ -d "models" ]; then
+            cp -r models/* www/models/ || true
+            for rf in city_buildings.glb level_37_flooded_tiled_complex.glb airplane.glb car.glb old_lighthouse.glb carousel_spinning.glb carousels.glb autumn_maple.glb arcade_machine.glb hotel_bed.glb hospital_bed.glb fnaf_table.glb fnaf_party_tables.glb server_rack.glb sci_fi_console.glb mirror_frame.glb shopping_cart.glb sink_cabinet.glb streetlamp.glb generator.glb crystal.glb birthday_cake.glb backrooms_another_level.glb the_human_deer.glb skinstealer.glb butler.glb; do
+              rm -f "www/models/$rf" || true
+            done
+          fi
           if [ -d "audio" ]; then cp -r audio/* www/audio/ || true; fi
           if [ -d "video" ]; then cp -r video/* www/video/ || true; fi
           find www/models -type f -name "*.glb" -size +8M | while read -r f; do
@@ -54,10 +59,8 @@ jobs:
             npx -y @gltf-transform/cli simplify "$f" "$f" --ratio 0.65 --error 0.002 || true
           done
           find www/models -type f -name "*.glb" -size +2M | while read -r f; do
-            echo "Compressing textures (1024px WebP) & Draco: $f"
+            echo "Resizing heavy GLB textures to 1024px (PNG/JPG for Three.js r147): $f"
             npx -y @gltf-transform/cli resize "$f" "$f" --width 1024 --height 1024 || true
-            npx -y @gltf-transform/cli webp "$f" "$f" --quality 78 || true
-            npx -y @gltf-transform/cli draco "$f" "$f" || true
           done
           curl -fsSL https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js -o www/vendor/three.min.js
           curl -fsSL https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js -o www/vendor/GLTFLoader.js
@@ -71,7 +74,11 @@ jobs:
           for p in targets:
               if not os.path.exists(p): continue
               txt = open(p, "r", encoding="utf-8").read()
-              for sub in ("models/", "audio/", "video/"):
+              import json
+              local_models = sorted([f for f in os.listdir("www/models") if f.endswith(".glb")]) if os.path.isdir("www/models") else []
+              if p.endswith("01_core_audio_textures.js"):
+                  txt = txt.replace("window.__zulmatLocalModels = window.__zulmatLocalModels || [];", "window.__zulmatLocalModels = " + json.dumps(local_models) + ";")
+              for sub in ("audio/", "video/"):
                   txt = txt.replace("https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/" + sub, "./" + sub)
                   txt = txt.replace("https://raw.githubusercontent.com/revilend/backrooms-game/main/" + sub, "./" + sub)
               txt = txt.replace("https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js", "./vendor/three.min.js")
