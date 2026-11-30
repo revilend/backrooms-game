@@ -18,7 +18,7 @@
         let sendTimer = 0;
         let peerJsLoaded = false;
 
-        const SKIN_LABELS_MAP = { businessman: 'Sardor', tvman: 'Signal-09', casual: 'Timur', man: 'Jasur', girl: 'Madina', hazmat: 'Agent K-7', survivor: 'Bekzod', anime_boy: 'Ren', anime_girl: 'Kira', fashion_girl: 'Lola' };
+        const SKIN_LABELS_MAP = { businessman: 'Sardor', tvman: 'TV Man', casual: 'Timur', man: 'Jasur', girl: 'Madina', hazmat: 'Hazmat K-7', survivor: 'Sevara', anime_boy: 'Ren', anime_girl: 'Kira', fashion_girl: 'Lola' };
 
         function broadcastCoop(payload) {
           Object.values(peers).forEach((p) => {
@@ -240,19 +240,23 @@
             fashion_girl: 'player_fashion_girl.glb'
           };
           const glbFile = skinFiles[skinKey] || 'player_businessman.glb';
-          const avatarObj = { root, legL, legR, armL, beamCone, flashLight, label, speakSprite, mixer: null, walkAct: null, idleAct: null, isWalking: false };
+          const avatarObj = { root, legL, legR, armL, beamCone, flashLight, label, speakSprite, mixer: null, walkAct: null, idleAct: null, isWalking: false, glbMdl: null, bones: null, rest: null, handFlash: null, handRadar: null, smoothSpd: 0 };
           if (typeof gltfLoader !== 'undefined' && gltfLoader && typeof REPO_GLB_BASE !== 'undefined') {
             gltfLoader.load(REPO_GLB_BASE + glbFile, (gltf) => {
               try {
                 const mdl = gltf.scene;
                 const _cAnims = gltf.animations || [];
                 const _cIdle = _cAnims.find((a) => /idle|stand|breath/i.test(a.name) && !/t.?pose/i.test(a.name));
-                if (!_cIdle) {
+                const _cWalk = _cAnims.find((a) => /walk|run/i.test(a.name) && !/t.?pose/i.test(a.name));
+                if (window.__zulmatLowerArmsFromTPose) window.__zulmatLowerArmsFromTPose(mdl);
+                else if (!_cIdle) {
                   mdl.traverse((o) => {
                     if (!o.isBone) return;
                     const bn = (o.name || '').toLowerCase();
-                    if (/upper.?arm.?l|leftarm|l_upperarm|upper_arm\.l|upper_arm_l/.test(bn) && !/twist|ik|pole|compensation/.test(bn)) o.rotation.z = -1.22;
-                    else if (/upper.?arm.?r|rightarm|r_upperarm|upper_arm\.r|upper_arm_r/.test(bn) && !/twist|ik|pole|compensation/.test(bn)) o.rotation.z = 1.22;
+                    if (/(upper.?arm|left.?arm|right.?arm|arm[._ ]?[lr]|[lr][._ ]?arm)/.test(bn) && !/(fore|lower|hand|wrist|twist|ik|pole|compensation)/.test(bn)) {
+                      if (/(^|[._ ])l([._ ]|$)|left/.test(bn)) o.rotation.z = -1.22;
+                      else if (/(^|[._ ])r([._ ]|$)|right/.test(bn)) o.rotation.z = 1.22;
+                    }
                   });
                 }
                 if (window.__zulmatNormalizeRigged) {
@@ -266,17 +270,72 @@
                   const ctr = new THREE.Vector3(); bx2.getCenter(ctr);
                   mdl.position.set(-ctr.x, -bx2.min.y, -ctr.z);
                 }
-                mdl.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) o.frustumCulled = false; });
+                // Bind real skeleton bones for lifelike walk/run/idle gait + attach real 3D flashlight.glb to right hand!
+                const bones = {};
+                mdl.traverse((o) => {
+                  if (o.isMesh || o.isSkinnedMesh) o.frustumCulled = false;
+                  if (!o.isBone) return;
+                  const bn = o.name || '';
+                  if (!bones.rHand && /(right.?hand|hand[._ ]?r|r[._ ]?hand|wrist[._ ]?r|r[._ ]?wrist)/i.test(bn) && !/(thumb|index|middle|ring|pinky|finger)/i.test(bn)) bones.rHand = o;
+                  else if (!bones.rFore && /(right.?fore.?arm|fore.?arm[._ ]?r|r[._ ]?fore.?arm|lower.?arm[._ ]?r|r[._ ]?lower.?arm)/i.test(bn)) bones.rFore = o;
+                  else if (!bones.lFore && /(left.?fore.?arm|fore.?arm[._ ]?l|l[._ ]?fore.?arm|lower.?arm[._ ]?l|l[._ ]?lower.?arm)/i.test(bn)) bones.lFore = o;
+                  else if (!bones.rArm && /(right.?arm|upper.?arm[._ ]?r|r[._ ]?upper.?arm|arm[._ ]?r|r[._ ]?arm)/i.test(bn) && !/(fore|lower|hand|wrist|twist|ik|pole)/i.test(bn)) bones.rArm = o;
+                  else if (!bones.lArm && /(left.?arm|upper.?arm[._ ]?l|l[._ ]?upper.?arm|arm[._ ]?l|l[._ ]?arm)/i.test(bn) && !/(fore|lower|hand|wrist|twist|ik|pole)/i.test(bn)) bones.lArm = o;
+                  else if (!bones.lThigh && /(left.?up.?leg|up.?leg[._ ]?l|thigh[._ ]?l|l[._ ]?thigh|upper.?leg[._ ]?l|l[._ ]?upper.?leg|l[._ ]?upleg|thighl|uplegl)/i.test(bn) && !/(twist|ik|pole|toe|foot)/i.test(bn)) bones.lThigh = o;
+                  else if (!bones.rThigh && /(right.?up.?leg|up.?leg[._ ]?r|thigh[._ ]?r|r[._ ]?thigh|upper.?leg[._ ]?r|r[._ ]?upper.?leg|r[._ ]?upleg|thighr|uplegr)/i.test(bn) && !/(twist|ik|pole|toe|foot)/i.test(bn)) bones.rThigh = o;
+                  else if (!bones.lShin && /(left.?leg|shin[._ ]?l|l[._ ]?shin|calf[._ ]?l|l[._ ]?calf|lower.?leg[._ ]?l|l[._ ]?lower.?leg|knee[._ ]?l|l[._ ]?knee|shinl|calfl)/i.test(bn) && !/(up|thigh|hip|twist|ik|pole|toe|foot)/i.test(bn)) bones.lShin = o;
+                  else if (!bones.rShin && /(right.?leg|shin[._ ]?r|r[._ ]?shin|calf[._ ]?r|r[._ ]?calf|lower.?leg[._ ]?r|r[._ ]?lower.?leg|knee[._ ]?r|r[._ ]?knee|shinr|calfr)/i.test(bn) && !/(up|thigh|hip|twist|ik|pole|toe|foot)/i.test(bn)) bones.rShin = o;
+                  else if (!bones.spine && /(spine1|spine_01|spine\.001|chest|upperchest)/i.test(bn)) bones.spine = o;
+                });
+                const rest = {};
+                Object.keys(bones).forEach((k) => {
+                  if (bones[k]) rest[k] = { x: bones[k].rotation.x, y: bones[k].rotation.y, z: bones[k].rotation.z };
+                });
+                avatarObj.glbMdl = mdl;
+                avatarObj.baseY = mdl.position.y;
+                avatarObj.bones = bones;
+                avatarObj.rest = rest;
                 root.add(mdl);
                 procGroup.visible = false;
-                if (gltf.animations && gltf.animations.length > 0) {
+
+                // Attach real 3D flashlight.glb to EVERY character's right hand!
+                const handHolder = new THREE.Group();
+                if (bones.rHand) {
+                  bones.rHand.add(handHolder);
+                  const wScale = new THREE.Vector3();
+                  bones.rHand.getWorldScale(wScale);
+                  const invS = 1 / Math.max(0.001, (wScale.x + wScale.y + wScale.z) / 3);
+                  handHolder.scale.setScalar(invS);
+                } else {
+                  handHolder.position.set(0.32, 1.08, 0.24);
+                  root.add(handHolder);
+                }
+                gltfLoader.load(REPO_GLB_BASE + 'flashlight.glb', (fg) => {
+                  try {
+                    const fm = fg.scene.clone(true);
+                    if (typeof stripGltfLights === 'function') stripGltfLights(fm);
+                    const fb = new THREE.Box3().setFromObject(fm);
+                    const fsz = fb.getSize(new THREE.Vector3());
+                    const fsc = 0.26 / Math.max(fsz.x, fsz.y, fsz.z, 0.01);
+                    fm.scale.setScalar(fsc);
+                    fm.rotation.set(Math.PI / 2, 0, 0);
+                    handHolder.add(fm);
+                    avatarObj.handFlash = fm;
+                  } catch (e) {}
+                }, undefined, () => {});
+
+                if (_cWalk) {
                   const mx = new THREE.AnimationMixer(mdl);
-                  const wClip = gltf.animations.find((a) => /walk|run|mixamo|take/i.test(a.name)) || gltf.animations[0];
-                  const iClip = gltf.animations.find((a) => /idle|standing_01|pose/i.test(a.name)) || wClip;
+                  const qW = _cWalk.tracks ? _cWalk.tracks.filter((t) => t.name && !t.name.endsWith('.position')) : [];
+                  const safeW = (qW.length > 0 && THREE.AnimationClip) ? new THREE.AnimationClip(_cWalk.name || 'walk', _cWalk.duration, qW) : _cWalk;
                   avatarObj.mixer = mx;
-                  avatarObj.walkAct = mx.clipAction(wClip);
-                  avatarObj.idleAct = mx.clipAction(iClip);
-                  avatarObj.idleAct.play();
+                  avatarObj.walkAct = mx.clipAction(safeW);
+                  if (_cIdle) {
+                    const qI = _cIdle.tracks ? _cIdle.tracks.filter((t) => t.name && !t.name.endsWith('.position')) : [];
+                    const safeI = (qI.length > 0 && THREE.AnimationClip) ? new THREE.AnimationClip(_cIdle.name || 'idle', _cIdle.duration, qI) : _cIdle;
+                    avatarObj.idleAct = mx.clipAction(safeI);
+                    avatarObj.idleAct.play();
+                  }
                 }
               } catch (e) {}
             }, undefined, () => {});
@@ -382,12 +441,59 @@
               }
               if (typeof showToast === 'function') showToast(p.name + " xonaga qo'shildi!", 3000);
               updatePeerCount();
-            } else if (d.t === 'pos') {
+            } else if (d.t === 'mon_roar') {
+            if (d.z === state.zone) {
+              if (typeof Sound !== 'undefined' && Sound.playSfx) Sound.playSfx('monster_roar', 1.0, { rate: 0.9 });
+              if (typeof showToast === 'function') showToast("YAQINDAN DAHSHATLI MAXLUQ NA'RASI ESHITILDI!", 2600);
+              if (typeof elDangerVig !== 'undefined' && elDangerVig) { elDangerVig.style.opacity = '0.85'; setTimeout(() => { elDangerVig.style.opacity = '0'; }, 900); }
+            }
+            return;
+          }
+          if (d.t === 'mon_catch') {
+            if (d.z === state.zone && (!d.target || (peer && d.target === peer.id))) {
+              if (!(window.__zulmatGojoActive && window.__zulmatGojoActive()) && typeof startKillAnimation === 'function') {
+                startKillAnimation();
+              }
+            }
+            return;
+          }
+          if (d.t === 'pos') {
               p.zone = d.z || '';
               p.targetPos.set(d.x || 0, (d.y || 1.65) - 1.65, d.zz || 0);
               p.targetYaw = d.yaw || 0;
               p.flashOn = !!d.fl;
               p.walking = !!d.wk; p.speaking = !!d.spk;
+            const monType = d.mon || '';
+            if (p.monType !== monType) {
+              p.monType = monType;
+              if (p.avatar && p.avatar.root) {
+                if (p.avatar.monMesh) { p.avatar.root.remove(p.avatar.monMesh); p.avatar.monMesh = null; }
+                if (monType) {
+                  const mg = new THREE.Group();
+                  const darkM = new THREE.MeshBasicMaterial({ color: 0x050508 });
+                  const eyeM = new THREE.MeshBasicMaterial({ color: monType === 'smiler' ? 0xffffff : 0xef4444 });
+                  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 1.55, 7), darkM); torso.position.y = 1.65; mg.add(torso);
+                  const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.28), darkM); head.position.set(0, 2.55, 0.05); mg.add(head);
+                  [-0.08, 0.08].forEach((ex) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), eyeM); e.position.set(ex, 2.6, 0.2); mg.add(e); });
+                  [-1, 1].forEach((sd) => {
+                    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 1.45, 6), darkM);
+                    arm.position.set(sd * 0.42, 1.65, 0.28); arm.rotation.x = -0.65; mg.add(arm);
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 1.15, 6), darkM);
+                    leg.position.set(sd * 0.22, 0.58, 0); mg.add(leg);
+                  });
+                  p.avatar.root.add(mg);
+                  p.avatar.monMesh = mg;
+                  if (p.avatar.glbMdl) p.avatar.glbMdl.visible = false;
+                  if (p.avatar.label) p.avatar.label.visible = false;
+                  if (p.avatar.beamCone) p.avatar.beamCone.visible = false;
+                  if (p.avatar.flashLight) p.avatar.flashLight.intensity = 0;
+                  if (p.avatar.handFlash) p.avatar.handFlash.visible = false;
+                } else {
+                  if (p.avatar.glbMdl) p.avatar.glbMdl.visible = true;
+                  if (p.avatar.handFlash) p.avatar.handFlash.visible = true;
+                }
+              }
+            }
               // Relay to other peers if host
               if (isHost) {
                 Object.keys(peers).forEach((otherId) => {
@@ -714,7 +820,8 @@
               yaw: Number(state.yaw.toFixed(2)),
               fl: !!state.flashlightOn,
               wk: Math.hypot(state.vel ? state.vel.x : 0, state.vel ? state.vel.z : 0) > 0.25,
-              spk: localSpeaking ? 1 : 0
+              spk: localSpeaking ? 1 : 0,
+              mon: (window.__zulmatIsAdmin && window.__zulmatIsAdmin() && window.__zulmatAdminMonsterOn) ? (window.__zulmatAdminMonsterType || 'bacteria') : ''
             };
             if (isHost && state.monsterPos) {
               pkt.mx = Number(state.monsterPos.x.toFixed(2));
@@ -751,7 +858,7 @@
                   p.avatar.label.renderOrder = 999;
                   const scF = Math.min(3.8, Math.max(1.0, dPeer * 0.085));
                   p.avatar.label.scale.set(1.35 * scF, 0.34 * scF, 1);
-                  p.avatar.label.visible = true;
+                  p.avatar.label.visible = !p.monType;
                 }
               }
               if (p.avatar.speakSprite) {
@@ -777,16 +884,44 @@
                   p.avatar.idleAct.reset().play();
                 }
               }
-              if (p.walking) {
-                p.phase += dt * 9;
-                const sw = Math.sin(p.phase) * 0.45;
+              const tIdle = performance.now() * 0.001;
+              p.avatar.smoothSpd = (p.avatar.smoothSpd || 0) * 0.82 + (p.walking ? 1.0 : 0.0) * 0.18;
+              const spdW = p.avatar.smoothSpd;
+              if (spdW > 0.05) {
+                p.phase += dt * (7.8 + spdW * 2.6);
+                const sw = Math.sin(p.phase) * 0.52 * spdW;
                 p.avatar.legL.rotation.x = sw;
                 p.avatar.legR.rotation.x = -sw;
-                p.avatar.armL.rotation.x = -sw * 0.6;
+                p.avatar.armL.rotation.x = -sw * 0.65;
+                if (p.avatar.bones && p.avatar.rest && !p.avatar.walkAct) {
+                  const b = p.avatar.bones, r = p.avatar.rest;
+                  if (b.lThigh) b.lThigh.rotation.x = r.lThigh.x + sw;
+                  if (b.rThigh) b.rThigh.rotation.x = r.rThigh.x - sw;
+                  if (b.lShin) b.lShin.rotation.x = r.lShin.x + Math.max(0, -sw * 1.15);
+                  if (b.rShin) b.rShin.rotation.x = r.rShin.x + Math.max(0, sw * 1.15);
+                  if (b.lArm) b.lArm.rotation.x = r.lArm.x - sw * 0.68;
+                  if (b.rArm) b.rArm.rotation.x = r.rArm.x - 0.52 + sw * 0.25;
+                  if (b.lFore) b.lFore.rotation.x = r.lFore.x - 0.22 * spdW;
+                  if (b.rFore) b.rFore.rotation.x = r.rFore.x - 0.35;
+                  if (b.spine) b.spine.rotation.y = r.spine.y + Math.cos(p.phase) * 0.065 * spdW;
+                  if (p.avatar.glbMdl) p.avatar.glbMdl.position.y = (p.avatar.baseY || 0) + Math.abs(Math.sin(p.phase)) * 0.048 * spdW;
+                }
               } else {
                 p.avatar.legL.rotation.x *= 0.85;
                 p.avatar.legR.rotation.x *= 0.85;
                 p.avatar.armL.rotation.x *= 0.85;
+                if (p.avatar.bones && p.avatar.rest && !p.avatar.walkAct) {
+                  const b = p.avatar.bones, r = p.avatar.rest;
+                  const br = Math.sin(tIdle * 2.1 + p.phase) * 0.025;
+                  if (b.lThigh) b.lThigh.rotation.x += (r.lThigh.x - b.lThigh.rotation.x) * 0.16;
+                  if (b.rThigh) b.rThigh.rotation.x += (r.rThigh.x - b.rThigh.rotation.x) * 0.16;
+                  if (b.lShin) b.lShin.rotation.x += (r.lShin.x - b.lShin.rotation.x) * 0.16;
+                  if (b.rShin) b.rShin.rotation.x += (r.rShin.x - b.rShin.rotation.x) * 0.16;
+                  if (b.lArm) b.lArm.rotation.x += (r.lArm.x + br - b.lArm.rotation.x) * 0.16;
+                  if (b.rArm) b.rArm.rotation.x += ((r.rArm.x - 0.38) - b.rArm.rotation.x) * 0.16;
+                  if (b.spine) b.spine.rotation.y += (r.spine.y - b.spine.rotation.y) * 0.16;
+                  if (p.avatar.glbMdl) p.avatar.glbMdl.position.y += ((p.avatar.baseY || 0) - p.avatar.glbMdl.position.y) * 0.2;
+                }
               }
             }
             // Proximity Voice Chat distance attenuation (0m..30m)
@@ -817,7 +952,7 @@
         const bJoin = document.getElementById('btn-coop-join');
         const bMic = document.getElementById('btn-coop-mic');
         const cInp = document.getElementById('coop-code-input');
-        const SKIN_LABELS = { businessman: 'Sardor', tvman: 'Signal-09', casual: 'Timur', man: 'Jasur', girl: 'Madina', hazmat: 'Agent K-7', survivor: 'Bekzod', anime_boy: 'Ren', anime_girl: 'Kira', fashion_girl: 'Lola' };
+        const SKIN_LABELS = { businessman: 'Sardor', tvman: 'TV Man', casual: 'Timur', man: 'Jasur', girl: 'Madina', hazmat: 'Hazmat K-7', survivor: 'Sevara', anime_boy: 'Ren', anime_girl: 'Kira', fashion_girl: 'Lola' };
         window.__zulmatSyncCharSummary = () => {
           const el = document.getElementById('coop-char-summary');
           if (!el) return;
@@ -1234,6 +1369,39 @@
         window.__zulmatJoinPublicEndless = joinPublicEndless;
         window.__zulmatLeaveCoop = leaveRoom;
 
+        window.__zulmatGetOnlinePeers = () => Object.keys(peers).map((pid) => {
+          const p = peers[pid];
+          return { id: pid, name: p.name || "O'yinchi", zone: p.zone || '', x: p.targetPos ? p.targetPos.x : 0, z: p.targetPos ? p.targetPos.z : 0 };
+        });
+        window.__zulmatAdminMonRoar = () => {
+          if (!(window.__zulmatIsAdmin && window.__zulmatIsAdmin() && window.__zulmatAdminMonsterOn)) return;
+          if (typeof Sound !== 'undefined' && Sound.playSfx) Sound.playSfx('monster_roar', 1.0, { rate: 0.92 });
+          Object.values(peers).forEach((p) => { try { if (p.conn && p.conn.open) p.conn.send({ t: 'mon_roar', z: state.zone, x: state.pos.x, zz: state.pos.z }); } catch (e) {} });
+          if (typeof showToast === 'function') showToast("MAXLUQ NA'RASI YUBORILDI!", 2000);
+        };
+        window.__zulmatAdminMonCatch = () => {
+          if (!(window.__zulmatIsAdmin && window.__zulmatIsAdmin() && window.__zulmatAdminMonsterOn)) return;
+          let hit = null, bestD = 3.2;
+          Object.keys(peers).forEach((pid) => {
+            const p = peers[pid];
+            if (!p || p.zone !== state.zone || !p.targetPos) return;
+            const dist = Math.hypot(state.pos.x - p.targetPos.x, state.pos.z - p.targetPos.z);
+            if (dist < bestD) { bestD = dist; hit = { pid, p }; }
+          });
+          if (hit) {
+            try { if (hit.p.conn && hit.p.conn.open) hit.p.conn.send({ t: 'mon_catch', z: state.zone, target: hit.pid }); } catch (e) {}
+            if (typeof Sound !== 'undefined' && Sound.playSfx) Sound.playSfx('monster_roar', 1.0);
+            if (typeof showToast === 'function') showToast((hit.p.name || "O'yinchi") + " USHLANDI (Jumpscare)!", 2500);
+          } else {
+            if (typeof showToast === 'function') showToast("Yaqinda (3m ichida) o'yinchi yo'q — yaqinroq boring!", 2000);
+          }
+        };
+        window.__zulmatAdminMonDash = () => {
+          if (!(window.__zulmatIsAdmin && window.__zulmatIsAdmin() && window.__zulmatAdminMonsterOn)) return;
+          window.__zulmatAdminDashUntil = performance.now() + 3500;
+          if (typeof Sound !== 'undefined' && Sound.playSfx) Sound.playSfx('monster_roar', 0.6, { rate: 1.25 });
+          if (typeof showToast === 'function') showToast("CHAKMOQ TEZLIK (3.5s)!", 1800);
+        };
         return { tick, joinPublicEndless };
       })();
 
@@ -1293,14 +1461,8 @@
                 walkAct.play();
                 mixer.update(0.04);
                 walkAct.paused = true;
-              } else {
-                mdl.traverse((o) => {
-                  if (!o.isBone) return;
-                  const bnl = (o.name || '').toLowerCase();
-                  if (/upper.?arm.?l|leftarm|l_upperarm|upper_arm\.l|upper_arm_l/.test(bnl) && !/twist|ik|pole|compensation/.test(bnl)) o.rotation.z = -1.22;
-                  else if (/upper.?arm.?r|rightarm|r_upperarm|upper_arm\.r|upper_arm_r/.test(bnl) && !/twist|ik|pole|compensation/.test(bnl)) o.rotation.z = 1.22;
-                });
               }
+              if (window.__zulmatLowerArmsFromTPose) window.__zulmatLowerArmsFromTPose(mdl);
               if (window.__zulmatNormalizeRigged) window.__zulmatNormalizeRigged(mdl, 1.70);
               mdl.traverse((o) => {
                 if (o.isMesh || o.isSkinnedMesh) {
@@ -1351,6 +1513,7 @@
           // Show real 3D GLB body ONLY when looking well down at feet OR raising right arm to hold Radar
           const radarActive = (state.radarTimer > 0);
           glbWrap.visible = glbLoaded && (state.pitch < -0.58 || radarActive);
+          glbWrap.position.z = 0.22;
           glbWrap.scale.y = state.crouching ? 0.62 : 1.0;
 
           const rawSpd = Math.hypot(vx, vz);

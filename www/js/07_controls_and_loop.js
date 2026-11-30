@@ -150,14 +150,63 @@
         _gojoBarrier.domeMat.opacity = repelled ? 0.14 : 0.045;
         _gojoBarrier.ringMat.color.setHex(repelled ? 0xc084fc : 0x38bdf8);
       }
+      if (renderer && renderer.domElement && !window.__zulmatCtxBound) {
+        window.__zulmatCtxBound = true;
+        renderer.domElement.addEventListener('webglcontextlost', (e) => {
+          try { e.preventDefault(); } catch (_) {}
+          window.__zulmatCtxLost = true;
+        }, false);
+        renderer.domElement.addEventListener('webglcontextrestored', () => {
+          window.__zulmatCtxLost = false;
+          try { clock.getDelta(); } catch (_) {}
+        }, false);
+      }
       function animate() {
-        _tickFpsMeter();
         requestAnimationFrame(animate);
+        if (document.hidden || window.__zulmatCtxLost) {
+          try { clock.getDelta(); } catch (_) {}
+          return;
+        }
+        _tickFpsMeter();
         try {
         const dt = Math.min(clock.getDelta(), 0.05);
         animT += dt;
         updateLightVariation(dt);
         _tickGojoBarrier(animT);
+        if (window.__zulmatAdminMonsterOn && window.__zulmatIsAdmin && window.__zulmatIsAdmin() && state.started && !state.ended) {
+          state.stamina = 100;
+          const _hmCv = document.getElementById('admin-hunter-map');
+          const _hmTxt = document.getElementById('admin-hunter-txt');
+          if (_hmCv && window.__zulmatGetOnlinePeers) {
+            const ctx = _hmCv.getContext('2d');
+            const W = _hmCv.width, H = _hmCv.height, cx = W / 2, cy = H / 2, R = W * 0.46;
+            ctx.clearRect(0, 0, W, H);
+            ctx.strokeStyle = 'rgba(239,68,68,0.28)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
+            // Player (Admin Monster) at center
+            ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+            const list = window.__zulmatGetOnlinePeers();
+            const sameZ = list.filter((op) => op.zone === state.zone);
+            let nearestStr = "O'yinchilar: " + sameZ.length;
+            let bestD = 9999;
+            const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
+            sameZ.forEach((op) => {
+              const dx = op.x - state.pos.x, dz = op.z - state.pos.z;
+              const dist = Math.hypot(dx, dz);
+              if (dist < bestD) { bestD = dist; nearestStr = op.name.slice(0, 10) + ': ' + Math.round(dist) + 'm'; }
+              const rx = dx * cosY - dz * sinY;
+              const rz = dx * sinY + dz * cosY;
+              const sc = R / 42;
+              let px = cx + rx * sc, py = cy + rz * sc;
+              const rr = Math.hypot(px - cx, py - cy);
+              if (rr > R - 4) { px = cx + (px - cx) / rr * (R - 4); py = cy + (py - cy) / rr * (R - 4); }
+              ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#fff'; ctx.font = 'bold 8px sans-serif'; ctx.fillText(op.name.slice(0, 6), px + 5, py + 3);
+            });
+            if (_hmTxt) _hmTxt.textContent = nearestStr;
+          }
+        }
         if (typeof dustMotes !== 'undefined' && dustMotes) {
           dustMotes.visible = state.started && !state.ended && state.zone !== 'level7';
           if (dustMotes.visible) {
@@ -208,6 +257,8 @@
           flashLight.intensity = 0.0;
           if (!window.__zulmatNormalizeRigged) {
         window.__zulmatNormalizeRigged = function(m, targetH) {
+          const _prevParent = m.parent;
+          if (_prevParent) _prevParent.remove(m);
           m.scale.setScalar(1);
           m.position.set(0, 0, 0);
           const measureSkinnedBox = () => {
@@ -252,13 +303,14 @@
           if (isFinite(ctr.x) && isFinite(b2.min.y) && isFinite(ctr.z)) {
             m.position.set(-ctr.x, -b2.min.y, -ctr.z);
           }
+          if (_prevParent) _prevParent.add(m);
         };
           }
           if (!window.__zulmatMenuHero) {
             window.__zulmatMenuHero = { loading: true, ready: false, group: new THREE.Group(), holder: new THREE.Group(), mixer: null, cache: {}, skin: null };
             const hg = window.__zulmatMenuHero.group;
             // Clear open Metro platform position (far away from concrete pillars at x=-3/-1.5)
-            hg.position.set(0.15, 0, 1.55);
+            hg.position.set(0.15, 0, 3.05);
             hg.rotation.y = 0.18;
             const rimL = new THREE.PointLight(0xfffbeb, 3.2, 14);
             rimL.position.set(0.0, 2.35, 2.3);
@@ -279,29 +331,63 @@
               const mount = (gltf) => {
                 if (mh.skin !== k) return;
                 while (mh.holder.children.length) mh.holder.remove(mh.holder.children[0]);
+                mh.holder.position.set(0, 0, 0);
+                mh.holder.rotation.set(0, 0, 0);
                 const m = gltf.scene;
-                mh.holder.add(m);
+                m.rotation.set(0, 0, 0);
                 mh.mixer = null;
                 const anims = gltf.animations || [];
                 const idleClip = anims.find((a) => /idle|stand|breath/i.test(a.name) && !/t.?pose/i.test(a.name));
+                if (!window.__zulmatLowerArmsFromTPose) {
+                  window.__zulmatLowerArmsFromTPose = function(rootObj) {
+                    if (!rootObj || typeof THREE === 'undefined') return;
+                    rootObj.updateMatrixWorld(true);
+                    const bp = new THREE.Vector3(), cp = new THREE.Vector3();
+                    rootObj.traverse((o) => {
+                      if (!o.isBone) return;
+                      const bn = (o.name || '').toLowerCase();
+                      if (!/(upper.?arm|left.?arm|right.?arm|arm[._ ]?[lr]|[lr][._ ]?arm|shoulder[._ ]?[lr]|[lr][._ ]?shoulder|bicep|humerus)/.test(bn)) return;
+                      if (/(fore|lower|hand|wrist|finger|thumb|twist|ik|pole|compensation)/.test(bn)) return;
+                      const childBone = (o.children || []).find((c) => c.isBone) || (o.children && o.children[0]);
+                      if (childBone) {
+                        o.getWorldPosition(bp);
+                        childBone.getWorldPosition(cp);
+                        const dy = cp.y - bp.y;
+                        const horiz = Math.hypot(cp.x - bp.x, cp.z - bp.z);
+                        if (Math.abs(dy) < horiz * 0.65 || dy > 0.02) {
+                          const rx0 = o.rotation.x, rz0 = o.rotation.z;
+                          let bestAxis = 'z', bestDelta = 0, bestY = cp.y;
+                          [['z', 1.25], ['z', -1.25], ['x', 1.25], ['x', -1.25]].forEach(([ax, dlt]) => {
+                            o.rotation.x = rx0; o.rotation.z = rz0;
+                            o.rotation[ax] += dlt;
+                            o.updateMatrixWorld(true);
+                            childBone.getWorldPosition(cp);
+                            if (cp.y < bestY) { bestY = cp.y; bestAxis = ax; bestDelta = dlt; }
+                          });
+                          o.rotation.x = rx0; o.rotation.z = rz0;
+                          if (bestDelta !== 0) {
+                            o.rotation[bestAxis] += bestDelta;
+                            o.updateMatrixWorld(true);
+                          }
+                        }
+                      } else {
+                        if (/(^|[._ ])l([._ ]|$)|left/.test(bn)) o.rotation.z = -1.22;
+                        else if (/(^|[._ ])r([._ ]|$)|right/.test(bn)) o.rotation.z = 1.22;
+                      }
+                    });
+                  };
+                }
                 if (idleClip) {
+                  const _qTracks = idleClip.tracks ? idleClip.tracks.filter((t) => t.name && !t.name.endsWith('.position')) : [];
+                  const _safeIdle = (_qTracks.length > 0 && THREE.AnimationClip) ? new THREE.AnimationClip(idleClip.name || 'idle', idleClip.duration, _qTracks) : idleClip;
                   mh.mixer = new THREE.AnimationMixer(m);
-                  const _act = mh.mixer.clipAction(idleClip);
+                  const _act = mh.mixer.clipAction(_safeIdle);
                   _act.play();
                   mh.mixer.update(0.04);
-                } else {
-                  // Lower arms naturally to sides if model is in T-pose / no idle clip
-                  m.traverse((o) => {
-                    if (!o.isBone) return;
-                    const bn = (o.name || '').toLowerCase();
-                    if (/upper.?arm.?l|leftarm|l_upperarm|upper_arm\.l|upper_arm_l/.test(bn) && !/twist|ik|pole|compensation/.test(bn)) {
-                      o.rotation.z = -1.22;
-                    } else if (/upper.?arm.?r|rightarm|r_upperarm|upper_arm\.r|upper_arm_r/.test(bn) && !/twist|ik|pole|compensation/.test(bn)) {
-                      o.rotation.z = 1.22;
-                    }
-                  });
                 }
+                window.__zulmatLowerArmsFromTPose(m);
                 window.__zulmatNormalizeRigged(m, 1.72);
+                mh.holder.add(m);
                 mh.ready = true;
               };
               if (mh.cache[k]) { mount(mh.cache[k]); return; }
@@ -329,23 +415,25 @@
           if (typeof handheldRadar !== 'undefined') handheldRadar.update(0, animT);
           if (window.__zulmatMenuHero && window.__zulmatMenuHero.group) {
             window.__zulmatMenuHero.group.visible = true;
-            // No auto-walk or auto-spin: user drags left/right with finger to inspect front & back!
+            window.__zulmatMenuHero.holder.position.set(0, 0, 0);
+            window.__zulmatMenuHero.holder.rotation.x = 0;
+            window.__zulmatMenuHero.holder.rotation.z = 0;
+            // No auto-walk or auto-spin: user drags left/right with finger to rotate 360° strictly in place!
             const skOpen = document.getElementById('start-skins-panel');
             if (!skOpen || skOpen.classList.contains('hidden')) window.__zulmatMenuHero.holder.rotation.y = 0;
           }
           const skPanelOpen = document.getElementById('start-skins-panel');
           if (skPanelOpen && !skPanelOpen.classList.contains('hidden')) {
+            if (typeof metroLobbyGroup !== 'undefined') metroLobbyGroup.visible = true;
             // Character showcase camera: unobstructed 3D character on the LEFT, compact selector on the RIGHT
-            camera.position.set(0.25, 1.05, 4.45);
+            camera.position.set(0.25, 1.05, 5.65);
             camera.rotation.order = 'YXZ';
-            camera.lookAt(0.75, 0.86, 1.55);
+            camera.lookAt(0.75, 0.86, 3.05);
+            renderer.render(scene, camera);
           } else {
-            const pOff = Math.sin(animT * 0.16) * 0.30;
-            camera.position.set(0.35 + pOff * 0.35, 1.52 + Math.sin(animT * 0.6) * 0.015, 4.45 + pOff * 0.12);
-            camera.rotation.order = 'YXZ';
-            camera.lookAt(0.20, 1.12, -1.80);
+            // Crisp static metro_bg.jpg wallpaper is shown on #start-overlay; skip 3D scene render for 60 FPS & zero pixelation
+            if (typeof metroLobbyGroup !== 'undefined') metroLobbyGroup.visible = false;
           }
-          renderer.render(scene, camera);
           return;
         }
 
@@ -694,6 +782,10 @@
                 Sound.pickup();
                 if (window.__zulmatSyncInv) window.__zulmatSyncInv();
                 showToast("Radar topildi! Ishlatish uchun pastdagi radar ikonkasini bosing (R).");
+              } else if (bp.type === 'emp') {
+                state.invEmp = (state.invEmp || 0) + 1;
+                Sound.pickup();
+                showToast("EMP qurilmasi topildi! Maxluqni falajlash uchun EMP tugmasini bosing (X).");
               } else if (bp.type === 'almond') {
                 state.invAlmond = (state.invAlmond || 0) + 1;
                 Sound.pickup();
@@ -896,7 +988,7 @@
             monsterGroup.rotation.y = state.monsterYaw;
             if (monsterMixer) monsterMixer.update(dt * (state.monsterChasing ? 1.5 : 0.95)); updateActiveMonsterMixers(dt, state.monsterChasing);
             obsWalkPhase += dt * (state.monsterChasing ? 8.8 : 4.8);
-            obsLegs[0].rotation.x = Math.sin(obsWalkPhase) * 0.48; if (typeof mainWolf !== 'undefined') { const g = Math.sin(obsWalkPhase * 1.45); mainWolf.legs[0].rotation.x = g * 0.72; mainWolf.legs[1].rotation.x = -g * 0.72; mainWolf.legs[2].rotation.x = -g * 0.72; mainWolf.legs[3].rotation.x = g * 0.72; mainWolf.jawG.rotation.x = 0.22 + Math.abs(Math.sin(obsWalkPhase * 2.0)) * 0.42; mainWolf.tail.rotation.z = Math.sin(obsWalkPhase * 1.6) * 0.35; }
+            obsLegs[0].rotation.x = Math.sin(obsWalkPhase) * 0.48; if (typeof mainWolf !== 'undefined') { const g = Math.sin(obsWalkPhase * 1.45); mainWolf.legs[0].rotation.x = g * 0.72; mainWolf.legs[1].rotation.x = -g * 0.72; mainWolf.legs[2].rotation.x = -g * 0.72; mainWolf.legs[3].rotation.x = g * 0.72; mainWolf.jawG.rotation.x = 0.22 + Math.abs(Math.sin(obsWalkPhase * 2.0)) * 0.42; mainWolf.tail.rotation.z = Math.sin(obsWalkPhase * 1.6) * 0.35; } if (typeof monsterVariants !== 'undefined') { const _vh = monsterVariants.volthound && monsterVariants.volthound.userData && monsterVariants.volthound.userData.wolf; if (_vh && monsterVariants.volthound.visible) { const g2 = Math.sin(obsWalkPhase * 1.45); _vh.legs[0].rotation.x = g2 * 0.72; _vh.legs[1].rotation.x = -g2 * 0.72; _vh.legs[2].rotation.x = -g2 * 0.72; _vh.legs[3].rotation.x = g2 * 0.72; _vh.jawG.rotation.x = 0.22 + Math.abs(Math.sin(obsWalkPhase * 2.0)) * 0.42; _vh.tail.rotation.z = Math.sin(obsWalkPhase * 1.6) * 0.35; } const _bc = monsterVariants.bacteria && monsterVariants.bacteria.userData && monsterVariants.bacteria.userData.limbs; if (_bc && monsterVariants.bacteria.visible) { const bs = Math.sin(obsWalkPhase * 1.1); _bc.legL.rotation.x = bs * 0.48; _bc.legR.rotation.x = -bs * 0.48; _bc.armL.rotation.x = -0.6 - bs * 0.35; _bc.armR.rotation.x = -0.6 + bs * 0.35; } }
             obsLegs[1].rotation.x = -Math.sin(obsWalkPhase) * 0.48;
             obsArms[0].rotation.x = -Math.sin(obsWalkPhase) * 0.32 - (state.monsterChasing ? 0.92 : 0.18);
             obsArms[1].rotation.x = Math.sin(obsWalkPhase) * 0.32 - (state.monsterChasing ? 0.92 : 0.18);
@@ -1988,7 +2080,7 @@
             monsterGroup.rotation.y = state.monsterYaw;
             if (monsterMixer) monsterMixer.update(dt * (state.monsterChasing ? 1.5 : 0.95)); updateActiveMonsterMixers(dt, state.monsterChasing);
             obsWalkPhase += dt * (state.monsterChasing ? 8.6 : 4.8);
-            obsLegs[0].rotation.x = Math.sin(obsWalkPhase) * 0.48; if (typeof mainWolf !== 'undefined') { const g = Math.sin(obsWalkPhase * 1.45); mainWolf.legs[0].rotation.x = g * 0.72; mainWolf.legs[1].rotation.x = -g * 0.72; mainWolf.legs[2].rotation.x = -g * 0.72; mainWolf.legs[3].rotation.x = g * 0.72; mainWolf.jawG.rotation.x = 0.22 + Math.abs(Math.sin(obsWalkPhase * 2.0)) * 0.42; mainWolf.tail.rotation.z = Math.sin(obsWalkPhase * 1.6) * 0.35; } obsLegs[1].rotation.x = -Math.sin(obsWalkPhase) * 0.48;
+            obsLegs[0].rotation.x = Math.sin(obsWalkPhase) * 0.48; if (typeof mainWolf !== 'undefined') { const g = Math.sin(obsWalkPhase * 1.45); mainWolf.legs[0].rotation.x = g * 0.72; mainWolf.legs[1].rotation.x = -g * 0.72; mainWolf.legs[2].rotation.x = -g * 0.72; mainWolf.legs[3].rotation.x = g * 0.72; mainWolf.jawG.rotation.x = 0.22 + Math.abs(Math.sin(obsWalkPhase * 2.0)) * 0.42; mainWolf.tail.rotation.z = Math.sin(obsWalkPhase * 1.6) * 0.35; } if (typeof monsterVariants !== 'undefined') { const _vh = monsterVariants.volthound && monsterVariants.volthound.userData && monsterVariants.volthound.userData.wolf; if (_vh && monsterVariants.volthound.visible) { const g2 = Math.sin(obsWalkPhase * 1.45); _vh.legs[0].rotation.x = g2 * 0.72; _vh.legs[1].rotation.x = -g2 * 0.72; _vh.legs[2].rotation.x = -g2 * 0.72; _vh.legs[3].rotation.x = g2 * 0.72; _vh.jawG.rotation.x = 0.22 + Math.abs(Math.sin(obsWalkPhase * 2.0)) * 0.42; _vh.tail.rotation.z = Math.sin(obsWalkPhase * 1.6) * 0.35; } const _bc = monsterVariants.bacteria && monsterVariants.bacteria.userData && monsterVariants.bacteria.userData.limbs; if (_bc && monsterVariants.bacteria.visible) { const bs = Math.sin(obsWalkPhase * 1.1); _bc.legL.rotation.x = bs * 0.48; _bc.legR.rotation.x = -bs * 0.48; _bc.armL.rotation.x = -0.6 - bs * 0.35; _bc.armR.rotation.x = -0.6 + bs * 0.35; } } obsLegs[1].rotation.x = -Math.sin(obsWalkPhase) * 0.48;
             obsArms[0].rotation.x = -Math.sin(obsWalkPhase) * 0.32 - (state.monsterChasing ? 0.9 : 0.18);
             obsArms[1].rotation.x = Math.sin(obsWalkPhase) * 0.32 - (state.monsterChasing ? 0.9 : 0.18);
             jawPivot.rotation.x = state.monsterChasing ? 0.55 : 0.12;
@@ -2498,7 +2590,7 @@
 
           // Predatory lurching gait, raised slashing arms & snapping jaw
           obsWalkPhase += dt * (state.monsterChasing ? 8.2 : 4.5);
-          obsLegs[0].rotation.x = Math.sin(obsWalkPhase) * 0.48; if (typeof mainWolf !== 'undefined') { const g = Math.sin(obsWalkPhase * 1.45); mainWolf.legs[0].rotation.x = g * 0.72; mainWolf.legs[1].rotation.x = -g * 0.72; mainWolf.legs[2].rotation.x = -g * 0.72; mainWolf.legs[3].rotation.x = g * 0.72; mainWolf.jawG.rotation.x = 0.22 + Math.abs(Math.sin(obsWalkPhase * 2.0)) * 0.42; mainWolf.tail.rotation.z = Math.sin(obsWalkPhase * 1.6) * 0.35; }
+          obsLegs[0].rotation.x = Math.sin(obsWalkPhase) * 0.48; if (typeof mainWolf !== 'undefined') { const g = Math.sin(obsWalkPhase * 1.45); mainWolf.legs[0].rotation.x = g * 0.72; mainWolf.legs[1].rotation.x = -g * 0.72; mainWolf.legs[2].rotation.x = -g * 0.72; mainWolf.legs[3].rotation.x = g * 0.72; mainWolf.jawG.rotation.x = 0.22 + Math.abs(Math.sin(obsWalkPhase * 2.0)) * 0.42; mainWolf.tail.rotation.z = Math.sin(obsWalkPhase * 1.6) * 0.35; } if (typeof monsterVariants !== 'undefined') { const _vh = monsterVariants.volthound && monsterVariants.volthound.userData && monsterVariants.volthound.userData.wolf; if (_vh && monsterVariants.volthound.visible) { const g2 = Math.sin(obsWalkPhase * 1.45); _vh.legs[0].rotation.x = g2 * 0.72; _vh.legs[1].rotation.x = -g2 * 0.72; _vh.legs[2].rotation.x = -g2 * 0.72; _vh.legs[3].rotation.x = g2 * 0.72; _vh.jawG.rotation.x = 0.22 + Math.abs(Math.sin(obsWalkPhase * 2.0)) * 0.42; _vh.tail.rotation.z = Math.sin(obsWalkPhase * 1.6) * 0.35; } const _bc = monsterVariants.bacteria && monsterVariants.bacteria.userData && monsterVariants.bacteria.userData.limbs; if (_bc && monsterVariants.bacteria.visible) { const bs = Math.sin(obsWalkPhase * 1.1); _bc.legL.rotation.x = bs * 0.48; _bc.legR.rotation.x = -bs * 0.48; _bc.armL.rotation.x = -0.6 - bs * 0.35; _bc.armR.rotation.x = -0.6 + bs * 0.35; } }
           obsLegs[1].rotation.x = -Math.sin(obsWalkPhase) * 0.48;
           obsArms[0].rotation.x = -Math.sin(obsWalkPhase) * 0.32 - (state.monsterChasing ? 0.88 : 0.18);
           obsArms[1].rotation.x = Math.sin(obsWalkPhase) * 0.32 - (state.monsterChasing ? 0.88 : 0.18);

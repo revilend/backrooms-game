@@ -317,7 +317,8 @@
                   mats.forEach((mt) => {
                     if (mt.metalness !== undefined && mt.metalness > 0.35) mt.metalness = 0.2;
                     if (mt.roughness !== undefined && mt.roughness < 0.4) mt.roughness = 0.65;
-                    mt.side = THREE.DoubleSide;
+                    mt.side = mt.transparent ? THREE.DoubleSide : THREE.FrontSide;
+                    if (!mt.transparent) mt.depthWrite = true;
                     mt.needsUpdate = true;
                   });
                 }
@@ -342,6 +343,28 @@
               metroBoxes.push({ x: 8.6, z: -4.2, halfX: 0.4, halfZ: 2.0 });       // Train right interior end
               metroBoxes.push({ x: -20.5, z: 2.0, halfX: 0.6, halfZ: 5.0 });      // Left tunnel/stairs end
               metroBoxes.push({ x: 20.5, z: 2.0, halfX: 0.6, halfZ: 5.0 });       // Right tunnel end
+              // Auto-extract solid collision boxes for EVERY pillar, trash can (chelak), bench & column inside metro.glb!
+              stRoot.updateMatrixWorld(true);
+              const _mb = new THREE.Box3(), _msz = new THREE.Vector3(), _mctr = new THREE.Vector3();
+              st.traverse((o) => {
+                if (!o.isMesh || !o.visible) return;
+                const nm = (o.name || '').toLowerCase();
+                if (/floor|ground|tile_tile|tactile|rail|track|ceil|roof|wire|cable|lamp|light|sign|poster|decal/.test(nm)) return;
+                _mb.setFromObject(o);
+                _mb.getSize(_msz); _mb.getCenter(_mctr);
+                if (!isFinite(_mctr.x) || !isFinite(_mctr.z)) return;
+                if (_mb.min.y > 1.75 || _mb.max.y < 0.38) return;
+                if (_mctr.z < -1.75 || _mctr.z > 5.95 || Math.abs(_mctr.x) > 19.6) return;
+                if (_msz.x > 2.8 || _msz.z > 2.8 || (_msz.x < 0.22 && _msz.z < 0.22)) return;
+                if (Math.hypot(_mctr.x - 0, _mctr.z - 1.8) < 1.25) return;
+                metroBoxes.push({
+                  x: _mctr.x,
+                  z: _mctr.z,
+                  halfX: Math.min(1.25, Math.max(0.28, _msz.x * 0.46)),
+                  halfZ: Math.min(1.25, Math.max(0.28, _msz.z * 0.46)),
+                  isProp: true
+                });
+              });
               // Warm overhead subway ceiling lights along the 44m platform
               if (!stRoot.userData.lightsAdded) {
                 stRoot.userData.lightsAdded = true;
@@ -378,7 +401,8 @@
                 if (o.material) {
                   const mats = Array.isArray(o.material) ? o.material : [o.material];
                   mats.forEach((mt) => {
-                    mt.side = THREE.DoubleSide;
+                    mt.side = mt.transparent ? THREE.DoubleSide : THREE.FrontSide;
+                    if (!mt.transparent) mt.depthWrite = true;
                     if (mt.metalness !== undefined && mt.metalness > 0.35) mt.metalness = 0.22;
                     mt.needsUpdate = true;
                   });
@@ -800,9 +824,10 @@
           level1Group.add(hdr);
         });
 
-        // --- OVERHEAD INDUSTRIAL PIPES & FLUORESCENT LIGHT FIXTURES ---
+        // --- OVERHEAD INDUSTRIAL RED SPRINKLER PIPES & FLUORESCENT LIGHT FIXTURES ---
+        const redPipeMat = new THREE.MeshLambertMaterial({ color: 0xb91c1c });
         [-18, 0, 18, 48].forEach((px) => {
-          const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 92, 8), pipeMat);
+          const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 92, 8), redPipeMat);
           pipe.rotation.x = Math.PI / 2;
           pipe.position.set(px, H - 0.28, -18);
           level1Group.add(pipe);
@@ -832,11 +857,22 @@
           level1Group.add(st);
         });
 
+        // Hazard stripe band texture for concrete garage pillars
+        const hzc = document.createElement('canvas'); hzc.width = 128; hzc.height = 64;
+        const hzg = hzc.getContext('2d');
+        hzg.fillStyle = '#eab308'; hzg.fillRect(0, 0, 128, 64);
+        hzg.fillStyle = '#111827';
+        for (let hx = -64; hx < 192; hx += 32) {
+          hzg.beginPath(); hzg.moveTo(hx, 64); hzg.lineTo(hx + 16, 64); hzg.lineTo(hx + 48, 0); hzg.lineTo(hx + 32, 0); hzg.closePath(); hzg.fill();
+        }
+        const hazBandMat = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(hzc) });
         // --- WING A: MAIN GARAGE CONCRETE PILLARS ---
         for (let px = -22; px <= 22; px += 11) {
           for (let pz = -20; pz <= 20; pz += 10) {
             if (Math.abs(px) < 4 && pz > 18) continue;
             addWall(px, pz, 1.6, 1.6);
+            const hb = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.56, 1.66), hazBandMat);
+            hb.position.set(px, 1.15, pz); level1Group.add(hb);
           }
         }
 
@@ -845,6 +881,8 @@
           for (let pz = -58; pz <= -40; pz += 9) {
             if (Math.abs(px) < 4 && pz < -55) continue;
             addWall(px, pz, 1.7, 1.7);
+            const hb = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.56, 1.76), hazBandMat);
+            hb.position.set(px, 1.15, pz); level1Group.add(hb);
           }
         }
         addWall(-14, -49, 14, 1.1);
@@ -1361,7 +1399,24 @@
           im2W.src = window.__zulmatRegImg('hd_011', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAQIDBAAG/8QAKBAAAgICAQMDBQEBAQAAAAAAAQIAEQMhEhMiMUFRcQQyYYGRwVLh/8QAFwEBAQEBAAAAAAAAAAAAAAAAAQACA//EABYRAQEBAAAAAAAAAAAAAAAAAAABEf/aAAwDAQACEQMRAD8A8jxcrzLdw8ai9NSDdk37xTnbjTJuAFwTzoH/AJM5umw5UqmzutSYFiydH0hOYMaJFjVRWspXBhxGyBchbDYVDcjy8eLh5d3dsbOpFGdRSk0TvU4hy4AB8WPiK1q4uU5lu4eNRempBuyb94pzsFpk2fWAFwe+gf8Ak+YHYcqQmzZrUmBagk6PpCcoJqwSuorWUriwobIFyFsNhAbkeXjxcPKm7tjZ1IIzqKBNE71CQ5cAA7Fj4itXbGxyKR6tUmUK5P36xhlHb+D/AJGylbVhKsxHCKfqZRa3R+ZtxBThzcCO69SSMrIEZa7r0fxHRQiv5AYzNrUHOgVFIH4gGTmSao0APidlvJ9MSp2G8fqTXMvSKkd3iblFhWxscikerVJlCuT9+scZR23qj/kbKV7WB2YURDCOL9TKLW6PzN2EKcObgR3Xr2kVZTjCMtd16jooVXGwG9pm1qGzoFRSB41cC5OZJrdAD4nZQcn0xINkN4/UmmZTiKle7xNyixPpA+Cxkmdr2Lr3mhauga/cjlAIHEWYHBVgxXQHwI+MvyoZCO6quKq0g8/3xFCEMORpSYYMaMhbpALkcWbIEz9I8hbEA7lm1xUf33geroGpQ4XpXsFjIs7XsXXvNK1ejX5upHKL+0WYqwVYMV1XwI+MuGoOfNVcVV7P/fEUIbBJpSYYsaHLdMKuRxZsiZ+mQ33GjKtrio/vvA1XV1KLD8WK8ie4fiL01o3Z37xTmbjRTc4ch95APsZHYYqQncdgaiVYu9HdQtlB7bBK6qK1lPsYUNmrkrYbCA3I348XO5d3dsb8SKM6igTRO9QkOXAAOxrURrSFYryvuH4i9NaN2d+8U5WC0U3OHIfcQD7QOw7KQgs7A1JgWLvR3U5soOrBI1A1lPtYUPIFyVsNhAbkb0PFw8u48tjfiQRnUUCaJ3qEhy4AB2LHxEau2NjkUj1apNlIyfv1jjIO38H/ACHKV7WHrKsxHCKfqZBa3v5m3EFOHLxI7r1JIVKBHWu69esdFCq42Axha1HZlCopA/Fzhk5knwaAHxOygv8ATHj5DeP1ETMvSKsvd6ampRYQ42LqR6tUmykPX59Y65Pt/B/yNlK9rD1hREMIp+pkBK3v5m7EFOHKUI7r1JIVbGEZa7r8x0UKrjYBPpM2tR2ZAqKQPGrgD8rPg6H6jZbf6a18hvH6k1zKcRUr3eJuUWJdIHYJMkzNe917zQvnzI5QDXEXA2CrBiNAfAjozhqDnz4ihaUDd1/IoU8hZoEwwY0ZCemAHYAmyJn6ZsWxoyp1Sj+wNV1cocDpDyCTJMzXvde80L5EjlANcdxVgqwYjQHwI6M4bTnz4iqtL6+P5FCEMLNAmGDGjIT0wFdhZsiZ+meQ2aO5U6pR/YGoGrlDj//Z', im2W);
         } catch (e) {}
         const wMat = new THREE.MeshLambertMaterial({ map: wTex });
-        const pipeMat = new THREE.MeshStandardMaterial({ color: 0x5c3a28, roughness: 0.65, metalness: 0.55 });
+        const _ptc = document.createElement('canvas'); _ptc.width = 256; _ptc.height = 256;
+        const _ptg = _ptc.getContext('2d');
+        _ptg.fillStyle = '#5a3b2a'; _ptg.fillRect(0, 0, 256, 256);
+        for (let py = 0; py < 256; py += 64) {
+          _ptg.fillStyle = '#332218'; _ptg.fillRect(0, py, 256, 10);
+          _ptg.fillStyle = '#7c533c'; _ptg.fillRect(0, py + 10, 256, 5);
+          for (let rx = 8; rx < 256; rx += 24) {
+            _ptg.fillStyle = '#9ca3af'; _ptg.fillRect(rx, py + 3, 4, 4);
+          }
+        }
+        for (let ri = 0; ri < 180; ri++) {
+          _ptg.fillStyle = ri % 2 === 0 ? 'rgba(138, 62, 24, 0.36)' : 'rgba(22, 18, 16, 0.28)';
+          _ptg.fillRect((ri * 53) % 256, (ri * 79) % 256, 6 + (ri % 12), 14 + (ri % 24));
+        }
+        const _pipeTex = new THREE.CanvasTexture(_ptc);
+        _pipeTex.wrapS = _pipeTex.wrapT = THREE.RepeatWrapping;
+        _pipeTex.repeat.set(1, 2);
+        const pipeMat = new THREE.MeshLambertMaterial({ map: _pipeTex, color: 0xd6c7b8 });
         const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.6 });
 
         const W = COLS * C, D = ROWS * C;
@@ -1402,12 +1457,42 @@
         wInst.instanceMatrix.needsUpdate = true;
         level2Group.add(wInst);
 
-        // Overhead steam pipes spanning the labyrinth ceiling
-        for (let i = -72; i <= 72; i += 12) {
-          const ph = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, W - 4, 8), pipeMat);
-          ph.rotation.z = Math.PI / 2; ph.position.set(0, H - 0.32, i);
+        // Overhead steam pipes spanning BOTH axes of the labyrinth ceiling + dense wall-mounted 3-tier Pipe Dreams stacks!
+        for (let i = -72; i <= 72; i += 10) {
+          const ph = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, W - 4, 8), pipeMat);
+          ph.rotation.z = Math.PI / 2; ph.position.set(0, H - 0.30, i);
           level2Group.add(ph);
+          const pv = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, D - 4, 8), steelMat);
+          pv.rotation.x = Math.PI / 2; pv.position.set(i, H - 0.56, 0);
+          level2Group.add(pv);
         }
+        // Wall-mounted 3-tier stacked rusty pipes along maze corridor walls (single InstancedMesh for 60 FPS!)
+        const wallPipePos = [];
+        for (let r = 1; r < ROWS - 1; r++) {
+          for (let c = 1; c < COLS - 1; c++) {
+            if (maze[r][c] !== '#') continue;
+            const wp = cellToW(r, c);
+            if (maze[r][c + 1] !== '#') wallPipePos.push({ x: wp.x + C / 2 + 0.18, z: wp.z, alongZ: true });
+            if (maze[r][c - 1] !== '#') wallPipePos.push({ x: wp.x - C / 2 - 0.18, z: wp.z, alongZ: true });
+            if (maze[r + 1][c] !== '#') wallPipePos.push({ x: wp.x, z: wp.z + C / 2 + 0.18, alongZ: false });
+            if (maze[r - 1][c] !== '#') wallPipePos.push({ x: wp.x, z: wp.z - C / 2 - 0.18, alongZ: false });
+          }
+        }
+        const tierYs = [1.15, 1.95, 2.75];
+        const wpGeo = new THREE.CylinderGeometry(0.22, 0.22, C, 8);
+        const wpInst = new THREE.InstancedMesh(wpGeo, pipeMat, wallPipePos.length * tierYs.length);
+        let wpIdx = 0;
+        wallPipePos.forEach((wp) => {
+          tierYs.forEach((ty) => {
+            dObj.position.set(wp.x, ty, wp.z);
+            dObj.rotation.set(wp.alongZ ? Math.PI / 2 : 0, 0, wp.alongZ ? 0 : Math.PI / 2);
+            dObj.scale.set(1, 1, 1);
+            dObj.updateMatrix();
+            wpInst.setMatrixAt(wpIdx++, dObj.matrix);
+          });
+        });
+        wpInst.instanceMatrix.needsUpdate = true;
+        level2Group.add(wpInst);
 
         // Spawn at (1,1), Exit at far opposite open corner, Monster in middle!
         const sp0 = cellToW(1, 1);
@@ -1657,7 +1742,11 @@
 
         const fc = document.createElement('canvas'); fc.width = 512; fc.height = 512;
         const fg = fc.getContext('2d');
-        fg.fillStyle = '#312e81'; fg.fillRect(0, 0, 512, 512);
+        fg.fillStyle = '#7f1d1d'; fg.fillRect(0, 0, 512, 512);
+        for (let ci = 0; ci < 320; ci++) {
+          fg.fillStyle = ['#facc15', '#38bdf8', '#f472b6', '#4ade80', '#fb923c'][ci % 5];
+          fg.fillRect((ci * 97) % 504, (ci * 151) % 504, 8, 8);
+        }
         const funFloorTex = new THREE.CanvasTexture(fc);
         funFloorTex.wrapS = funFloorTex.wrapT = THREE.RepeatWrapping;
         funFloorTex.repeat.set(ROWS, COLS);
@@ -4203,7 +4292,7 @@
       const phantomWatcher = new THREE.Group();
       const pwMat = new THREE.MeshBasicMaterial({ color: 0x040406, transparent: true, opacity: 0.85 });
       if (typeof loadGlbIntoGroup === 'function') {
-        loadGlbIntoGroup('bacteria.glb', phantomWatcher, { x: 0, y: 0, z: 0, rotY: 0, targetH: 2.35 });
+        loadGlbIntoGroup('skinstealer.glb', phantomWatcher, { x: 0, y: 0, z: 0, rotY: 0, targetH: 2.35 });
       }
       phantomWatcher.visible = false;
       scene.add(phantomWatcher);
@@ -4318,18 +4407,17 @@
 
         function addFloatingWeirdObject(parentGrp, x, y, z, kind) {
           const fg = new THREE.Group();
-          fg.position.set(x, y, z);
+          fg.position.set(x, kind === 'chair' ? 0.45 : y, z);
           if (kind === 'chair') {
-            // Upside-down floating chair!
-            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.7), woodDoorMat);
-            const back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.85, 0.1), woodDoorMat);
-            back.position.set(0, 0.42, -0.32);
+            // Grounded upright wooden chair
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.55), woodDoorMat);
+            const back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.07), woodDoorMat);
+            back.position.set(0, 0.34, -0.24);
             fg.add(seat, back);
-            [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]].forEach(([lx, lz]) => {
-              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.08), woodDoorMat);
-              leg.position.set(lx, -0.35, lz); fg.add(leg);
+            [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]].forEach(([lx, lz]) => {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), woodDoorMat);
+              leg.position.set(lx, -0.225, lz); fg.add(leg);
             });
-            fg.rotation.z = Math.PI * 0.92;
           } else {
             // Unplugged glowing static CRT TV sitting strangely on floor or hovering
             const box = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.72, 0.72), tvMat);
@@ -4338,7 +4426,7 @@
             fg.add(box, scr);
           }
           parentGrp.add(fg);
-          floatingWeirdObjs.push({ mesh: fg, baseY: y, phase: Math.random() * 6.28 });
+          if (kind !== 'chair') floatingWeirdObjs.push({ mesh: fg, baseY: y, phase: Math.random() * 6.28 });
         }
 
         function snapCellToWall(c) {
@@ -4465,6 +4553,44 @@
               pivot.add(cs);
             }
             parentGroup.add(pivot);
+            const _nonSolid = /door|exit_sign|streetlamp|mirror|almond_water|birthday_cake|grass|wheat|battery|key|cassette|flashlight|radar/i.test(filename);
+            if (!opts.noCollide && !opts.ceiling && !_nonSolid && (opts.y || 0) <= 0.15) {
+              let _targetBoxes = opts.boxes || null;
+              if (!_targetBoxes) {
+                if (typeof level0Group !== 'undefined' && parentGroup === level0Group && typeof wallBoxes !== 'undefined') _targetBoxes = wallBoxes;
+                else if (typeof level1Group !== 'undefined' && parentGroup === level1Group && typeof l1Boxes !== 'undefined') _targetBoxes = l1Boxes;
+                else if (typeof level2Group !== 'undefined' && parentGroup === level2Group && typeof l2Boxes !== 'undefined') _targetBoxes = l2Boxes;
+                else if (typeof level3Group !== 'undefined' && parentGroup === level3Group && typeof l3Boxes !== 'undefined') _targetBoxes = l3Boxes;
+                else if (typeof level4Group !== 'undefined' && parentGroup === level4Group && typeof l4Boxes !== 'undefined') _targetBoxes = l4Boxes;
+                else if (typeof level5Group !== 'undefined' && parentGroup === level5Group && typeof l5Boxes !== 'undefined') _targetBoxes = l5Boxes;
+                else if (typeof level6Group !== 'undefined' && parentGroup === level6Group && typeof l6Boxes !== 'undefined') _targetBoxes = l6Boxes;
+                else if (typeof level8Group !== 'undefined' && parentGroup === level8Group && typeof l8Boxes !== 'undefined') _targetBoxes = l8Boxes;
+                else if (typeof level11Group !== 'undefined' && parentGroup === level11Group && typeof l11Boxes !== 'undefined') _targetBoxes = l11Boxes;
+                else if (typeof level14Group !== 'undefined' && parentGroup === level14Group && typeof l14Boxes !== 'undefined') _targetBoxes = l14Boxes;
+                else if (typeof level15Group !== 'undefined' && parentGroup === level15Group && typeof l15Boxes !== 'undefined') _targetBoxes = l15Boxes;
+                else if (typeof level22Group !== 'undefined' && parentGroup === level22Group && typeof l22Boxes !== 'undefined') _targetBoxes = l22Boxes;
+                else if (typeof level33Group !== 'undefined' && parentGroup === level33Group && typeof l33Boxes !== 'undefined') _targetBoxes = l33Boxes;
+                else if (typeof level36Group !== 'undefined' && parentGroup === level36Group && typeof l36Boxes !== 'undefined') _targetBoxes = l36Boxes;
+                else if (typeof level46Group !== 'undefined' && parentGroup === level46Group && typeof l46Boxes !== 'undefined') _targetBoxes = l46Boxes;
+                else if (typeof level61Group !== 'undefined' && parentGroup === level61Group && typeof l61Boxes !== 'undefined') _targetBoxes = l61Boxes;
+                else if (typeof level188Group !== 'undefined' && parentGroup === level188Group && typeof l188Boxes !== 'undefined') _targetBoxes = l188Boxes;
+                else if (typeof level974Group !== 'undefined' && parentGroup === level974Group && typeof l974Boxes !== 'undefined') _targetBoxes = l974Boxes;
+                else if (typeof level3999Group !== 'undefined' && parentGroup === level3999Group && typeof l3999Boxes !== 'undefined') _targetBoxes = l3999Boxes;
+                else if (typeof levelEndGroup !== 'undefined' && parentGroup === levelEndGroup && typeof lEndBoxes !== 'undefined') _targetBoxes = lEndBoxes;
+                else if (typeof levelFunGroup !== 'undefined' && parentGroup === levelFunGroup && typeof lFunBoxes !== 'undefined') _targetBoxes = lFunBoxes;
+                else if (typeof levelShadyGroup !== 'undefined' && parentGroup === levelShadyGroup && typeof lShadyBoxes !== 'undefined') _targetBoxes = lShadyBoxes;
+                else if (typeof levelManilaGroup !== 'undefined' && parentGroup === levelManilaGroup && typeof lManilaBoxes !== 'undefined') _targetBoxes = lManilaBoxes;
+                else if (typeof levelMirrorGroup !== 'undefined' && parentGroup === levelMirrorGroup && typeof lMirrorBoxes !== 'undefined') _targetBoxes = lMirrorBoxes;
+              }
+              if (_targetBoxes && Array.isArray(_targetBoxes)) {
+                const _csz = new THREE.Vector3();
+                box2.getSize(_csz);
+                const _rot90 = opts.rotY && Math.abs(Math.sin(opts.rotY)) > 0.7;
+                const _hx = Math.min(1.5, Math.max(0.32, (_rot90 ? _csz.z : _csz.x) * 0.44));
+                const _hz = Math.min(1.5, Math.max(0.32, (_rot90 ? _csz.x : _csz.z) * 0.44));
+                _targetBoxes.push({ x: opts.x || 0, z: opts.z || 0, halfX: _hx, halfZ: _hz, isProp: true });
+              }
+            }
           } catch (e) {}
         }, undefined, () => {});
       }
@@ -5871,6 +5997,20 @@
           group.add(g);
           bonusPickups.push({ zone: zoneName, x, z, type: 'radar', mesh: g, taken: false });
           return;
+        } else if (type === 'emp') {
+          const core = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.11, 0.13, 0.34, 10),
+            new THREE.MeshBasicMaterial({ color: 0x2dd4bf })
+          );
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.15, 0.022, 6, 14),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+          );
+          ring.rotation.x = Math.PI / 2;
+          g.add(core, ring);
+          group.add(g);
+          bonusPickups.push({ zone: zoneName, x, z, type: 'emp', mesh: g, taken: false });
+          return;
         } else if (type === 'almond') {
           const bottle = new THREE.Mesh(
             new THREE.CylinderGeometry(0.14, 0.16, 0.45, 10),
@@ -6575,11 +6715,16 @@
         if (typeof level1Group !== 'undefined') {
           const l1Pts = [
             [-14, -10], [14, -10], [-14, -28], [14, -28], [-14, -42], [14, -42],
-            [-26, -18], [26, -18], [-26, -38], [26, -38], [0, -20], [0, -40]
+            [-26, -18], [26, -18], [-26, -38], [26, -38], [0, -20], [0, -40],
+            [-8, 12], [8, 12], [-22, 6], [22, 6], [-8, -18], [8, -18],
+            [-18, -52], [18, -52], [-6, -56], [6, -56],
+            [38, 10], [50, 18], [46, -10], [56, -24], [38, -22], [60, 8]
           ];
           const l1Specs = [
             { file: 'shelf.glb', h: 2.2 }, { file: 'locker.glb', h: 2.0 },
-            { file: 'cabinet.glb', h: 1.35 }, { file: 'vending_machine.glb', h: 2.1 }
+            { file: 'cabinet.glb', h: 1.35 }, { file: 'vending_machine.glb', h: 2.1 },
+            { file: 'shopping_cart.glb', h: 1.05 }, { file: 'bench.glb', h: 0.95 },
+            { file: 'crt_pc.glb', h: 0.75 }
           ];
           l1Pts.forEach((pt, idx) => {
             if (typeof l1Boxes !== 'undefined' && !isFreeOfBoxes(l1Boxes, pt[0], pt[1], 1.2)) return;
@@ -6592,7 +6737,7 @@
         if (typeof level2Group !== 'undefined' && typeof l2OpenCells !== 'undefined') {
           scatterOpenCells(level2Group, l2OpenCells, l2Spawn, l2Exit, [
             { file: 'server_rack.glb', h: 2.1 }, { file: 'locker.glb', h: 1.95 }, { file: 'shelf.glb', h: 2.0 }
-          ], 16, 8);
+          ], 26, 7);
         }
 
         // 4) LEVEL 3 (Electrical Station)
@@ -6600,7 +6745,7 @@
           scatterOpenCells(level3Group, l3OpenCells, l3Spawn, l3Exit, [
             { file: 'generator.glb', h: 1.45 }, { file: 'server_rack.glb', h: 2.2 },
             { file: 'locker.glb', h: 2.0 }, { file: 'cabinet.glb', h: 1.3 }
-          ], 18, 8);
+          ], 28, 7);
         }
 
         // 5) LEVEL 4 (Abandoned Office)
@@ -6608,21 +6753,21 @@
           scatterOpenCells(level4Group, l4OpenCells, l4Spawn, l4Exit, [
             { file: 'crt_pc.glb', h: 1.05 }, { file: 'vending_machine.glb', h: 2.05 },
             { file: 'cabinet.glb', h: 1.3 }, { file: 'bookshelf.glb', h: 2.15 }
-          ], 16, 8);
+          ], 28, 7);
         }
 
         // 6) LEVEL 6 (Lights Out)
         if (typeof level6Group !== 'undefined' && typeof l6OpenCells !== 'undefined') {
           scatterOpenCells(level6Group, l6OpenCells, l6Spawn, l6Exit, [
             { file: 'locker.glb', h: 2.0 }, { file: 'shelf.glb', h: 2.0 }, { file: 'cabinet.glb', h: 1.35 }
-          ], 14, 8);
+          ], 24, 7);
         }
 
         // 7) LEVEL 15 (Futuristic Halls)
         if (typeof level15Group !== 'undefined' && typeof l15OpenCells !== 'undefined') {
           scatterOpenCells(level15Group, l15OpenCells, l15Spawn, l15Exit, [
             { file: 'sci_fi_console.glb', h: 1.5 }, { file: 'server_rack.glb', h: 2.2 }, { file: 'vending_machine.glb', h: 2.1 }
-          ], 16, 8);
+          ], 26, 7);
         }
 
         // 8) LEVEL 22 (Ruins / Parking — collision-checked)
@@ -6669,7 +6814,63 @@
           scatterOpenCells(levelShadyGroup, lShadyOpenCells, lShadySpawn, lShadyExit, [
             { file: 'bench.glb', h: 0.92 }, { file: 'streetlamp.glb', h: 3.6 },
             { file: 'cabinet.glb', h: 1.35 }, { file: 'shelf.glb', h: 2.0 }
-          ], 14, 8);
+          ], 24, 7);
+        }
+
+        // 12) LEVEL 5 (Terror Hotel)
+        if (typeof level5Group !== 'undefined' && typeof l5OpenCells !== 'undefined') {
+          scatterOpenCells(level5Group, l5OpenCells, typeof l5Spawn !== 'undefined' ? l5Spawn : null, typeof l5Exit !== 'undefined' ? l5Exit : null, [
+            { file: 'bookshelf.glb', h: 2.25 }, { file: 'cabinet.glb', h: 1.2 },
+            { file: 'bench.glb', h: 0.92 }, { file: 'mirror_frame.glb', h: 1.9 },
+            { file: 'fnaf_table.glb', h: 1.2 }
+          ], 24, 7);
+        }
+
+        // 13) LEVEL 8 (Cave System)
+        if (typeof level8Group !== 'undefined' && typeof l8OpenCells !== 'undefined') {
+          scatterOpenCells(level8Group, l8OpenCells, typeof l8Spawn !== 'undefined' ? l8Spawn : null, typeof l8Exit !== 'undefined' ? l8Exit : null, [
+            { file: 'crystal.glb', h: 1.55 }, { file: 'cabinet.glb', h: 1.0 },
+            { file: 'locker.glb', h: 1.95 }, { file: 'generator.glb', h: 1.35 }
+          ], 20, 7);
+        }
+
+        // 14) LEVEL 33 (Infinite Mall)
+        if (typeof level33Group !== 'undefined') {
+          [[-12, 16], [12, 16], [-12, 0], [12, 0], [-12, -16], [12, -16], [-12, -32], [12, -32], [0, -8], [0, -24]].forEach((pt, idx) => {
+            if (typeof l33Boxes !== 'undefined' && !isFreeOfBoxes(l33Boxes, pt[0], pt[1], 1.2)) return;
+            const specs = [
+              { file: 'shopping_cart.glb', h: 1.05 }, { file: 'vending_machine.glb', h: 2.1 },
+              { file: 'bench.glb', h: 0.92 }, { file: 'arcade_machine.glb', h: 1.95 }, { file: 'shelf.glb', h: 2.1 }
+            ];
+            const sp = specs[idx % specs.length];
+            loadGlbIntoGroup(sp.file, level33Group, { x: pt[0], y: 0, z: pt[1], rotY: (idx % 4) * 1.5708, targetH: sp.h, centerXZ: true });
+          });
+        }
+
+        // 15) LEVEL 36 (Airport)
+        if (typeof level36Group !== 'undefined') {
+          [[-14, 14], [14, 14], [-14, -4], [14, -4], [-14, -22], [14, -22], [0, 8], [0, -14]].forEach((pt, idx) => {
+            if (typeof l36Boxes !== 'undefined' && !isFreeOfBoxes(l36Boxes, pt[0], pt[1], 1.2)) return;
+            const specs = [
+              { file: 'bench.glb', h: 0.95 }, { file: 'vending_machine.glb', h: 2.1 },
+              { file: 'crt_pc.glb', h: 0.85 }, { file: 'cabinet.glb', h: 1.25 }
+            ];
+            const sp = specs[idx % specs.length];
+            loadGlbIntoGroup(sp.file, level36Group, { x: pt[0], y: 0, z: pt[1], rotY: (idx % 4) * 1.5708, targetH: sp.h, centerXZ: true });
+          });
+        }
+
+        // 16) LEVEL 3999 (True Ending Arcade)
+        if (typeof level3999Group !== 'undefined') {
+          [[-10, 12], [10, 12], [-10, 0], [10, 0], [-10, -12], [10, -12], [-10, -24], [10, -24]].forEach((pt, idx) => {
+            if (typeof l3999Boxes !== 'undefined' && !isFreeOfBoxes(l3999Boxes, pt[0], pt[1], 1.2)) return;
+            const specs = [
+              { file: 'arcade_machine.glb', h: 1.95 }, { file: 'vending_machine.glb', h: 2.1 },
+              { file: 'fnaf_table.glb', h: 1.3 }, { file: 'bench.glb', h: 0.92 }
+            ];
+            const sp = specs[idx % specs.length];
+            loadGlbIntoGroup(sp.file, level3999Group, { x: pt[0], y: 0, z: pt[1], rotY: pt[0] < 0 ? 1.57 : -1.57, targetH: sp.h, centerXZ: true });
+          });
         }
       })();
 
@@ -6840,5 +7041,138 @@
         if (typeof levelFunGroup !== 'undefined' && typeof lFunBoxes !== 'undefined' && typeof lFunOpenCells !== 'undefined' && lFunOpenCells.length > 20) {
           const cF = lFunOpenCells[Math.floor(lFunOpenCells.length * 0.10)];
           if (cF) addCrawlVentRoom(levelFunGroup, lFunBoxes, 'levelfun', cF.x, cF.z, -1, true, 'arcade_machine.glb');
+        }
+        // 9-14) Additional Crawl Vent Secret Rooms in Level 0, 5, 8, 33, 36, Shady Grey
+        if (typeof level0Group !== 'undefined' && typeof openCells !== 'undefined' && openCells.length > 30) {
+          const c0 = openCells[Math.floor(openCells.length * 0.16)];
+          if (c0) addCrawlVentRoom(level0Group, wallBoxes, 'level0', c0.x, c0.z, -1, false, 'crt_pc.glb');
+        }
+        if (typeof level5Group !== 'undefined' && typeof l5Boxes !== 'undefined' && typeof l5OpenCells !== 'undefined' && l5OpenCells.length > 20) {
+          const c5 = l5OpenCells[Math.floor(l5OpenCells.length * 0.14)];
+          if (c5) addCrawlVentRoom(level5Group, l5Boxes, 'level5', c5.x, c5.z, -1, false, 'bookshelf.glb');
+        }
+        if (typeof level8Group !== 'undefined' && typeof l8Boxes !== 'undefined' && typeof l8OpenCells !== 'undefined' && l8OpenCells.length > 20) {
+          const c8 = l8OpenCells[Math.floor(l8OpenCells.length * 0.15)];
+          if (c8) addCrawlVentRoom(level8Group, l8Boxes, 'level8', c8.x, c8.z, -1, true, 'generator.glb');
+        }
+        if (typeof levelShadyGroup !== 'undefined' && typeof lShadyBoxes !== 'undefined' && typeof lShadyOpenCells !== 'undefined' && lShadyOpenCells.length > 20) {
+          const cS = lShadyOpenCells[Math.floor(lShadyOpenCells.length * 0.14)];
+          if (cS) addCrawlVentRoom(levelShadyGroup, lShadyBoxes, 'levelshady', cS.x, cS.z, -1, false, 'cabinet.glb');
+        }
+        if (typeof level33Group !== 'undefined' && typeof l33Boxes !== 'undefined') {
+          addCrawlVentRoom(level33Group, l33Boxes, 'level33', -18, -18, -1, true, 'arcade_machine.glb');
+        }
+        if (typeof level36Group !== 'undefined' && typeof l36Boxes !== 'undefined') {
+          addCrawlVentRoom(level36Group, l36Boxes, 'level36', 18, -16, -1, true, 'crt_pc.glb');
+        }
+
+        // Textured M.E.G. Supply Crate Clusters (realistic wood texture + solid collision!) & Recessed Caution Pits with Plank Bridges
+        const _crateMat = new THREE.MeshLambertMaterial({ map: (window.__zulmatMakeCrateTex ? window.__zulmatMakeCrateTex() : null), color: 0xffffff });
+        const _pitDarkMat = new THREE.MeshLambertMaterial({ color: 0x090b10 });
+        const _cautMat = new THREE.MeshBasicMaterial({ color: 0xeab308 });
+        const _plankMat = new THREE.MeshLambertMaterial({ map: (window.__zulmatMakeCrateTex ? window.__zulmatMakeCrateTex() : null), color: 0xd4b996 });
+
+        function addCrateCluster(grp, boxes, x, z, stacked) {
+          if (!grp || !Array.isArray(boxes)) return;
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i];
+            if (b && Math.abs(x - b.x) < (b.halfX + 1.0) && Math.abs(z - b.z) < (b.halfZ + 1.0)) return;
+          }
+          const cg = new THREE.Group();
+          const c1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 1.15), _crateMat);
+          c1.position.set(0, 0.525, 0); cg.add(c1);
+          if (stacked) {
+            const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.78, 0.82), _crateMat);
+            c2.position.set(0.06, 1.44, -0.04); c2.rotation.y = 0.24; cg.add(c2);
+          }
+          cg.position.set(x, 0, z);
+          grp.add(cg);
+          boxes.push({ x, z, halfX: 0.62, halfZ: 0.62, isProp: true });
+        }
+
+        function addFloorPitWithPlank(grp, x, z) {
+          if (!grp) return;
+          const pg = new THREE.Group();
+          const hole = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), _pitDarkMat);
+          hole.rotation.x = -Math.PI / 2; hole.position.y = 0.025; pg.add(hole);
+          [[-1.65, 0, 0.12, 3.4], [1.65, 0, 0.12, 3.4], [0, -1.65, 3.4, 0.12], [0, 1.65, 3.4, 0.12]].forEach(([bx, bz, bw, bd]) => {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.04, bd), _cautMat);
+            st.position.set(bx, 0.03, bz); pg.add(st);
+          });
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 3.5), _plankMat);
+          plank.position.set(0, 0.055, 0); pg.add(plank);
+          pg.position.set(x, 0, z);
+          grp.add(pg);
+        }
+
+        if (typeof level1Group !== 'undefined' && typeof l1Boxes !== 'undefined') {
+          [[-18, 8], [18, 8], [-18, -24], [18, -24], [44, 6], [54, -14]].forEach(([x, z], i) => addCrateCluster(level1Group, l1Boxes, x, z, i % 2 === 0));
+          addFloorPitWithPlank(level1Group, 0, -28);
+          addFloorPitWithPlank(level1Group, 48, 4);
+        }
+        [
+          [typeof level2Group !== 'undefined' ? level2Group : null, typeof l2Boxes !== 'undefined' ? l2Boxes : null, typeof l2OpenCells !== 'undefined' ? l2OpenCells : null, typeof l2Spawn !== 'undefined' ? l2Spawn : null],
+          [typeof level3Group !== 'undefined' ? level3Group : null, typeof l3Boxes !== 'undefined' ? l3Boxes : null, typeof l3OpenCells !== 'undefined' ? l3OpenCells : null, typeof l3Spawn !== 'undefined' ? l3Spawn : null],
+          [typeof level4Group !== 'undefined' ? level4Group : null, typeof l4Boxes !== 'undefined' ? l4Boxes : null, typeof l4OpenCells !== 'undefined' ? l4OpenCells : null, typeof l4Spawn !== 'undefined' ? l4Spawn : null],
+          [typeof level5Group !== 'undefined' ? level5Group : null, typeof l5Boxes !== 'undefined' ? l5Boxes : null, typeof l5OpenCells !== 'undefined' ? l5OpenCells : null, typeof l5Spawn !== 'undefined' ? l5Spawn : null],
+          [typeof level6Group !== 'undefined' ? level6Group : null, typeof l6Boxes !== 'undefined' ? l6Boxes : null, typeof l6OpenCells !== 'undefined' ? l6OpenCells : null, typeof l6Spawn !== 'undefined' ? l6Spawn : null],
+          [typeof level15Group !== 'undefined' ? level15Group : null, typeof l15Boxes !== 'undefined' ? l15Boxes : null, typeof l15OpenCells !== 'undefined' ? l15OpenCells : null, typeof l15Spawn !== 'undefined' ? l15Spawn : null],
+        ].forEach(([grp, boxes, cells, spw]) => {
+          if (!grp || !boxes || !Array.isArray(cells) || cells.length < 16) return;
+          for (let ci = 0; ci < 8; ci++) {
+            const c = cells[Math.floor((cells.length * (0.08 + ci * 0.11))) % cells.length];
+            if (!c) continue;
+            if (spw && Math.hypot(c.x - spw.x, c.z - spw.z) < 7.5) continue;
+            addCrateCluster(grp, boxes, c.x, c.z, ci % 2 === 0);
+          }
+          const pc = cells[Math.floor(cells.length * 0.42)];
+          if (pc && (!spw || Math.hypot(pc.x - spw.x, pc.z - spw.z) > 9.0)) addFloorPitWithPlank(grp, pc.x, pc.z);
+        });
+        if (typeof level188Group !== 'undefined') {
+          [[-10, 10], [10, 10], [-10, -10], [10, -10]].forEach(([x, z], i) => {
+            loadGlbIntoGroup(i % 2 === 0 ? 'bench.glb' : 'vending_machine.glb', level188Group, { x, y: 0, z, rotY: i * 1.57, targetH: i % 2 === 0 ? 0.95 : 2.1, centerXZ: true });
+          });
+        }
+        if (typeof level974Group !== 'undefined') {
+          [[-6, 6], [6, 6], [-6, -6], [6, -6]].forEach(([x, z], i) => {
+            loadGlbIntoGroup(i % 2 === 0 ? 'fnaf_table.glb' : 'bookshelf.glb', level974Group, { x, y: 0, z, rotY: i * 1.57, targetH: i % 2 === 0 ? 1.25 : 2.2, centerXZ: true });
+          });
+        }
+        if (typeof levelManilaGroup !== 'undefined') {
+          [[-7, 5], [7, 5], [-7, -5], [7, -5]].forEach(([x, z], i) => {
+            loadGlbIntoGroup(i % 2 === 0 ? 'bookshelf.glb' : 'crt_pc.glb', levelManilaGroup, { x, y: 0, z, rotY: i * 1.57, targetH: i % 2 === 0 ? 2.3 : 0.9, centerXZ: true });
+          });
+        }
+        if (typeof level14Group !== 'undefined') {
+          [[-12, 8], [12, 8], [-12, -12], [12, -12]].forEach(([x, z], i) => {
+            loadGlbIntoGroup(i % 2 === 0 ? 'bench.glb' : 'crystal.glb', level14Group, { x, y: 0, z, rotY: i * 1.1, targetH: i % 2 === 0 ? 0.95 : 1.8, centerXZ: true });
+          });
+        }
+        // Findable EMP & Radar devices in Story levels (never free — must be explored & collected!)
+        if (typeof spawnBonusItem === 'function') {
+          if (typeof level0Group !== 'undefined' && typeof openCells !== 'undefined' && openCells.length > 40) {
+            const r0 = openCells[Math.floor(openCells.length * 0.28)];
+            const e0 = openCells[Math.floor(openCells.length * 0.62)];
+            if (r0) spawnBonusItem(level0Group, 'level0', r0.x, 0, r0.z, 'radar');
+            if (e0) spawnBonusItem(level0Group, 'level0', e0.x, 0, e0.z, 'emp');
+          }
+          if (typeof level1Group !== 'undefined') spawnBonusItem(level1Group, 'level1', 46, 0, -14, 'emp');
+          if (typeof level2Group !== 'undefined' && typeof l2OpenCells !== 'undefined' && l2OpenCells.length > 20) {
+            const e2 = l2OpenCells[Math.floor(l2OpenCells.length * 0.35)];
+            if (e2) spawnBonusItem(level2Group, 'level2', e2.x, 0, e2.z, 'emp');
+          }
+          if (typeof level3Group !== 'undefined' && typeof l3OpenCells !== 'undefined' && l3OpenCells.length > 20) {
+            const e3 = l3OpenCells[Math.floor(l3OpenCells.length * 0.42)];
+            if (e3) spawnBonusItem(level3Group, 'level3', e3.x, 0, e3.z, 'emp');
+          }
+          if (typeof level5Group !== 'undefined' && typeof l5OpenCells !== 'undefined' && l5OpenCells.length > 20) {
+            const e5 = l5OpenCells[Math.floor(l5OpenCells.length * 0.38)];
+            if (e5) spawnBonusItem(level5Group, 'level5', e5.x, 0, e5.z, 'emp');
+          }
+        }
+        if (typeof level46Group !== 'undefined') {
+          [[-10, 10], [10, 10], [-10, -14], [10, -14]].forEach(([x, z], i) => {
+            loadGlbIntoGroup(i % 2 === 0 ? 'cabinet.glb' : 'generator.glb', level46Group, { x, y: 0, z, rotY: i * 1.4, targetH: i % 2 === 0 ? 1.2 : 1.4, centerXZ: true });
+          });
         }
       })();

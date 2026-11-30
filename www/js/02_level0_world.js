@@ -334,7 +334,7 @@
 
       const wallCoords = [];
       const lampCoords = [];
-      const lockerBodyMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.35 });
+      const lockerBodyMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
       const lockerSlitMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
 
       var gltfLoader = gltfLoader || new THREE.GLTFLoader();
@@ -468,7 +468,7 @@
               exitInfo.z = pos.z;
               const exitGroup = new THREE.Group();
               exitGroup.position.set(pos.x, 0, pos.z);
-              const steelMat = new THREE.MeshStandardMaterial({ color: 0x222936, metalness: 0.72, roughness: 0.34 });
+              const steelMat = new THREE.MeshLambertMaterial({ color: 0x222936 });
               // Heavy industrial door jambs & lintel
               const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.2, 0.48), steelMat);
               jambL.position.set(-1.18, 1.6, 0);
@@ -510,13 +510,13 @@
               const doorTex = new THREE.CanvasTexture(dc);
               const doorPivot = new THREE.Group();
               doorPivot.position.set(-1.05, 0, 0);
-              const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, color: 0xcbd5e1, roughness: 0.45, metalness: 0.45 });
+              const doorMat = new THREE.MeshLambertMaterial({ map: doorTex, color: 0xcbd5e1 });
               const door = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.86, 0.14), doorMat);
               door.position.set(1.05, 1.43, 0);
               doorPivot.add(door);
 
               // Stainless steel panic push-bar on both sides
-              const barMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.22 });
+              const barMat = new THREE.MeshLambertMaterial({ color: 0xd1d5db });
               const pushBarF = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.11, 0.08), barMat);
               pushBarF.position.set(1.05, 1.28, 0.10);
               const pushBarB = pushBarF.clone();
@@ -558,7 +558,7 @@
               exitInfo.signMat = signMat;
               exitInfo.portalMat = portalMat;
               exitInfo.light = eLight;
-            } else if ((r * 7 + c * 11) % 23 === 0) {
+            } else if ((r * 7 + c * 11) % 11 === 0) {
               // Candidate spot for real internet 3D Backrooms furniture & props!
               propSpots.push({ x: pos.x, z: pos.z, rot: ((r + c) % 4) * (Math.PI / 2) + 0.25 });
             }
@@ -589,7 +589,7 @@
         redCarpet.rotation.x = -Math.PI / 2;
         redCarpet.position.set(offCenter.x, 0.02, offCenter.z);
         level0Group.add(redCarpet);
-        const deskMat = new THREE.MeshLambertMaterial({ color: 0x452715 });
+        const deskMat = new THREE.MeshLambertMaterial({ map: (window.__zulmatMakeCrateTex ? window.__zulmatMakeCrateTex() : null), color: 0xd4c2a8 });
         [[6, 39], [6, 45], [12, 39], [12, 45]].forEach(([dr, dc], idx) => {
           const dp = gridToWorld(dr, dc);
           const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.88, 1.1), deskMat);
@@ -597,7 +597,7 @@
           level0Group.add(desk);
           wallBoxes.push({ x: dp.x, z: dp.z, halfX: 1.15, halfZ: 0.6, isProp: true });
           (window._pendingRepoProps = window._pendingRepoProps || []).push([level0Group, 'crt_pc.glb', dp.x, 0.88, dp.z, 0.65, idx * 1.57, { centerXZ: true }]);
-          (window._pendingGltfProps = window._pendingGltfProps || []).push([level0Group, 'SheenChair/glTF-Binary/SheenChair.glb', dp.x, 0, dp.z + 1.0, 0.95, Math.PI]);
+          if (!window.__zulmatIsMobGpu) (window._pendingGltfProps = window._pendingGltfProps || []).push([level0Group, 'SheenChair/glTF-Binary/SheenChair.glb', dp.x, 0, dp.z + 1.0, 0.95, Math.PI]);
         });
 
         // Zone C: Grand Central High-Ceiling Atrium (r: 21..31, c: 21..33)
@@ -608,14 +608,10 @@
         );
         atrVoid.position.set(atrCenter.x, WALL_H + 2.0, atrCenter.z);
         level0Group.add(atrVoid);
-        const atrLight = new THREE.PointLight(0xfef08a, 0.65, 28);
-        atrLight.position.set(atrCenter.x, WALL_H + 2.6, atrCenter.z);
-        level0Group.add(atrLight);
+        if (!window.__zulmatIsMobGpu) { const atrLight = new THREE.PointLight(0xfef08a, 0.65, 28); atrLight.position.set(atrCenter.x, WALL_H + 2.6, atrCenter.z); level0Group.add(atrLight); }
 
         // Zone D: Dusty Glass Office Partitions in Hall (r: 13..21, c: 4..14) — see Bacteria patrolling through the glass!
-        const glassMat = new THREE.MeshStandardMaterial({
-          color: 0xa5b4b0, transparent: true, opacity: 0.34, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide
-        });
+        const glassMat = new THREE.MeshLambertMaterial({ color: 0xa5b4b0, transparent: true, opacity: 0.34, side: THREE.DoubleSide });
         const frameMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
         [[17, 7], [17, 11]].forEach(([gr, gc]) => {
           const gp = gridToWorld(gr, gc);
@@ -796,9 +792,6 @@
             lp.rotation.x = Math.PI / 2;
             lp.position.set(ux + 3, UP_Y + UP_H - 0.02, uz + 3);
             level0Group.add(lp);
-            const ul = new THREE.PointLight(0xfef08a, 0.72, 22);
-            ul.position.set(ux + 3, UP_Y + UP_H - 0.35, uz + 3);
-            level0Group.add(ul);
           }
         }
         // Interior partition walls with doorways & white skirting inside the 100m x 100m Upper Floor
@@ -889,7 +882,7 @@
         const uHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), upBodyM); uHead.position.y = 2.2;
         const uEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), upEyeM); uEyeL.position.set(-0.08, 2.24, 0.19);
         const uEyeR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), upEyeM); uEyeR.position.set(0.08, 2.24, 0.19);
-        const uGlow = new THREE.PointLight(0xef4444, 0.85, 7); uGlow.position.set(0, 2.0, 0.3);
+          const uGlow = { color: { setHex: function(){} } };
         upMonG.add(uTorso, uHead, uEyeL, uEyeR, uGlow);
         upMonG.position.set(28, UP_Y, 28);
         level0Group.add(upMonG);
@@ -920,8 +913,6 @@
           const hatch = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), hatchMat);
           hatch.rotation.x = Math.PI / 2;
           hatch.position.set(0, WALL_H - 0.01, 0); lg.add(hatch);
-          const hatchGlow = new THREE.PointLight(0xfef08a, 0.9, 8);
-          hatchGlow.position.set(0, UP_Y + 1.4, 0); lg.add(hatchGlow);
           level0Group.add(lg);
           window.l0Ladders.push({ x: lp.x, z: lp.z, topY: UP_Y + 1.65, bottomY: 1.65 });
         }
@@ -959,9 +950,7 @@
             new THREE.MeshBasicMaterial({ color: 0xfef08a })
           );
           fbLens.position.z = -0.145; fbLens.rotation.y = Math.PI;
-          const fLight = new THREE.PointLight(0xfef08a, 1.35, 7);
-          fLight.position.set(0, 0.42, 0);
-          fg.add(fbCyl, fbLens, fLight);
+          fg.add(fbCyl, fbLens);
           level0Group.add(fg);
           if (typeof gltfLoader !== 'undefined') {
             gltfLoader.load(REPO_GLB_BASE + 'flashlight.glb', (gltf) => {
@@ -988,7 +977,7 @@
 
         // --- 5 M.E.G. Archive Story Notes in Level 0 ---
         window.l0LoreNotes = [];
-        const noteMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde047, emissiveIntensity: 0.25, roughness: 0.8 });
+        const noteMat = new THREE.MeshLambertMaterial({ color: 0xfef3c7, emissive: 0xfde047, emissiveIntensity: 0.25 });
         const LORE_ENTRIES = [
           {
             uz: ["QOG'OZ #01: BIRINCHI KUN", "Metro stansiyasida kutilmaganda pol ostidan tushib ketdim. Soat ishlamayapti. Atrofda faqat nam gilam va sariq devorlar... Agar kimdir buni o'qisa: bu joydan chiqish uchun kalitlar va EXIT kodini topish kerak."],
@@ -1066,12 +1055,24 @@
             sm.position.set(st.x, 0.024, st.z);
             pg.add(sm);
           });
+          // Add 2x2 grid cross-beams + recessed 3D shaft walls so it looks like real Backrooms Pitfalls!
+          const beamMat = new THREE.MeshLambertMaterial({ color: 0xb8af82, map: backWallTex });
+          const shaftMat = new THREE.MeshLambertMaterial({ color: 0x1a180d, side: THREE.BackSide });
+          const shaft = new THREE.Mesh(new THREE.BoxGeometry(holeW, 3.6, holeW), shaftMat);
+          shaft.position.set(0, -1.79, 0); pg.add(shaft);
+          const beamNS = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, holeW + 0.1), beamMat);
+          beamNS.position.set(0, 0.01, 0);
+          const beamEW = new THREE.Mesh(new THREE.BoxGeometry(holeW + 0.1, 0.14, 0.62), beamMat);
+          beamEW.position.set(0, 0.01, 0);
+          pg.add(beamNS, beamEW);
           level0Group.add(pg);
-          window.l0PitTraps.push({ x: pc.x, z: pc.z, halfX: 1.46, halfZ: 1.46 });
+          [[-0.88, -0.88], [0.88, -0.88], [-0.88, 0.88], [0.88, 0.88]].forEach(([qx, qz]) => {
+            window.l0PitTraps.push({ x: pc.x + qx, z: pc.z + qz, halfX: 0.56, halfZ: 0.56 });
+          });
         }
 
         // Varied Level 0 Pockets: Sunken Damp Floor Depressions, Narrow Squeeze Beams & Dark Blackout Sectors
-        const pitMat = new THREE.MeshStandardMaterial({ color: 0x3f3a21, roughness: 0.25, metalness: 0.15 });
+        const pitMat = new THREE.MeshLambertMaterial({ color: 0x3f3a21 });
         [[14, 18], [32, 16], [24, 36]].forEach(([pr, pc]) => {
           if (!MAZE_MAP[pr] || MAZE_MAP[pr][pc] === '#') return;
           const pp = gridToWorld(pr, pc);
@@ -1097,7 +1098,7 @@
           pg.position.set(px, 0, pz);
           const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.92, WALL_H, 0.92), pillarMat);
           shaft.position.y = WALL_H / 2;
-          shaft.castShadow = true; shaft.receiveShadow = true;
+          
           const base = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.24, 1.12), trimMat);
           base.position.y = 0.12;
           const cap = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.26, 1.14), trimMat);
@@ -1130,8 +1131,8 @@
 
         function addToppledChair(cx, cz, rotY) {
           const cg = new THREE.Group();
-          cg.position.set(cx, 0.26, cz);
-          cg.rotation.set(Math.PI / 2, rotY, 0.18);
+          cg.position.set(cx, 0.45, cz);
+          cg.rotation.set(0, rotY, 0);
           const seat = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.05, 0.48), chairWoodMat);
           const back = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.05), chairWoodMat);
           back.position.set(0, 0.25, -0.21);
@@ -1157,7 +1158,7 @@
             addFlaredPillar(cell.x, cell.z);
             placedPillars++;
 
-          } else if (mod === 2 && placedChairs < 16) {
+          } else if (mod === 2 && placedChairs < 6) {
             addToppledChair(cell.x + 0.85, cell.z - 0.65, (i * 0.7) % 6.28);
             placedChairs++;
           }
@@ -1227,7 +1228,7 @@
         if (typeof loadGlbIntoGroup === 'function') {
           loadGlbIntoGroup('cabinet.glb', parentGrp, { x, y: 0, z, rotY, targetH: 0.92 });
         } else {
-          const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.92, 0.55), new THREE.MeshLambertMaterial({ color: 0x4b382a }));
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.92, 0.55), new THREE.MeshLambertMaterial({ map: (window.__zulmatMakeCrateTex ? window.__zulmatMakeCrateTex() : null), color: 0xe6d7c3 }));
           box.position.set(x, 0.46, z);
           parentGrp.add(box);
         }
@@ -1318,7 +1319,7 @@
         }
 
         // 2) Fallen Acoustic Ceiling Tiles + Missing Ceiling Cavity + Dangling Wires
-        const tileMat = new THREE.MeshStandardMaterial({ color: 0xb8b195, roughness: 0.92, metalness: 0.02 });
+        const tileMat = new THREE.MeshLambertMaterial({ color: 0xb8b195 });
         const voidMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
         const wireMat = new THREE.MeshBasicMaterial({ color: 0x111318 });
         const tileGeo = new THREE.BoxGeometry(0.76, 0.035, 0.76);

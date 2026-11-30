@@ -443,9 +443,28 @@
           } catch (e) {}
         };
         window.__zulmatGenerateAiDimension = function(streak, customPrompt) {
-          const cp = String(customPrompt || '').trim().slice(0, 120);
+          const cp = String(customPrompt || '').trim().slice(0, 300);
           activeAiDimension = synthOfflineDimension((streak || 0) + Date.now());
-          if (cp) activeAiDimension.name = 'DIM-AI: ' + cp.slice(0, 32);
+          if (cp) {
+            const low = cp.toLowerCase();
+            activeAiDimension.name = 'DIM-AI: ' + cp.slice(0, 34);
+            activeAiDimension.lore = cp.slice(0, 140);
+            if (/metro|poyezd|poezd|vagon|stansiya|rel/i.test(low)) {
+              activeAiDimension.arch = 'flooded_subway'; activeAiDimension.texKey = 'warehouse'; activeAiDimension.propPack = 'warehouse'; activeAiDimension.accent = 0xfacc15;
+            } else if (/o'rmon|ormon|daraxt|tabiat|cho'l|chol|osmon|shahar|ko'cha|kocha/i.test(low)) {
+              activeAiDimension.arch = 'open_sky_plaza'; activeAiDimension.texKey = /cho'l|chol|qum/.test(low) ? 'desert' : 'forest'; activeAiDimension.propPack = 'forest'; activeAiDimension.ceilHeight = 7.0;
+            } else if (/orol|uchuvchi|kosmos|bo'shliq|boshliq|osmon|bulut/i.test(low)) {
+              activeAiDimension.arch = 'floating_islands'; activeAiDimension.texKey = 'scifi'; activeAiDimension.propPack = 'scifi'; activeAiDimension.anomaly = 'low_gravity';
+            } else if (/oyna|ko'zgu|kozgu|kristall|shisha|muz/i.test(low)) {
+              activeAiDimension.arch = 'mirror_labyrinth'; activeAiDimension.texKey = 'mirror'; activeAiDimension.propPack = 'mirror'; activeAiDimension.accent = 0x38bdf8;
+            } else if (/suv|hovuz|basseyn|dengiz|pool/i.test(low)) {
+              activeAiDimension.arch = 'pool_chambers'; activeAiDimension.texKey = 'pool'; activeAiDimension.accent = 0x22d3ee;
+            } else if (/neon|kiber|server|kompyuter|arkada|o'yin|oyin/i.test(low)) {
+              activeAiDimension.arch = 'neon_server_corridors'; activeAiDimension.texKey = /arkada/.test(low) ? 'arcade' : 'scifi'; activeAiDimension.propPack = /arkada/.test(low) ? 'arcade' : 'scifi'; activeAiDimension.lightStyle = 'neon_strips';
+            } else if (/qizil|qon|mehmonxona|otel|hotel|saroy/i.test(low)) {
+              activeAiDimension.arch = 'cathedral_arches'; activeAiDimension.texKey = 'forest'; activeAiDimension.propPack = 'hotel'; activeAiDimension.wall = 0x7f1d1d; activeAiDimension.accent = 0xef4444; activeAiDimension.lightStyle = 'lantern_glow';
+            }
+          }
           try {
             const ep = LSget('zulmat_ai_url') || window.__zulmatAiEndpoint || '';
             if (ep && typeof fetch === 'function') {
@@ -620,10 +639,49 @@
             grp.add(rimN, rimS, rimW, rimE);
           }
 
-          const cl = new THREE.Mesh(ceilGeo, cMat);
-          cl.rotation.x = Math.PI / 2;
-          cl.position.y = cH;
-          grp.add(cl);
+          if (arch === 'flooded_subway') {
+            // Sunken subway track bed down center + yellow safety strips + overhead concrete arches
+            const trackBed = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.14, CHUNK), getMat(0x111827, 0.9, 0.1));
+            trackBed.position.set(0, 0.03, 0); grp.add(trackBed);
+            [-3.55, 3.55].forEach((sx) => {
+              const strip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, CHUNK), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+              strip.position.set(sx, 0.05, 0); grp.add(strip);
+            });
+            [-1.6, 1.6].forEach((rx) => {
+              const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, CHUNK), getMat(0x64748b, 0.35, 0.7));
+              rail.position.set(rx, 0.11, 0); grp.add(rail);
+            });
+          } else if (arch === 'floating_islands' && !isSpawnSafe) {
+            // Glowing energy grid over void + elevated stone island pads
+            const pad = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.35, 10.5), wMat);
+            pad.position.set(0, 0.16, 0); grp.add(pad);
+            const ring = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.08, 10.8), lampMat);
+            ring.position.set(0, 0.34, 0); grp.add(ring);
+          } else if (arch === 'mirror_labyrinth' && !isSpawnSafe && (h % 2 === 0)) {
+            // Angled crystalline mirror prisms
+            const prismMat = new THREE.MeshStandardMaterial({ color: bm.accent, roughness: 0.08, metalness: 0.88 });
+            [[-8, -6, 0.6], [8, 6, -0.6]].forEach(([mx, mz, ry]) => {
+              const pr = new THREE.Mesh(new THREE.BoxGeometry(3.6, cH - 0.3, 0.25), prismMat);
+              pr.position.set(mx, (cH - 0.3) * 0.5, mz); pr.rotation.y = ry;
+              grp.add(pr);
+              boxes.push({ x: wx + mx, z: wz + mz, halfX: 1.5, halfZ: 1.5 });
+            });
+          }
+          if (arch !== 'open_sky_plaza' && arch !== 'floating_islands') {
+            const cl = new THREE.Mesh(ceilGeo, cMat);
+            cl.rotation.x = Math.PI / 2;
+            cl.position.y = cH;
+            grp.add(cl);
+          } else if (arch === 'open_sky_plaza') {
+            // Glowing monolith / plaza totem under open sky
+            if (!isSpawnSafe && (h % 2 === 0)) {
+              const mono = new THREE.Mesh(new THREE.BoxGeometry(1.4, 8.5, 1.4), wMat);
+              mono.position.set(0, 4.25, 0); grp.add(mono);
+              const cap = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.25, 1.55), lampMat);
+              cap.position.set(0, 8.55, 0); grp.add(cap);
+              boxes.push({ x: wx, z: wz, halfX: 0.78, halfZ: 0.78 });
+            }
+          }
 
           // Lighting styles
           if (lightStyle === 'lantern_glow') {
@@ -885,7 +943,8 @@
           if (state.battery < 8) { showToast('SCAN uchun kamida 8% batareya kerak!', true); return; }
           state.battery = Math.max(0, state.battery - 8);
           state._d9ScanCd = now + 12000;
-          state._d9ScanUntil = now + 6000;
+          state._d9ScanUntil = now + 12000;
+          state.radarTimer = Math.max(state.radarTimer || 0, 12.0);
           if (typeof Sound !== 'undefined' && Sound.keypadBeep) Sound.keypadBeep();
           const dxE = exitPos.x - state.pos.x, dzE = exitPos.z - state.pos.z;
           const dEx = Math.round(Math.hypot(dxE, dzE));
@@ -894,21 +953,31 @@
           showToast('SCAN: Chiqish ' + dEx + 'm (' + (dir || 'Yaqin') + ') • Maxluq ' + dMn + 'm', 4200);
         };
         window.__zulmatTriggerEmp = function() {
-          if ((state.zone !== 'levelendless' && state.zone !== 'endless') || !state.started || state.paused || state.ended) return;
+          if (!state.started || state.paused || state.ended || state.zone === 'metro_lobby') return;
+          const isEndless = (state.zone === 'levelendless' || state.zone === 'endless');
           const now = performance.now();
-          if (state._d9EmpCd && now < state._d9EmpCd) {
-            showToast('EMP zaryadlanmoqda: ' + Math.ceil((state._d9EmpCd - now) / 1000) + 's');
-            return;
+          if (!isEndless) {
+            if (!(state.invEmp > 0)) {
+              showToast("Sizda EMP yo'q! Darajalar ichidan topib oling.", true);
+              return;
+            }
+            state.invEmp = Math.max(0, (state.invEmp || 0) - 1);
+          } else {
+            if (state._d9EmpCd && now < state._d9EmpCd) {
+              showToast('EMP zaryadlanmoqda: ' + Math.ceil((state._d9EmpCd - now) / 1000) + 's');
+              return;
+            }
+            if (state.battery < 18) { showToast('EMP uchun kamida 18% batareya kerak!', true); return; }
+            state.battery = Math.max(0, state.battery - 18);
+            state._d9EmpCd = now + 22000;
           }
-          if (state.battery < 18) { showToast('EMP uchun kamida 18% batareya kerak!', true); return; }
-          state.battery = Math.max(0, state.battery - 18);
-          state._d9EmpCd = now + 22000;
           if (typeof Sound !== 'undefined' && Sound.electricZap) Sound.electricZap();
           const dMn = Math.hypot(state.monsterPos.x - state.pos.x, state.monsterPos.z - state.pos.z);
-          if (dMn <= 20) {
-            state._empStunUntil = now + 4500;
+          if (dMn <= 22) {
+            state._empStunUntil = now + 5000;
+            state.monsterStunTimer = Math.max(state.monsterStunTimer || 0, 5.0);
             state.monsterChasing = false;
-            showToast('EMP ZARBA! Maxluq 4.5 soniyaga falajlandi!', 3500);
+            showToast('EMP ZARBA! Maxluq 5 soniyaga falajlandi!', 3500);
           } else {
             showToast('EMP impuls yuborildi (yaqinda maxluq yo\'q)', 2400);
           }
@@ -1267,6 +1336,51 @@
         return v.toLowerCase() === 'revilend09';
       };
       window.__zulmatGojoOn = (LSget('zulmat_admin_gojo') !== '0');
+      window.__zulmatAdminMonsterOn = false;
+      window.__zulmatAdminMonsterType = 'bacteria';
+      (function initAdminMonsterMode() {
+        const bMon = document.getElementById('btn-admin-monster');
+        const bType = document.getElementById('btn-admin-mon-type');
+        const types = ['bacteria', 'smiler', 'skinstealer', 'wolf'];
+        const labels = { bacteria: 'Bacteria', smiler: 'Smiler', skinstealer: 'Skin-Stealer', wolf: 'Wolf' };
+        function syncMonBtns() {
+          const isAdm = !!(window.__zulmatIsAdmin && window.__zulmatIsAdmin());
+          if (!isAdm) window.__zulmatAdminMonsterOn = false;
+          if (bMon) {
+            bMon.textContent = 'Maxluq Rejimi: ' + (window.__zulmatAdminMonsterOn ? 'YONIQ' : "O'CHIQ");
+            bMon.style.background = window.__zulmatAdminMonsterOn ? 'rgba(220,38,38,0.42)' : '';
+          }
+          if (bType) bType.textContent = labels[window.__zulmatAdminMonsterType] || 'Bacteria';
+          const hw = document.getElementById('admin-hunter-wrap');
+          const mb = document.getElementById('admin-mon-bar');
+          const showHud = isAdm && window.__zulmatAdminMonsterOn && state.started && !state.ended;
+          if (hw) hw.classList.toggle('hidden', !showHud);
+          if (mb) mb.classList.toggle('hidden', !showHud);
+        }
+        window.__zulmatSyncAdminMonHud = syncMonBtns;
+        if (bMon) bMon.addEventListener('click', () => {
+          if (!(window.__zulmatIsAdmin && window.__zulmatIsAdmin())) return;
+          window.__zulmatAdminMonsterOn = !window.__zulmatAdminMonsterOn;
+          if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+          syncMonBtns();
+          if (typeof showToast === 'function') {
+            showToast(window.__zulmatAdminMonsterOn ? "MAXLUQ REJIMI YONDI! Ovchi xaritasi va qobiliyatlar faol!" : "Maxluq rejimi o'chirildi.");
+          }
+        });
+        if (bType) bType.addEventListener('click', () => {
+          const idx = (types.indexOf(window.__zulmatAdminMonsterType) + 1) % types.length;
+          window.__zulmatAdminMonsterType = types[idx];
+          if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+          syncMonBtns();
+        });
+        const bRoar = document.getElementById('btn-mon-roar');
+        const bCatch = document.getElementById('btn-mon-catch');
+        const bDash = document.getElementById('btn-mon-dash');
+        if (bRoar) bRoar.addEventListener('click', (e) => { e.stopPropagation(); if (window.__zulmatAdminMonRoar) window.__zulmatAdminMonRoar(); });
+        if (bCatch) bCatch.addEventListener('click', (e) => { e.stopPropagation(); if (window.__zulmatAdminMonCatch) window.__zulmatAdminMonCatch(); });
+        if (bDash) bDash.addEventListener('click', (e) => { e.stopPropagation(); if (window.__zulmatAdminMonDash) window.__zulmatAdminMonDash(); });
+        setInterval(syncMonBtns, 600);
+      })();
       window.__zulmatGojoActive = function() {
         return !!(window.__zulmatIsAdmin && window.__zulmatIsAdmin() && window.__zulmatGojoOn);
       };
@@ -1514,6 +1628,12 @@
 
         if (btnJump) btnJump.style.display = 'flex';
         setMonsterVariant(cur);
+        try {
+          const _th = (typeof LEVEL_THEMES !== 'undefined') ? LEVEL_THEMES[cur] : null;
+          if (_th && typeof dustMotes !== 'undefined' && dustMotes && dustMotes.material && dustMotes.material.color) {
+            dustMotes.material.color.setHex(_th.hemiSky || 0xfef08a);
+          }
+        } catch (e) {}
         if (cur === 0) { level0Group.add(monsterGroup); monsterGroup.visible = true; }
         else if (cur === 1) { level1Group.add(monsterGroup); monsterGroup.visible = true; }
         else if (cur === 2) { level2Group.add(monsterGroup); monsterGroup.visible = true; }
@@ -3127,20 +3247,22 @@
           if (!document.getElementById('st-ai-custom-box')) {
             const cBox = document.createElement('div');
             cBox.id = 'st-ai-custom-box';
-            cBox.style.cssText = 'grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(139,92,246,0.14);border:1px solid rgba(192,132,252,0.35);margin-bottom:4px;';
+            cBox.style.cssText = 'grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:rgba(139,92,246,0.16);border:1px solid rgba(192,132,252,0.42);margin-bottom:6px;';
+            const topRow = document.createElement('div');
+            topRow.style.cssText = 'display:flex;gap:8px;align-items:center;width:100%;';
             const inp = document.createElement('input');
             inp.type = 'text';
-            inp.placeholder = "AI o'lcham mavzusi (masalan: Neon metro, Qonli o'rmon)...";
-            inp.maxLength = 100;
-            inp.style.cssText = 'flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(192,132,252,0.35);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:12px;outline:none;';
+            inp.placeholder = "O'lchamni tasvirlang (masalan: Suv bosgan neon metro, qalin tuman, tez yirtqich)...";
+            inp.maxLength = 300;
+            inp.style.cssText = 'flex:1;min-width:0;padding:9px 11px;border-radius:8px;border:1px solid rgba(192,132,252,0.4);background:rgba(15,23,42,0.9);color:#f8fafc;font-size:12px;outline:none;';
             const goBtn = document.createElement('button');
             goBtn.type = 'button';
             goBtn.textContent = 'AI YARAT';
-            goBtn.style.cssText = 'padding:8px 14px;border-radius:8px;border:none;background:#a855f7;color:#fff;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;';
+            goBtn.style.cssText = 'padding:9px 15px;border-radius:8px;border:none;background:#a855f7;color:#fff;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;';
             goBtn.addEventListener('click', (ev) => {
               ev.stopPropagation();
               const promptTxt = inp.value.trim();
-              if (!promptTxt) { if (typeof showToast === 'function') showToast("Avval o'lcham mavzusini yozing!", true); return; }
+              if (!promptTxt) { if (typeof showToast === 'function') showToast("Avval o'lcham tasvirini yozing!", true); return; }
               Sound.click();
               if (elStationOv) elStationOv.classList.add('hidden');
               if (window.__zulmatGenerateAiDimension && window.__zulmatStartEndless) {
@@ -3148,8 +3270,20 @@
                 window.__zulmatStartEndless(dim);
               }
             });
-            cBox.appendChild(inp);
-            cBox.appendChild(goBtn);
+            topRow.appendChild(inp);
+            topRow.appendChild(goBtn);
+            const chipsRow = document.createElement('div');
+            chipsRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;';
+            ['Suv bosgan metro', "Ochiq osmonli o'rmon", 'Ko\'zgu labirint', 'Uchuvchi orollar', 'Qizil mehmonxona', 'Neon kiber arkada'].forEach((idea) => {
+              const ch = document.createElement('button');
+              ch.type = 'button';
+              ch.textContent = idea;
+              ch.style.cssText = 'padding:3px 8px;border-radius:999px;border:1px solid rgba(192,132,252,0.35);background:rgba(15,23,42,0.7);color:#e9d5ff;font-size:10.5px;cursor:pointer;';
+              ch.addEventListener('click', (e) => { e.stopPropagation(); inp.value = idea; Sound.click(); });
+              chipsRow.appendChild(ch);
+            });
+            cBox.appendChild(topRow);
+            cBox.appendChild(chipsRow);
             list.appendChild(cBox);
           }
           saved.sort((a, b) => (Number(b && b.likes) || 0) - (Number(a && a.likes) || 0));
@@ -3267,18 +3401,18 @@
         const coinsPill = document.getElementById('skins-coins-pill');
         const SKIN_LABELS = {
           businessman: 'Sardor • Ofis Xodimi',
-          tvman: 'Signal-09 • Anomal Kuzatuvchi',
-          casual: 'Timur • Sayohatchi',
-          man: 'Jasur • Shahar Fuqarosi',
-          girl: 'Madina • Omon Qoluvchi',
-          hazmat: 'Agent K-7 • M.E.G. Himoya',
-          survivor: 'Bekzod • Tajribali Tadqiqotchi',
-          anime_boy: "Ren • Maktab O'quvchisi",
-          anime_girl: 'Kira • Kiber Qiz',
+          tvman: 'TV Man • Anomal Kuzatuvchi',
+          casual: 'Timur • Oddiy Kiyim',
+          man: 'Jasur • Shaharlik',
+          girl: 'Madina • Shaharlik Qiz',
+          hazmat: 'Hazmat K-7 • M.E.G. Himoya',
+          survivor: 'Sevara • Omon Qoluvchi',
+          anime_boy: 'Ren • Anime Yigit',
+          anime_girl: 'Kira • Anime Qiz',
           fashion_girl: 'Lola • Zamonaviy Qiz'
         };
         const SKIN_PRICES = { tvman: 300, hazmat: 400, survivor: 500 };
-        const SKIN_SHORT = { businessman: 'Sardor', tvman: 'Signal-09', casual: 'Timur', man: 'Jasur', girl: 'Madina', hazmat: 'Agent K-7', survivor: 'Bekzod', anime_boy: 'Ren', anime_girl: 'Kira', fashion_girl: 'Lola' };
+        const SKIN_SHORT = { businessman: 'Sardor', tvman: 'TV Man', casual: 'Timur', man: 'Jasur', girl: 'Madina', hazmat: 'Hazmat K-7', survivor: 'Sevara', anime_boy: 'Ren', anime_girl: 'Kira', fashion_girl: 'Lola' };
 
         function getUnlockedSkins() {
           const base = { businessman: true, casual: true, man: true, girl: true, anime_boy: true, anime_girl: true, fashion_girl: true };
@@ -4023,7 +4157,7 @@
         state.gfxQuality = (q === 'low' || q === 'high' || q === 'ultra') ? q : 'medium';
         const dpr = window.devicePixelRatio || 1;
         if (state.gfxQuality === 'low') {
-          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.85 : 1));
+          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.68 : 1));
           renderer.shadowMap.enabled = false;
           if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = false;
           renderer.toneMappingExposure = 0.90;
@@ -4048,7 +4182,7 @@
           renderer.toneMappingExposure = 1.02;
           if (gfxLbl) gfxLbl.textContent = 'Ultra (4K)';
         } else {
-          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 1.05 : 1.5));
+          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.80 : 1.5));
           renderer.shadowMap.enabled = !_isMobGpu;
           if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = !_isMobGpu;
           renderer.toneMappingExposure = 0.95;
@@ -4159,7 +4293,74 @@
           'https://raw.githubusercontent.com/revilend/backrooms-game/main/hd_pack/ultra/'
         ];
         const ULTRA_CACHE = 'zulmat_ultra_pbr_v1';
+        const ULTRA_DB = 'zulmat_ultra_db', ULTRA_STORE = 'ultra';
+        function openUltraDb() {
+          return new Promise((resolve, reject) => {
+            if (typeof indexedDB === 'undefined') return reject(new Error('No IDB'));
+            const req = indexedDB.open(ULTRA_DB, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(ULTRA_STORE)) db.createObjectStore(ULTRA_STORE);
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        }
+        async function saveUltraItem(key, val) {
+          try {
+            const db = await openUltraDb();
+            return await new Promise((resolve) => {
+              const tx = db.transaction(ULTRA_STORE, 'readwrite');
+              tx.objectStore(ULTRA_STORE).put(val, key);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            });
+          } catch (e) { return false; }
+        }
+        async function loadUltraFromIdb() {
+          try {
+            const db = await openUltraDb();
+            return await new Promise((resolve) => {
+              const tx = db.transaction(ULTRA_STORE, 'readonly');
+              const st = tx.objectStore(ULTRA_STORE);
+              const dMap = {}, nMap = {};
+              const req = st.openCursor();
+              req.onsuccess = () => {
+                const cur = req.result;
+                if (cur) {
+                  const k = cur.key, v = cur.value;
+                  if (v && v.d) dMap[k] = URL.createObjectURL(v.d);
+                  if (v && v.n) nMap[k] = URL.createObjectURL(v.n);
+                  cur.continue();
+                } else {
+                  resolve({ dMap, nMap });
+                }
+              };
+              req.onerror = () => resolve(null);
+            });
+          } catch (e) { return null; }
+        }
+        async function clearUltraDb() {
+          try {
+            const db = await openUltraDb();
+            return await new Promise((resolve) => {
+              const tx = db.transaction(ULTRA_STORE, 'readwrite');
+              tx.objectStore(ULTRA_STORE).clear();
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            });
+          } catch (e) { return false; }
+        }
         async function loadUltraFromCache() {
+          try {
+            const idbRes = await loadUltraFromIdb();
+            if (idbRes && Object.keys(idbRes.dMap).length >= 20) {
+              if (window.__zulmatApplyHdPack) window.__zulmatApplyHdPack(idbRes.dMap);
+              if (window.__zulmatApplyNormalMaps) window.__zulmatApplyNormalMaps(idbRes.nMap);
+              setStatus(true, 'Ultra PBR (2K + Normal)');
+              return true;
+            }
+          } catch (e) {}
           try {
             if (typeof caches === 'undefined') return false;
             const has = await caches.has(ULTRA_CACHE);
@@ -4233,19 +4434,21 @@
               const k = entries[cursor++];
               const it = manifest.items[k];
               try {
+                let dBlob = null, nBlob = null;
                 for (const [fname, isNorm] of [[it.d, false], [it.n, true]]) {
                   const cacheKey = 'https://zulmat.local/ultra/' + fname;
                   let resp = cache ? await cache.match(cacheKey) : null;
                   if (!resp) {
                     resp = await fetch(baseUsed + fname, { cache: 'force-cache' });
                     if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                    if (cache) await cache.put(cacheKey, resp.clone());
+                    if (cache) { try { await cache.put(cacheKey, resp.clone()); } catch (_) {} }
                   }
                   const blob = await resp.blob();
                   doneBytes += blob.size;
                   const u = URL.createObjectURL(blob);
-                  if (isNorm) nMap[k] = u; else dMap[k] = u;
+                  if (isNorm) { nBlob = blob; nMap[k] = u; } else { dBlob = blob; dMap[k] = u; }
                 }
+                if (dBlob) await saveUltraItem(k, { d: dBlob, n: nBlob });
                 doneCount++;
               } catch (e) { failed++; }
               const pct = Math.min(99, Math.round((doneCount / entries.length) * 100));
@@ -4324,6 +4527,7 @@
         if (btnClr) btnClr.addEventListener('click', async () => {
           if (busy) return;
           if (window.__zulmatHdDb) await window.__zulmatHdDb.clear();
+          await clearUltraDb();
           try { if (typeof caches !== 'undefined') await caches.delete(ULTRA_CACHE); } catch (e) {}
           if (window.__zulmatApplyNormalMaps) window.__zulmatApplyNormalMaps({});
           if (window.__zulmatApplyHdPack) window.__zulmatApplyHdPack({});
@@ -4332,7 +4536,68 @@
         });
       })();
 
-      // --- Firebase Auth (Google / Facebook / Telegram / Mehmon) + Firestore Cloud Save ---
+      
+      
+      // --- Smooth Rotating Start Menu Wallpapers (Metro + Poolrooms + Level 0) ---
+      (function initMenuBgRotation() {
+        const stOv = document.getElementById('start-overlay');
+        if (!stOv) return;
+        const bgs = ['assets/metro_bg.jpg', 'assets/menu_bg_2.jpg', 'assets/menu_bg_3.jpg'];
+        // Preload so transitions never flash black
+        bgs.forEach((src) => { const im = new Image(); im.src = src; });
+        let idx = Math.floor(Math.random() * bgs.length);
+        function applyBg() {
+          if (stOv.classList.contains('hidden') || stOv.classList.contains('skins-open')) return;
+          stOv.style.background = "linear-gradient(90deg, rgba(3, 5, 9, 0.90) 0%, rgba(3, 5, 9, 0.56) 44%, rgba(3, 5, 9, 0.20) 100%), url('" + bgs[idx] + "') center/cover no-repeat";
+        }
+        stOv.style.transition = 'background-image 0.9s ease-in-out';
+        applyBg();
+        setInterval(() => {
+          if (document.hidden || stOv.classList.contains('hidden') || stOv.classList.contains('skins-open')) return;
+          idx = (idx + 1) % bgs.length;
+          applyBg();
+        }, 14000);
+        const btnClsSk = document.getElementById('btn-close-skins');
+        if (btnClsSk) btnClsSk.addEventListener('click', () => setTimeout(applyBg, 40));
+      })();
+
+// --- Live Server Config (PUBG/MLBB style: update events, announcements, skin prices & extra GLB skins via GitHub live_config.json without APK update) ---
+      (function initZulmatLiveConfig() {
+        const URLS = [
+          'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/live_config.json',
+          'https://raw.githubusercontent.com/revilend/backrooms-game/main/live_config.json'
+        ];
+        async function loadCfg() {
+          for (let i = 0; i < URLS.length; i++) {
+            try {
+              const r = await fetch(URLS[i] + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
+              if (!r.ok) continue;
+              const cfg = await r.json();
+              if (!cfg || typeof cfg !== 'object') continue;
+              window.__zulmatLiveConfig = cfg;
+              if (cfg.notice && typeof showToast === 'function' && LSget('zulmat_last_notice') !== String(cfg.noticeId || cfg.notice)) {
+                LSset('zulmat_last_notice', String(cfg.noticeId || cfg.notice));
+                setTimeout(() => showToast(String(cfg.notice), 5500), 1800);
+              }
+              if (cfg.giftCoins && cfg.giftId && LSget('zulmat_gift_' + cfg.giftId) !== '1') {
+                LSset('zulmat_gift_' + cfg.giftId, '1');
+                const curC = parseInt(LSget('zulmat_coins') || '250', 10) || 250;
+                const nextC = curC + (parseInt(cfg.giftCoins, 10) || 0);
+                LSset('zulmat_coins', String(nextC));
+                if (typeof state !== 'undefined') state.coins = nextC;
+                if (window.__zulmatUpdateSkinPreview) window.__zulmatUpdateSkinPreview();
+              }
+              if (Array.isArray(cfg.extraDims) && window.__zulmatSaveAiDim) {
+                cfg.extraDims.forEach((d) => { if (d && d.name) window.__zulmatSaveAiDim(d); });
+              }
+              break;
+            } catch (e) {}
+          }
+        }
+        setTimeout(loadCfg, 2200);
+      })();
+
+// --- Firebase Auth (Google / Facebook / Telegram / Mehmon) + Firestore Cloud Save ---
       (function initZulmatAuth() {
         const FB_CFG = {
           apiKey: "AIzaSyBjXSHcKaCfqof5D2i8-BZbnd0U9QmKH5k",
@@ -4469,25 +4734,56 @@
         }
         window.__zulmatCloudSave = () => saveToCloud(true);
 
+        let _oaPollTimer = null;
         async function signInProvider(type) {
           const ok = await ensureFirebase();
           if (!ok || !fbAuth) {
             if (typeof showToast === 'function') showToast("Internetga ulaning (Firebase yuklanmadi).", true);
             return;
           }
-          const prov = type === 'facebook'
-            ? new window.firebase.auth.FacebookAuthProvider()
-            : new window.firebase.auth.GoogleAuthProvider();
-          try {
-            await fbAuth.signInWithPopup(prov);
-            if (typeof showToast === 'function') showToast('Muvaffaqiyatli kirdingiz!');
-          } catch (err) {
-            if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
-              try { await fbAuth.signInWithRedirect(prov); } catch (e2) {}
-            } else {
-              if (typeof showToast === 'function') showToast('Kirish xatosi: ' + (err && err.message ? err.message.slice(0, 60) : 'bekor qilindi'), true);
+          const isAppShell = (location.protocol === 'capacitor:' || location.protocol === 'file:' || location.hostname === 'localhost' || !!window.Capacitor);
+          if (!isAppShell) {
+            const prov = type === 'facebook'
+              ? new window.firebase.auth.FacebookAuthProvider()
+              : (() => { const gp = new window.firebase.auth.GoogleAuthProvider(); if (gp.setCustomParameters) gp.setCustomParameters({ prompt: 'select_account' }); return gp; })()
+            try {
+              await fbAuth.signInWithPopup(prov);
+              if (typeof showToast === 'function') showToast('Muvaffaqiyatli kirdingiz!');
+              return;
+            } catch (err) {
+              if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+                try { await fbAuth.signInWithRedirect(prov); return; } catch (e2) {}
+              }
             }
           }
+          const sid = 'oa_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+          const ep = (typeof LSget === 'function' && LSget('zulmat_ai_url')) || window.__zulmatAiEndpoint || 'https://backrooms-ai.vercel.app/api/dimension';
+          const oaBase = ep.replace(/\/api\/dimension.*$/, '/api/oauth-login');
+          const oaUrl = oaBase + '?provider=' + encodeURIComponent(type) + '&session=' + encodeURIComponent(sid); if (window.ZulmatLan && window.ZulmatLan.openInApp) window.ZulmatLan.openInApp(oaUrl); else window.open(oaUrl, '_blank');
+          if (typeof showToast === 'function') showToast("Brauzerda kirish ochildi. Tasdiqlagach o'yinga qayting!", 4500);
+          if (_oaPollTimer) clearInterval(_oaPollTimer);
+          let tries = 0;
+          _oaPollTimer = setInterval(async () => {
+            tries++;
+            if (tries > 90) { clearInterval(_oaPollTimer); _oaPollTimer = null; return; }
+            try {
+              const r = await fetch(oaBase + '?check=' + encodeURIComponent(sid), { cache: 'no-store' });
+              const d = await r.json();
+              if (d && d.ok && d.auth) {
+                clearInterval(_oaPollTimer); _oaPollTimer = null;
+                let cred = null;
+                if (d.auth.provider === 'facebook' && d.auth.accessToken) {
+                  cred = window.firebase.auth.FacebookAuthProvider.credential(d.auth.accessToken);
+                } else if (d.auth.idToken || d.auth.accessToken) {
+                  cred = window.firebase.auth.GoogleAuthProvider.credential(d.auth.idToken || null, d.auth.accessToken || null);
+                }
+                if (cred) {
+                  await fbAuth.signInWithCredential(cred);
+                  if (typeof showToast === 'function') showToast('Muvaffaqiyatli kirdingiz!');
+                }
+              }
+            } catch (e) {}
+          }, 1800);
         }
         if (bGoogle) bGoogle.addEventListener('click', () => signInProvider('google'));
         if (bFb) bFb.addEventListener('click', () => signInProvider('facebook'));
@@ -4504,7 +4800,7 @@
           const sid = 'tg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
           const ep = (typeof LSget === 'function' && LSget('zulmat_ai_url')) || window.__zulmatAiEndpoint || 'https://backrooms-ai.vercel.app/api/dimension';
           const loginBase = ep.replace(/\/api\/dimension.*$/, '/api/tg-login');
-          window.open(loginBase + '?session=' + encodeURIComponent(sid), '_blank');
+          const tgUrl = loginBase + '?session=' + encodeURIComponent(sid); if (window.ZulmatLan && window.ZulmatLan.openInApp) window.ZulmatLan.openInApp(tgUrl); else window.open(tgUrl, '_blank');
           if (typeof showToast === 'function') showToast('Brauzerda Telegram tasdiqlash ochildi. Tasdiqlagach o\'yinga qayting!', 4500);
           if (_tgPollTimer) clearInterval(_tgPollTimer);
           let tries = 0;
@@ -4527,11 +4823,13 @@
         });
         if (bSync) bSync.addEventListener('click', () => saveToCloud(false));
         if (bOut) bOut.addEventListener('click', async () => {
+          if (_oaPollTimer) { clearInterval(_oaPollTimer); _oaPollTimer = null; }
+          if (_tgPollTimer) { clearInterval(_tgPollTimer); _tgPollTimer = null; }
           LSset('zulmat_tg_user', '');
-          if (fbAuth && curUser) { try { await fbAuth.signOut(); } catch (e) {} }
+          if (fbAuth) { try { await fbAuth.signOut(); } catch (e) {} }
           curUser = null;
           syncAuthUI();
-          if (typeof showToast === 'function') showToast('Akkauntdan chiqildi.');
+          if (typeof showToast === 'function') showToast('Akkauntdan chiqildi. Boshqa akkaunt tanlashingiz mumkin.');
         });
         // Check Telegram Mini App or cached Firebase session silently in background
         const tgAuto = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
@@ -4582,43 +4880,63 @@
                 if (metroTrain.group) metroTrain.group.position.x = 0;
                 metroTrain.openAmt = 1;
               }
-              state.pos.set(-4.2, 1.60, 3.2);
-              state.yaw = -0.48;
+              state.pos.set(-6.5, 1.68, 3.8);
+              state.yaw = -0.62;
               state.pitch = -0.04;
             } else if (sc === 'lvl0') {
               _resetGameNow(0);
               state.started = true; state.paused = false;
+              state._photoFreeze = true; state._photoMonsterPose = true;
               state.hasFlashlight = true; state.flashOn = true; state.battery = 100;
               if (btnFlash) { btnFlash.style.display = ''; btnFlash.classList.add('on'); }
+              if (window.l0PitTraps && window.l0PitTraps.length) {
+                const pt = window.l0PitTraps[0];
+                state.pos.set(pt.x, 1.72, pt.z + 4.4);
+                state.yaw = 0; state.pitch = -0.22;
+                state.monsterPos.set(pt.x + 1.1, 0, pt.z - 2.8);
+              } else {
+                state.pitch = -0.06;
+                state.monsterPos.set(state.pos.x - Math.sin(state.yaw) * 5.2, 0, state.pos.z - Math.cos(state.yaw) * 5.2);
+              }
+              if (monsterGroup) {
+                level0Group.add(monsterGroup); monsterGroup.visible = true;
+                monsterGroup.position.copy(state.monsterPos);
+                monsterGroup.rotation.y = Math.atan2(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
+              }
+            } else if (sc === 'lvl1') {
+              _resetGameNow(1);
+              state.started = true; state.paused = false;
+              state.hasFlashlight = true; state.flashOn = true; state.battery = 100;
+              state.pos.set(-3.5, 1.68, 17.5);
+              state.yaw = -0.18; state.pitch = -0.04;
+            } else if (sc === 'lvl2') {
+              _resetGameNow(2);
+              state.started = true; state.paused = false;
+              state.hasFlashlight = true; state.flashOn = true; state.battery = 100;
               state.pitch = -0.04;
             } else if (sc === 'lvl37') {
               _resetGameNow(37);
               state.started = true; state.paused = false;
               state.hasFlashlight = true; state.flashOn = false; state.battery = 100;
-              state.pitch = -0.06;
-            } else if (sc === 'monster') {
-              _resetGameNow(0);
+              state.pos.set(0, 2.05, 8.5);
+              state.yaw = 0.14; state.pitch = -0.14;
+            } else if (sc === 'lvlfun') {
+              _resetGameNow('fun');
               state.started = true; state.paused = false;
-              state._photoFreeze = true;
-              state._photoMonsterPose = true;
+              state.hasFlashlight = true; state.flashOn = false; state.battery = 100;
+              state.pitch = -0.05;
+            } else if (sc === 'lvlend') {
+              _resetGameNow('end');
+              state.started = true; state.paused = false;
               state.hasFlashlight = true; state.flashOn = true; state.battery = 100;
-              if (btnFlash) { btnFlash.style.display = ''; btnFlash.classList.add('on'); }
-              const fwdX = -Math.sin(state.yaw), fwdZ = -Math.cos(state.yaw);
-              state.monsterPos.set(state.pos.x + fwdX * 3.8, 0, state.pos.z + fwdZ * 3.8);
-              if (monsterGroup) {
-                level0Group.add(monsterGroup);
-                monsterGroup.visible = true;
-                monsterGroup.position.copy(state.monsterPos);
-                monsterGroup.rotation.y = Math.atan2(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-              }
-              state.sanity = 35;
-              state.monsterChasing = false;
-              if (elDangerVig) elDangerVig.style.opacity = '0.72';
-            } else if (sc === 'online') {
-              if (window.__zulmatStartEndless) window.__zulmatStartEndless();
+              state.pos.set(0.35, 1.48, 2.55);
+              state.yaw = 0.12; state.pitch = -0.12;
+            } else if (sc === 'lvl188') {
+              _resetGameNow(188);
               state.started = true; state.paused = false;
-              const _lov2 = document.getElementById('level-loading-overlay');
-              if (_lov2) _lov2.classList.add('hidden');
+              state.hasFlashlight = true; state.flashOn = false; state.battery = 100;
+              state.pos.set(-8.5, 1.75, 8.5);
+              state.yaw = -0.78; state.pitch = 0.28;
             }
             applyCleanHud();
           });
@@ -4779,8 +5097,60 @@
           showToast("Yangi batareya qo'yildi! (+50% Fonar)");
           syncInv();
         }
-        if (sAlm) sAlm.addEventListener('click', useAlmond);
-        if (sBat) sBat.addEventListener('click', useBattery);
+        const bInvUse = document.getElementById('btn-inv-use');
+        const bInvUseLbl = document.getElementById('btn-inv-use-lbl');
+        window.__zulmatSelInv = null;
+        function syncInvUseBtn() {
+          const sel = window.__zulmatSelInv;
+          const rSl = document.getElementById('inv-slot-radar');
+          if (sAlm) sAlm.classList.toggle('selected', sel === 'almond');
+          if (sBat) sBat.classList.toggle('selected', sel === 'battery');
+          if (rSl) rSl.classList.toggle('selected', sel === 'radar');
+          const cnt = sel === 'almond' ? (state.invAlmond || 0)
+            : (sel === 'battery' ? (state.invBattery || 0)
+            : (sel === 'radar' ? (state.invRadar || 0) : 0));
+          if (!sel || cnt <= 0 || !state.started || state.ended || state.zone === 'metro_lobby') {
+            window.__zulmatSelInv = null;
+            if (sAlm) sAlm.classList.remove('selected');
+            if (sBat) sBat.classList.remove('selected');
+            if (rSl) rSl.classList.remove('selected');
+            if (bInvUse) bInvUse.classList.add('hidden');
+            return;
+          }
+          const lang = window.__zulmatLang || 'uz';
+          const lblMap = {
+            almond: lang === 'en' ? 'DRINK' : (lang === 'ru' ? 'ВЫПИТЬ' : 'ICHISH'),
+            battery: lang === 'en' ? 'CHARGE' : (lang === 'ru' ? 'ЗАРЯД' : 'ZARYAD'),
+            radar: lang === 'en' ? 'SCAN' : (lang === 'ru' ? 'РАДАР' : 'YOQISH')
+          };
+          const colMap = { almond: '#38bdf8', battery: '#facc15', radar: '#4ade80' };
+          if (bInvUseLbl) { bInvUseLbl.textContent = lblMap[sel] || 'ISHLATISH'; bInvUseLbl.style.color = colMap[sel] || '#fde047'; }
+          if (bInvUse) { bInvUse.style.borderColor = colMap[sel] || '#fde047'; bInvUse.classList.remove('hidden'); }
+        }
+        window.__zulmatSelectInv = function(kind) {
+          const cnt = kind === 'almond' ? (state.invAlmond || 0)
+            : (kind === 'battery' ? (state.invBattery || 0)
+            : (kind === 'radar' ? (state.invRadar || 0) : 0));
+          if (!(cnt > 0)) {
+            window.__zulmatSelInv = null;
+            syncInvUseBtn();
+            return;
+          }
+          if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+          window.__zulmatSelInv = (window.__zulmatSelInv === kind) ? null : kind;
+          syncInvUseBtn();
+        };
+        if (sAlm) sAlm.addEventListener('click', () => window.__zulmatSelectInv('almond'));
+        if (sBat) sBat.addEventListener('click', () => window.__zulmatSelectInv('battery'));
+        if (bInvUse) bInvUse.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sel = window.__zulmatSelInv;
+          if (sel === 'almond') useAlmond();
+          else if (sel === 'battery') useBattery();
+          else if (sel === 'radar' && window.__zulmatActivateRadar) window.__zulmatActivateRadar();
+          syncInvUseBtn();
+        });
+        setInterval(syncInvUseBtn, 450);
         window.addEventListener('keydown', (e) => {
           if (e.code === 'Digit1') useAlmond();
           if (e.code === 'Digit2') useBattery();
@@ -4804,7 +5174,6 @@
         const sp = document.getElementById('start-settings-panel');
         const bCls = document.getElementById('btn-close-start-settings');
         const bLang = document.getElementById('btn-ss-lang');
-        const bDiff = document.getElementById('btn-ss-diff');
         const bGfx = document.getElementById('btn-ss-gfx');
         const bVhs = document.getElementById('btn-ss-vhs');
         const bSnd = document.getElementById('btn-ss-sound');
@@ -4812,12 +5181,6 @@
         function syncStartSettings() {
           const lang = window.__zulmatLang || 'uz';
           if (bLang) bLang.textContent = (lang === 'en' ? 'LANG: ENGLISH' : (lang === 'ru' ? 'ЯЗЫК: РУССКИЙ' : "TIL: O'ZBEKCHA"));
-          if (bDiff) {
-            const dn = state.diff === 'easy'
-              ? (lang === 'en' ? 'EASY' : (lang === 'ru' ? 'ЛЁГКИЙ' : 'OSON'))
-              : (state.diff === 'hard' ? (lang === 'en' ? 'HARD' : (lang === 'ru' ? 'СЛОЖНЫЙ' : "QO'RQINCHLI")) : (lang === 'en' ? 'NORMAL' : (lang === 'ru' ? 'СРЕДНИЙ' : "O'RTA")));
-            bDiff.textContent = (lang === 'en' ? 'DIFFICULTY: ' : (lang === 'ru' ? 'СЛОЖНОСТЬ: ' : 'QIYINLIK: ')) + dn;
-          }
           if (bGfx) {
             const gn = state.gfxQuality === 'low' ? (lang === 'en' ? 'LOW' : (lang === 'ru' ? 'НИЗК.' : 'PAST'))
               : (state.gfxQuality === 'high' ? (lang === 'en' ? 'HIGH (2K)' : (lang === 'ru' ? 'ВЫС. (2K)' : 'YUQORI (2K)'))
@@ -4836,14 +5199,6 @@
           const order = ['uz', 'en', 'ru'];
           const next = order[(order.indexOf(window.__zulmatLang || 'uz') + 1) % 3];
           const btn = document.querySelector('#lang-row [data-lang="' + next + '"]');
-          if (btn) btn.click();
-          syncStartSettings();
-        });
-        if (bDiff) bDiff.addEventListener('click', () => {
-          Sound.click();
-          const order = ['easy', 'normal', 'hard'];
-          const next = order[(order.indexOf(state.diff || 'normal') + 1) % 3];
-          const btn = document.querySelector('#settings-overlay [data-diff="' + next + '"]');
           if (btn) btn.click();
           syncStartSettings();
         });
@@ -5714,7 +6069,7 @@
           rWrap.style.cursor = 'pointer';
           rWrap.addEventListener('click', activateRadar);
         }
-        if (rSlot) rSlot.addEventListener('click', activateRadar);
+        if (rSlot) rSlot.addEventListener('click', () => { if (window.__zulmatSelectInv) window.__zulmatSelectInv('radar'); else activateRadar(); });
         window.addEventListener('keydown', (e) => { if (e.code === 'KeyR') activateRadar(); });
 
         // Hook Radar slot into __zulmatSyncInv

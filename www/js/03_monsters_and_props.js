@@ -1,5 +1,7 @@
       if (!window.__zulmatNormalizeRigged) {
         window.__zulmatNormalizeRigged = function(m, targetH) {
+          const _prevParent = m.parent;
+          if (_prevParent) _prevParent.remove(m);
           m.scale.setScalar(1);
           m.position.set(0, 0, 0);
           const measureSkinnedBox = () => {
@@ -44,6 +46,7 @@
           if (isFinite(ctr.x) && isFinite(b2.min.y) && isFinite(ctr.z)) {
             m.position.set(-ctr.x, -b2.min.y, -ctr.z);
           }
+          if (_prevParent) _prevParent.add(m);
         };
       }
       const monsterGroup = new THREE.Group();
@@ -305,42 +308,32 @@
       // 1) Level 0: BACTERIA (Kane Pixels Wire-Limb Tall Shadow Stalker)
       (function buildBacteria() {
         const g = new THREE.Group();
-        const wireM = new THREE.MeshBasicMaterial({ color: 0x050507 });
+        const wireM = new THREE.MeshBasicMaterial({ color: 0x060608 });
         const eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff });
-        const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.55, 6), wireM);
-        spine.position.y = 1.85; g.add(spine);
+        const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 1.45, 7), wireM);
+        spine.position.y = 1.75; g.add(spine);
+        const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.09, 0.14), wireM);
+        shoulders.position.y = 2.38; g.add(shoulders);
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.24), wireM);
-        head.position.set(0, 2.75, 0.06); head.rotation.z = 0.14; g.add(head);
+        head.position.set(0, 2.68, 0.06); head.rotation.z = 0.12; g.add(head);
         [-0.06, 0.06].forEach((ex) => {
-          const e = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), eyeW);
-          e.position.set(ex, 2.78, 0.19); g.add(e);
+          const e = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeW);
+          e.position.set(ex, 2.71, 0.19); g.add(e);
         });
-        [-1, 1].forEach((s) => {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 1.25, 6), wireM);
-          leg.position.set(s * 0.22, 0.62, 0); g.add(leg);
-          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.025, 1.55, 6), wireM);
-          arm.position.set(s * 0.44, 1.65, 0.24); arm.rotation.x = -0.6; arm.rotation.z = s * 0.22; g.add(arm);
-        });
+        const legL = new THREE.Group(); legL.position.set(-0.22, 1.15, 0);
+        const legLM = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 1.15, 6), wireM);
+        legLM.position.y = -0.575; legL.add(legLM); g.add(legL);
+        const legR = new THREE.Group(); legR.position.set(0.22, 1.15, 0);
+        const legRM = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 1.15, 6), wireM);
+        legRM.position.y = -0.575; legR.add(legRM); g.add(legR);
+        const armL = new THREE.Group(); armL.position.set(-0.38, 2.35, 0);
+        const armLM = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.025, 1.45, 6), wireM);
+        armLM.position.y = -0.725; armL.rotation.z = -0.18; armL.add(armLM); g.add(armL);
+        const armR = new THREE.Group(); armR.position.set(0.38, 2.35, 0);
+        const armRM = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.025, 1.45, 6), wireM);
+        armRM.position.y = -0.725; armR.rotation.z = 0.18; armR.add(armRM); g.add(armR);
+        g.userData.limbs = { legL, legR, armL, armR };
         g.visible = false; monsterGroup.add(g); monsterVariants.bacteria = g;
-        // Load REAL Animated Bacteria 3D GLB from GitHub CDN (mixamo.com run loop)
-        if (typeof gltfLoader !== 'undefined') {
-          gltfLoader.load(REPO_GLB_BASE + 'bacteria.glb', (gltf) => {
-            const bm = gltf.scene;
-            stripGltfLights(bm);
-            bm.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-            if (gltf.animations && gltf.animations.length > 0) {
-              const mx = new THREE.AnimationMixer(bm);
-              const act = mx.clipAction(gltf.animations[0]);
-              act.play();
-              mx.update(0.05);
-              bm.updateMatrixWorld(true);
-              activeMonsterMixers.push({ root: g, mixer: mx, walkAct: act, runAct: act, current: 'walk', walkRate: 0.95, chaseRate: 1.45 });
-            }
-            window.__zulmatNormalizeRigged(bm, 2.05);
-            while (g.children.length > 0) g.remove(g.children[0]);
-            g.add(bm);
-          }, undefined, () => {});
-        }
       })();
 
       // 2) Level 1: SMILER (Pitch-Black Void Entity with Glowing White Crescent Grin & Eyes!)
@@ -422,24 +415,8 @@
           sp.position.set(0, 1.48, 0.5 - i * 0.45); w.root.add(sp);
         }
         const vl = new THREE.PointLight(0x38bdf8, 1.4, 12); vl.position.set(0, 1.6, 0.8); w.root.add(vl);
+        w.root.userData.wolf = w;
         w.root.visible = false; monsterGroup.add(w.root); monsterVariants.volthound = w.root;
-        if (typeof gltfLoader !== 'undefined') {
-          gltfLoader.load(REPO_GLB_BASE + 'hound.glb', (gltf) => {
-            const hm = gltf.scene;
-            stripGltfLights(hm);
-            hm.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-            window.__zulmatNormalizeRigged(hm, 2.15);
-            while (w.root.children.length > 0) w.root.remove(w.root.children[0]);
-            w.root.add(hm);
-            if (gltf.animations && gltf.animations.length > 0) {
-              const mx = new THREE.AnimationMixer(hm);
-              const bodyClip = gltf.animations.find((a) => !/camera/i.test(a.name)) || gltf.animations[0];
-              const act = mx.clipAction(bodyClip);
-              act.play();
-              activeMonsterMixers.push({ root: hm, mixer: mx, walkAct: act, runAct: act, current: 'walk', walkRate: 0.95, chaseRate: 1.45 });
-            }
-          }, undefined, () => {});
-        }
       })();
 
       // 5) Level 5: HOTEL SHADOW BUTLER (Tall 1930s Tuxedo Phantom with Top Hat & Red Eyes!)
@@ -964,12 +941,16 @@
       // --- Load Real Internet 3D Backrooms Furniture & Abandoned Office Props (KhronosGroup + Webaverse via jsDelivr!) ---
       const KHR_BASE = REPO_GLB_BASE;
       const PROP_CATALOG = [
-        { url: REPO_GLB_BASE + 'bench.glb', h: 1.05 },
         { url: REPO_GLB_BASE + 'bench.glb', h: 1.0 },
         { url: REPO_GLB_BASE + 'vending_machine.glb', h: 2.05 },
-        { url: REPO_GLB_BASE + 'streetlamp.glb', h: 0.75, ceiling: true },
-        { url: REPO_GLB_BASE + 'crt_pc.glb', h: 0.45 },
-        { url: REPO_GLB_BASE + 'cabinet.glb', h: 0.85 }
+        { url: REPO_GLB_BASE + 'shelf.glb', h: 2.1 },
+        { url: REPO_GLB_BASE + 'bookshelf.glb', h: 2.2 },
+        { url: REPO_GLB_BASE + 'crt_pc.glb', h: 0.55 },
+        { url: REPO_GLB_BASE + 'cabinet.glb', h: 0.95 },
+        { url: REPO_GLB_BASE + 'sink_cabinet.glb', h: 1.05 },
+        { url: REPO_GLB_BASE + 'fnaf_table.glb', h: 1.25 },
+        { url: REPO_GLB_BASE + 'arcade_machine.glb', h: 1.95 },
+        { url: REPO_GLB_BASE + 'streetlamp.glb', h: 0.75, ceiling: true }
       ];
 
       // Replace ALL Hiding Lockers ("Shkaf") with real internet 3D metal cabinet GLB model (dark-steel industrial finish)!

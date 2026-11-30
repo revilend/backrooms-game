@@ -1520,9 +1520,45 @@
           imC.src = window.__zulmatRegImg('hd_007', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAQIAAwb/xAApEAACAQIGAQMEAwAAAAAAAAAAAREScQIhMUFRkfAyYZJygYLBM0JS/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAH/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwDzMeSRi3ugh8Di3uiClq7sWC3uxYE4PV+P6KjyScHq/H9Ew+AOseSBzh8HQDA9VdCD1w3QE4drsuPJIw7fcIfAFVW7B5zmkND4XQPJPJa8AMw3DTz5NVbs1Mtwlrwah8LoDKE5lemDVW7NQ+F0ah8LoDVW7NVbs1D4XQOE4haSA1W7NOalpQ51NQ+F0amGpSzcaACySzQ1W7BZpZKbDQ+F0BMv3HFvdFkYt7oBbifqZMv3LW92YCU3nm9Al+50ACE3O5b/AJFYwYvV+P6AmX7lJ6fUhM9cN0BOH+t2Ev3HDtdlAMeSRi3ugh8Di3ugKS9V2MeSRiWv1MIfAHWH4wjySEnnlsEPgDpD8ZOL1fj+iUnKyKf8isBUPxg1nhuiIfA4dp/0gNh/rdlxbsjDtdhD4Aqq3YOGnmtRofC+IPKclrwAzDcNPPk1VuzUy3CWsaGofC+IGqt2aq3ZqHwviDUPNLTgBqt2Zw3NS0gEqtEtOBofC+IGqt2aVKlpZyah8L4mphqUs3GgAoSWa1Gq3YLOMl0ND4XxAiWVi3+xZGLf7AbFv9TJlnRb3YgcpZWysyycWv2YBs7ImWXh1+yKA5SysLmJ/wBIsHrhugJw7XZMsrDtdlgf/9k=', imC);
         } catch (e) {}
         window.__zulmatMakeCrateTex = function() {
+          if (window.__zulmatCrateTexCache) return window.__zulmatCrateTexCache;
           const cc = document.createElement('canvas'); cc.width = 512; cc.height = 512;
-          const cg = cc.getContext('2d'); cg.fillStyle = '#7c5c3a'; cg.fillRect(0, 0, 512, 512);
+          const cg = cc.getContext('2d');
+          // Realistic weathered wooden shipping crate (planks, cross-brace, iron corners, nails, stencil)
+          cg.fillStyle = '#6d4c2f'; cg.fillRect(0, 0, 512, 512);
+          for (let py = 0; py < 512; py += 64) {
+            const shade = (py / 64) % 2 === 0 ? '#785535' : '#66462a';
+            cg.fillStyle = shade; cg.fillRect(0, py, 512, 62);
+            cg.fillStyle = '#2d1c0e'; cg.fillRect(0, py + 61, 512, 3);
+            for (let g = 0; g < 18; g++) {
+              cg.fillStyle = g % 2 === 0 ? 'rgba(40,24,10,0.16)' : 'rgba(180,140,95,0.10)';
+              cg.fillRect(0, py + ((g * 17) % 58), 512, 2);
+            }
+          }
+          // Diagonal timber cross-brace
+          cg.save(); cg.strokeStyle = '#8b6540'; cg.lineWidth = 42;
+          cg.beginPath(); cg.moveTo(42, 42); cg.lineTo(470, 470); cg.stroke();
+          cg.strokeStyle = 'rgba(25,15,6,0.45)'; cg.lineWidth = 3;
+          cg.beginPath(); cg.moveTo(22, 62); cg.lineTo(450, 490); cg.moveTo(62, 22); cg.lineTo(490, 450); cg.stroke();
+          cg.restore();
+          // Outer heavy wooden frame
+          cg.strokeStyle = '#8a643e'; cg.lineWidth = 44; cg.strokeRect(22, 22, 468, 468);
+          cg.strokeStyle = '#2a1a0c'; cg.lineWidth = 4; cg.strokeRect(44, 44, 424, 424);
+          // Dark iron corner brackets & rivets
+          cg.fillStyle = '#2b3036';
+          [[0,0],[448,0],[0,448],[448,448]].forEach(([bx,by]) => {
+            cg.fillRect(bx, by, 64, 64);
+            cg.fillStyle = '#94a3b8';
+            cg.beginPath(); cg.arc(bx + 18, by + 18, 4, 0, Math.PI * 2); cg.arc(bx + 46, by + 46, 4, 0, Math.PI * 2); cg.fill();
+            cg.fillStyle = '#2b3036';
+          });
+          // Subtle cargo stencil
+          cg.fillStyle = 'rgba(20,16,12,0.58)';
+          cg.font = 'bold 28px monospace';
+          cg.fillText('M.E.G. SUPPLY', 148, 248);
+          cg.font = 'bold 18px monospace';
+          cg.fillText('SECTOR 09 // HANDLE WITH CARE', 110, 278);
           const ct = new THREE.CanvasTexture(cc); ct.wrapS = ct.wrapT = THREE.RepeatWrapping;
+          window.__zulmatCrateTexCache = ct;
           try {
             const imK = new Image();
             imK.onload = function() { window.__zulmatDrawHd(cg, imK, ct); };
@@ -1606,10 +1642,10 @@
 
       const savedFov = 72;
 
-      const camera = new THREE.PerspectiveCamera(savedFov, window.innerWidth / window.innerHeight, 0.1, 70);
+      const camera = new THREE.PerspectiveCamera(savedFov, window.innerWidth / window.innerHeight, 0.18, 75);
       const _isMobGpu = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 0);
       const renderer = new THREE.WebGLRenderer({ antialias: !_isMobGpu, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _isMobGpu ? 1.05 : 1.75));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _isMobGpu ? 0.80 : 1.75));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.toneMapping = THREE.LinearToneMapping;
       renderer.toneMappingExposure = 0.95;
@@ -1640,7 +1676,7 @@
 
       // Fixed 4-light overhead ceiling pool (moves to nearest bright room cells across ALL levels — zero shader recompile!)
       const roomLightPool = [];
-      const _roomLightCnt = _isMobGpu ? 2 : 4;
+      const _roomLightCnt = _isMobGpu ? 1 : 4;
       for (let rli = 0; rli < _roomLightCnt; rli++) {
         const rl = new THREE.PointLight(0xfff5d6, 0, 15, 1.7);
         rl.position.set(0, 3.2, 0);
