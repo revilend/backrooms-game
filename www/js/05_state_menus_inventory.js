@@ -4561,6 +4561,48 @@
         if (btnClsSk) btnClsSk.addEventListener('click', () => setTimeout(applyBg, 40));
       })();
 
+
+      // --- User Feedback Modal (sends to Vercel -> Redis + Telegram Bot) ---
+      (function initZulmatFeedback() {
+        const bOpen = document.getElementById('btn-start-feedback');
+        const modal = document.getElementById('feedback-modal');
+        const bCls = document.getElementById('btn-fb-close');
+        const bSend = document.getElementById('btn-fb-send');
+        const txt = document.getElementById('fb-text');
+        if (bOpen && modal) bOpen.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+          modal.classList.remove('hidden');
+        });
+        if (bCls && modal) bCls.addEventListener('click', () => modal.classList.add('hidden'));
+        if (bSend && txt) bSend.addEventListener('click', async () => {
+          const msg = txt.value.trim();
+          if (msg.length < 3) { if (typeof showToast === 'function') showToast("Kamida bir necha so'z yozing.", true); return; }
+          bSend.disabled = true; bSend.textContent = 'Yuborilmoqda...';
+          try {
+            const ep = ((typeof LSget === 'function' && LSget('zulmat_ai_url')) || window.__zulmatAiEndpoint || 'https://backrooms-ai.vercel.app/api/dimension').replace(/\/api\/dimension.*$/, '/api/tg-login?feedback=1');
+            const who = (typeof LSget === 'function' && (LSget('zulmat_tg_user') || LSget('zulmat_player_name'))) || 'Mehmon';
+            const r = await fetch(ep, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: msg, player: who })
+            });
+            const d = await r.json();
+            if (d && d.ok) {
+              txt.value = '';
+              if (modal) modal.classList.add('hidden');
+              if (typeof showToast === 'function') showToast('Rahmat! Fikringiz bizga yetib keldi.', 4000);
+            } else {
+              if (typeof showToast === 'function') showToast('Yuborishda xatolik yuz berdi.', true);
+            }
+          } catch (e) {
+            if (typeof showToast === 'function') showToast('Internet aloqasini tekshiring.', true);
+          } finally {
+            bSend.disabled = false; bSend.textContent = 'YUBORISH';
+          }
+        });
+      })();
+
 // --- Live Server Config (PUBG/MLBB style: update events, announcements, skin prices & extra GLB skins via GitHub live_config.json without APK update) ---
       (function initZulmatLiveConfig() {
         const URLS = [
