@@ -79,9 +79,7 @@ jobs:
               txt = txt.replace("https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js", "./vendor/DRACOLoader.js")
               txt = txt.replace("https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/draco/gltf/", "./vendor/draco/")
               txt = txt.replace("https://www.gstatic.com/draco/versioned/decoders/1.5.6/", "./vendor/draco/")
-              if "androidx.browser:browser" not in txt:
-              txt = txt.replace("dependencies {", "dependencies {\n    implementation 'androidx.browser:browser:1.8.0'", 1)
-          open(p, "w", encoding="utf-8").write(txt)
+              open(p, "w", encoding="utf-8").write(txt)
               print("Rewrote offline paths:", p)
           PYREWRITE
           ls -lh www/vendor www/vendor/draco
@@ -329,6 +327,8 @@ jobs:
           vc = "${{ github.run_number }}"
           txt = re.sub(r'versionCode\s+\d+', f'versionCode {vc}', txt, count=1)
           txt = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.{vc}"', txt, count=1)
+          if "androidx.browser:browser" not in txt:
+              txt = txt.replace("dependencies {", "dependencies {\n    implementation 'androidx.browser:browser:1.8.0'", 1)
           open(p, "w", encoding="utf-8").write(txt)
           PYVER
 
