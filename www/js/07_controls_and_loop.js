@@ -63,7 +63,7 @@
       }
 
       const _fpsEl = document.getElementById('fps-pill');
-      let _fpsFrames = 0, _fpsLastT = performance.now(), _fpsMin = 999, _fpsSum = 0, _fpsSamples = 0;
+      let _fpsFrames = 0, _fpsLastT = performance.now(), _fpsMin = 999, _fpsSum = 0, _fpsSamples = 0, _lowFpsStreak = 0, _autoScaledDown = false;
       function _tickFpsMeter() {
         _fpsFrames++;
         const now = performance.now();
@@ -77,6 +77,19 @@
           _fpsSum += fps; _fpsSamples++;
           window.__zulmatFpsMin = _fpsMin === 999 ? fps : _fpsMin;
           window.__zulmatFpsAvg = Math.round(_fpsSum / Math.max(1, _fpsSamples));
+          if (typeof _isMobGpu !== 'undefined' && _isMobGpu && typeof state !== 'undefined' && state.started && !state.paused && !_autoScaledDown) {
+            if (fps > 0 && fps < 22) _lowFpsStreak++;
+            else _lowFpsStreak = 0;
+            if (_lowFpsStreak >= 4) {
+              _autoScaledDown = true;
+              try {
+                renderer.setPixelRatio(0.62);
+                renderer.shadowMap.enabled = false;
+                renderer.toneMapping = THREE.NoToneMapping;
+                if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = false;
+              } catch (e) {}
+            }
+          }
           if (_fpsEl) {
             _fpsEl.textContent = fps + ' FPS';
             _fpsEl.style.color = fps >= 50 ? '#4ade80' : (fps >= 30 ? '#facc15' : '#f87171');

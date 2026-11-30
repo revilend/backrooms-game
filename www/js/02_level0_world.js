@@ -577,6 +577,7 @@
         wallInst.setMatrixAt(idx, dummy.matrix);
       });
       wallInst.instanceMatrix.needsUpdate = true;
+      wallInst.frustumCulled = false;
       level0Group.add(wallInst);
       // --- LEVEL 0 DISTINCT ARCHITECTURAL ZONES (Office Wing, High-Ceiling Atrium, Glass Partitions) ---
       (function buildLevel0DistinctZones() {
@@ -1176,6 +1177,7 @@
         // Keep ceiling fixtures visual-only (max 0 stacked PointLights so mobile WebGL never clips walls to white!)
       });
       lampInst.instanceMatrix.needsUpdate = true;
+      lampInst.frustumCulled = false;
       level0Group.add(lampInst);
 
 

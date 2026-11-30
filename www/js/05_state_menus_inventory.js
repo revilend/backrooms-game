@@ -4231,35 +4231,33 @@
           if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = false;
           if (gfxLbl) gfxLbl.textContent = 'Past (Tez FPS)';
         } else if (state.gfxQuality === 'high') {
-          renderer.setPixelRatio(Math.min(Math.max(dpr, 1.5), 2.0));
-          renderer.shadowMap.enabled = true;
+          renderer.setPixelRatio(_isMobGpu ? Math.min(dpr, 1.05) : Math.min(Math.max(dpr, 1.5), 2.0));
+          renderer.shadowMap.enabled = !_isMobGpu;
           if (typeof dirLight !== 'undefined' && dirLight) {
-            dirLight.castShadow = true;
-            if (dirLight.shadow && dirLight.shadow.mapSize) { dirLight.shadow.mapSize.set(1024, 1024); if (dirLight.shadow.map) { dirLight.shadow.map.dispose(); dirLight.shadow.map = null; } }
+            dirLight.castShadow = false;
           }
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
           renderer.toneMappingExposure = 1.0;
           if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = true;
           if (gfxLbl) gfxLbl.textContent = 'Yuqori (2K)';
         } else if (state.gfxQuality === 'ultra') {
-          renderer.setPixelRatio(Math.min(Math.max(dpr, 2.25), 3.0));
-          renderer.shadowMap.enabled = true;
+          renderer.setPixelRatio(_isMobGpu ? Math.min(dpr, 1.25) : Math.min(Math.max(dpr, 2.25), 3.0));
+          renderer.shadowMap.enabled = !_isMobGpu;
           renderer.shadowMap.type = THREE.PCFSoftShadowMap;
           if (typeof dirLight !== 'undefined' && dirLight) {
-            dirLight.castShadow = true;
-            if (dirLight.shadow && dirLight.shadow.mapSize) { dirLight.shadow.mapSize.set(2048, 2048); if (dirLight.shadow.map) { dirLight.shadow.map.dispose(); dirLight.shadow.map = null; } }
+            dirLight.castShadow = false;
           }
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
           renderer.toneMappingExposure = 1.02;
           if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = true;
           if (gfxLbl) gfxLbl.textContent = 'Ultra (4K)';
         } else {
-          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.80 : 1.5));
-          renderer.shadowMap.enabled = !_isMobGpu;
-          if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = !_isMobGpu;
+          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.78 : 1.5));
+          renderer.shadowMap.enabled = false;
+          if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = false;
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
           renderer.toneMappingExposure = 0.95;
-          if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = true;
+          if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = !_isMobGpu;
           if (gfxLbl) gfxLbl.textContent = "O'rta (Balans)";
         }
         try { LSset('zulmat_gfx', state.gfxQuality); } catch (e) {}

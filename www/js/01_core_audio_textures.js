@@ -1802,14 +1802,24 @@
 
       const savedFov = 72;
 
-      const camera = new THREE.PerspectiveCamera(savedFov, window.innerWidth / window.innerHeight, 0.18, 75);
+      if (typeof THREE !== 'undefined' && THREE.InstancedMesh && !THREE.InstancedMesh.__zulmatPatched) {
+        const _OrigInstancedMesh = THREE.InstancedMesh;
+        THREE.InstancedMesh = function (geometry, material, count) {
+          const inst = new _OrigInstancedMesh(geometry, material, count);
+          inst.frustumCulled = false;
+          return inst;
+        };
+        THREE.InstancedMesh.prototype = _OrigInstancedMesh.prototype;
+        THREE.InstancedMesh.__zulmatPatched = true;
+      }
       const _isMobGpu = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 0);
+      const camera = new THREE.PerspectiveCamera(savedFov, window.innerWidth / window.innerHeight, 0.18, _isMobGpu ? 60 : 75);
       const renderer = new THREE.WebGLRenderer({ antialias: !_isMobGpu, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _isMobGpu ? 0.80 : 1.75));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _isMobGpu ? 0.78 : 1.75));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.toneMapping = THREE.LinearToneMapping;
       renderer.toneMappingExposure = 0.95;
-      const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 2, _isMobGpu ? 2 : 4);
+      const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1, _isMobGpu ? 1 : 4);
       container.appendChild(renderer.domElement);
 
       // Balanced Backrooms Level 0 fluorescent lighting (strictly calibrated so walls NEVER blow out to white!)
