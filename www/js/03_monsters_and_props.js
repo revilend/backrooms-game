@@ -2,25 +2,44 @@
         window.__zulmatNormalizeRigged = function(m, targetH) {
           m.scale.setScalar(1);
           m.position.set(0, 0, 0);
-          m.traverse((o) => {
-            if (o.isMesh || o.isSkinnedMesh) {
-              o.frustumCulled = false;
-              if (o.isSkinnedMesh && typeof o.computeBoundingBox === 'function') {
-                try { o.computeBoundingBox(); } catch (e) {}
-              } else if (o.geometry && !o.geometry.boundingBox) {
-                o.geometry.computeBoundingBox();
+          const measureSkinnedBox = () => {
+            m.updateMatrixWorld(true);
+            const _v = new THREE.Vector3();
+            const box = new THREE.Box3();
+            m.traverse((o) => {
+              if (o.isSkinnedMesh && o.skeleton && typeof o.skeleton.update === 'function') {
+                try { o.skeleton.update(); } catch (e) {}
               }
-            }
-          });
-          m.updateMatrixWorld(true);
-          const box = new THREE.Box3().setFromObject(m);
+              if ((o.isMesh || o.isSkinnedMesh) && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
+                o.frustumCulled = false;
+                const pos = o.geometry.attributes.position;
+                const n = pos.count;
+                if (typeof pos.getX === 'function' && typeof _v.applyMatrix4 === 'function' && typeof box.expandByPoint === 'function') {
+                  const step = Math.max(1, Math.floor(n / 450));
+                  const hasBT = o.isSkinnedMesh && o.skeleton && (typeof o.boneTransform === 'function' || typeof o.applyBoneTransform === 'function');
+                  for (let i = 0; i < n; i += step) {
+                    _v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+                    if (hasBT) {
+                      try {
+                        if (typeof o.boneTransform === 'function') o.boneTransform(i, _v);
+                        else o.applyBoneTransform(i, _v);
+                      } catch (e) {}
+                    }
+                    _v.applyMatrix4(o.matrixWorld);
+                    if (isFinite(_v.x) && isFinite(_v.y) && isFinite(_v.z)) box.expandByPoint(_v);
+                  }
+                }
+              }
+            });
+            if (typeof box.isEmpty !== 'function' || box.isEmpty()) box.setFromObject(m);
+            return box;
+          };
+          const box = measureSkinnedBox();
           const sz = box.getSize(new THREE.Vector3());
           let effH = (isFinite(sz.y) && sz.y > 0.0001) ? sz.y : 1.72;
-          // Never double-multiply by armScale; only recover tiny unposed bounds
-          const sc = Math.min(180, Math.max(0.002, targetH / effH));
+          const sc = Math.min(200, Math.max(0.001, targetH / effH));
           m.scale.setScalar(sc);
-          m.updateMatrixWorld(true);
-          const b2 = new THREE.Box3().setFromObject(m);
+          const b2 = measureSkinnedBox();
           const ctr = b2.getCenter(new THREE.Vector3());
           if (isFinite(ctr.x) && isFinite(b2.min.y) && isFinite(ctr.z)) {
             m.position.set(-ctr.x, -b2.min.y, -ctr.z);
@@ -275,7 +294,7 @@
             const walkAct = mx.clipAction(walkClip);
             const runAct = mx.clipAction(runClip);
             walkAct.play();
-            activeMonsterMixers.push({ mixer: mx, walkAct, runAct, current: 'walk', walkRate: 1.0, chaseRate: 1.25 });
+            activeMonsterMixers.push({ root: wm, mixer: mx, walkAct, runAct, current: 'walk', walkRate: 1.0, chaseRate: 1.25 });
           }
         }, undefined, () => {});
       }
@@ -315,7 +334,7 @@
               act.play();
               mx.update(0.05);
               bm.updateMatrixWorld(true);
-              activeMonsterMixers.push({ mixer: mx, walkAct: act, runAct: act, current: 'walk', walkRate: 0.95, chaseRate: 1.45 });
+              activeMonsterMixers.push({ root: g, mixer: mx, walkAct: act, runAct: act, current: 'walk', walkRate: 0.95, chaseRate: 1.45 });
             }
             window.__zulmatNormalizeRigged(bm, 2.05);
             while (g.children.length > 0) g.remove(g.children[0]);
@@ -386,7 +405,8 @@
               else if (!rig.spine && /spine_002/.test(n)) rig.spine = o;
               else if (!rig.head && /spine_006|spine_005/.test(n)) rig.head = o;
             });
-            activeRiggedMonsters.push(rig);
+            rig.root = g;
+            activeRiggedMonsters.push(_saveRigRest(rig));
             while (g.children.length > 0) g.remove(g.children[0]);
             g.add(sm);
           }, undefined, () => {});
@@ -416,7 +436,7 @@
               const bodyClip = gltf.animations.find((a) => !/camera/i.test(a.name)) || gltf.animations[0];
               const act = mx.clipAction(bodyClip);
               act.play();
-              activeMonsterMixers.push({ mixer: mx, walkAct: act, runAct: act, current: 'walk', walkRate: 0.95, chaseRate: 1.45 });
+              activeMonsterMixers.push({ root: hm, mixer: mx, walkAct: act, runAct: act, current: 'walk', walkRate: 0.95, chaseRate: 1.45 });
             }
           }, undefined, () => {});
         }
@@ -453,7 +473,7 @@
               const mx = new THREE.AnimationMixer(bm);
               const act = mx.clipAction(gltf.animations[0]);
               act.play();
-              activeMonsterMixers.push({ mixer: mx, walkAct: act, runAct: act, current: 'walk', walkRate: 1.0, chaseRate: 1.6 });
+              activeMonsterMixers.push({ root: bm, mixer: mx, walkAct: act, runAct: act, current: 'walk', walkRate: 1.0, chaseRate: 1.6 });
             }
           }, undefined, () => {});
         }
@@ -576,7 +596,7 @@
               else if (n === 'C_spine_02_J_019') rig.spine = o;
               else if (n === 'C_Head_J_023') rig.head = o;
             });
-            if (rig.thighL || rig.spine) activeRiggedMonsters.push(rig);
+            if (rig.thighL || rig.spine) { rig.root = g; activeRiggedMonsters.push(_saveRigRest(rig)); }
             while (g.children.length > 0) g.remove(g.children[0]);
             g.add(dm);
           }, undefined, () => {});
@@ -731,26 +751,50 @@
       }
 
 
+      function _saveRigRest(rig) {
+        rig.rest = {
+          thighLX: rig.thighL ? rig.thighL.rotation.x : 0,
+          thighRX: rig.thighR ? rig.thighR.rotation.x : 0,
+          shinLX: rig.shinL ? rig.shinL.rotation.x : 0,
+          shinRX: rig.shinR ? rig.shinR.rotation.x : 0,
+          armLX: rig.upperArmL ? rig.upperArmL.rotation.x : 0,
+          armRX: rig.upperArmR ? rig.upperArmR.rotation.x : 0,
+          foreLX: rig.forearmL ? rig.forearmL.rotation.x : 0,
+          foreRX: rig.forearmR ? rig.forearmR.rotation.x : 0,
+          spineX: rig.spine ? rig.spine.rotation.x : 0,
+          spineZ: rig.spine ? rig.spine.rotation.z : 0,
+          headZ: rig.head ? rig.head.rotation.z : 0
+        };
+        return rig;
+      }
+      function _isMonsterVis(o) {
+        let cur = o;
+        while (cur) { if (cur.visible === false) return false; cur = cur.parent; }
+        return true;
+      }
       function updateActiveMonsterMixers(dt, isChasing) {
         riggedWalkPhase += dt * (isChasing ? 9.5 : 5.2);
         for (let j = 0; j < activeRiggedMonsters.length; j++) {
           const b = activeRiggedMonsters[j];
+          if (b.root && !_isMonsterVis(b.root)) continue;
+          const r = b.rest || { thighLX: 0, thighRX: 0, shinLX: 0, shinRX: 0, armLX: 0, armRX: 0, foreLX: 0, foreRX: 0, spineX: 0, spineZ: 0, headZ: 0 };
           const sw = Math.sin(riggedWalkPhase);
           const cw = Math.cos(riggedWalkPhase);
-          if (b.thighL) b.thighL.rotation.x = sw * (isChasing ? 0.72 : 0.45);
-          if (b.thighR) b.thighR.rotation.x = -sw * (isChasing ? 0.72 : 0.45);
-          if (b.shinL) b.shinL.rotation.x = Math.max(0, -cw) * (isChasing ? 0.75 : 0.45);
-          if (b.shinR) b.shinR.rotation.x = Math.max(0, cw) * (isChasing ? 0.75 : 0.45);
-          if (b.upperArmL) { b.upperArmL.rotation.z = 0.85; b.upperArmL.rotation.x = -0.35 - sw * (isChasing ? 0.65 : 0.35); }
-          if (b.upperArmR) { b.upperArmR.rotation.z = -0.85; b.upperArmR.rotation.x = -0.35 + sw * (isChasing ? 0.65 : 0.35); }
-          if (b.forearmL) b.forearmL.rotation.x = -0.55;
-          if (b.forearmR) b.forearmR.rotation.x = -0.55;
-          if (b.spine) { b.spine.rotation.x = isChasing ? 0.22 : 0.10; b.spine.rotation.z = sw * 0.06; }
-          if (b.head) b.head.rotation.z = Math.sin(riggedWalkPhase * 0.5) * 0.14;
+          if (b.thighL) b.thighL.rotation.x = r.thighLX + sw * (isChasing ? 0.48 : 0.32);
+          if (b.thighR) b.thighR.rotation.x = r.thighRX - sw * (isChasing ? 0.48 : 0.32);
+          if (b.shinL) b.shinL.rotation.x = r.shinLX + Math.max(0, -cw) * (isChasing ? 0.45 : 0.28);
+          if (b.shinR) b.shinR.rotation.x = r.shinRX + Math.max(0, cw) * (isChasing ? 0.45 : 0.28);
+          if (b.upperArmL) b.upperArmL.rotation.x = r.armLX - sw * (isChasing ? 0.42 : 0.24);
+          if (b.upperArmR) b.upperArmR.rotation.x = r.armRX + sw * (isChasing ? 0.42 : 0.24);
+          if (b.forearmL) b.forearmL.rotation.x = r.foreLX;
+          if (b.forearmR) b.forearmR.rotation.x = r.foreRX;
+          if (b.spine) { b.spine.rotation.x = r.spineX + (isChasing ? 0.14 : 0.06); b.spine.rotation.z = r.spineZ + sw * 0.04; }
+          if (b.head) b.head.rotation.z = r.headZ + Math.sin(riggedWalkPhase * 0.5) * 0.10;
         }
         for (let i = 0; i < activeMonsterMixers.length; i++) {
           const item = activeMonsterMixers[i];
           if (!item || !item.mixer) continue;
+          if (item.root && !_isMonsterVis(item.root)) continue;
           if (item.walkAct && item.runAct && item.walkAct !== item.runAct) {
             const wantRun = Boolean(isChasing);
             if (wantRun && item.current !== 'run') {

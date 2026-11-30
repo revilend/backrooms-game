@@ -377,9 +377,12 @@
             const entry = {
               id: d.id || ('ai_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 999)),
               name: String(d.name).slice(0, 64),
-              lore: String(d.lore || '').slice(0, 180),
+              lore: String(d.lore || '').slice(0, 260),
               layout: d.layout || 'mixed',
               arch: d.arch || 'pillars_classic',
+              texKey: d.texKey || '',
+              propPack: d.propPack || 'none',
+              likes: Number(d.likes) || 0,
               lightStyle: d.lightStyle || 'fluorescent',
               ceilHeight: typeof d.ceilHeight === 'number' ? d.ceilHeight : 3.2,
               anomaly: d.anomaly || 'none',
@@ -423,13 +426,31 @@
         window.__zulmatSetActiveAiDim = function(d) {
           if (d) activeAiDimension = d;
         };
-        window.__zulmatGenerateAiDimension = function(streak) {
+        window.__zulmatLikeAiDim = function(dimId, onDone) {
+          try {
+            const ep = LSget('zulmat_ai_url') || window.__zulmatAiEndpoint || '';
+            if (!ep || typeof fetch !== 'function' || !dimId) return;
+            fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'like_dim', dimId }) })
+              .then((r) => r.json())
+              .then((d) => {
+                if (d && d.ok) {
+                  const list = window.__zulmatGetSavedAiDims();
+                  list.forEach((x) => { if (x && x.id === dimId) x.likes = d.likes; });
+                  LSset('zulmat_saved_ai_dims', JSON.stringify(list));
+                  if (onDone) onDone(d.likes);
+                }
+              }).catch(() => {});
+          } catch (e) {}
+        };
+        window.__zulmatGenerateAiDimension = function(streak, customPrompt) {
+          const cp = String(customPrompt || '').trim().slice(0, 120);
           activeAiDimension = synthOfflineDimension((streak || 0) + Date.now());
+          if (cp) activeAiDimension.name = 'DIM-AI: ' + cp.slice(0, 32);
           try {
             const ep = LSget('zulmat_ai_url') || window.__zulmatAiEndpoint || '';
             if (ep && typeof fetch === 'function') {
               const pName = (document.getElementById('coop-name') && document.getElementById('coop-name').value.trim()) || '';
-              fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ streak: streak || 0, lang: window.__zulmatLang || 'uz', player: pName }) })
+              fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ streak: streak || 0, lang: window.__zulmatLang || 'uz', player: pName, customPrompt: cp }) })
                 .then((r) => r.json())
                 .then((d) => {
                   if (d && d.name && typeof d.wall === 'number') {
@@ -442,7 +463,7 @@
                     if (state.zone === 'levelendless' && typeof Endless50K !== 'undefined' && Endless50K.rebuildActiveChunks) {
                       Endless50K.rebuildActiveChunks();
                     }
-                    showToast('AI Dimension: ' + d.name + ' (Bekatlarga saqlandi!)');
+                    showToast(d.name + ' — ' + (d.lore || "Yangi AI o'lcham kashf etildi!"), 6500);
                   }
                 }).catch(() => {});
             }
@@ -512,6 +533,7 @@
         const pLight = new THREE.PointLight(0x22c55e, 2.5, 26);
         pLight.position.y = 2.6;
         exitPortal.add(pFrame, pCore, pBeam, pLight);
+        if (typeof loadGlbIntoGroup === 'function') { loadGlbIntoGroup('double_door.glb', exitPortal, { x: 0, y: 0, z: 0.25, rotY: 0, targetH: 3.1, flatZ: true }); loadGlbIntoGroup('exit_sign.glb', exitPortal, { x: 0, y: 3.25, z: 0.35, rotY: 0, targetH: 0.44 }); }
         levelEndlessGroup.add(exitPortal);
 
         let exitPos = { x: 180, z: -160 };
@@ -763,6 +785,22 @@
               }
             }
           }
+          // Spawn 3D Props from AI propPack inside chunk
+          const pPack = bm.propPack || (tk === 'arcade' ? 'arcade' : (tk === 'scifi' ? 'scifi' : (tk === 'mirror' ? 'mirror' : (tk === 'forest' ? 'forest' : (tk === 'mall' ? 'mall' : 'none')))));
+          if (!isSpawnSafe && pPack !== 'none' && (h % 3 === 0) && typeof spawnRepoProp === 'function') {
+            const propMap = {
+              arcade: ['arcade_machine.glb', 2.05],
+              scifi: [h % 2 === 0 ? 'server_rack.glb' : 'sci_fi_console.glb', h % 2 === 0 ? 2.3 : 1.35],
+              library: ['bookshelf.glb', 2.6],
+              hotel: ['hotel_bed.glb', 2.55],
+              mirror: ['mirror_frame.glb', 3.4],
+              forest: ['autumn_maple.glb', 6.5],
+              mall: [h % 2 === 0 ? 'vending_machine.glb' : 'shopping_cart.glb', h % 2 === 0 ? 2.1 : 1.05],
+              warehouse: ['cabinet.glb', 1.1]
+            };
+            const spec = propMap[pPack];
+            if (spec) spawnRepoProp(grp, spec[0], 4.5, 0, -4.5, spec[1], (h % 4) * (Math.PI / 2), { centerXZ: true });
+          }
           levelEndlessGroup.add(grp);
           return { grp, boxes, pits, watcherHead, floatPapers, anomalyTag };
         }
@@ -838,7 +876,7 @@
           if (typeof showToast === 'function') showToast('YANGI TOPILMA (' + cnt + '/' + D9_TOTAL_FILES + '): ' + label, 3800);
         }
         window.__zulmatTriggerScan = function() {
-          if (state.zone !== 'endless' || !state.started || state.paused || state.ended) return;
+          if ((state.zone !== 'levelendless' && state.zone !== 'endless') || !state.started || state.paused || state.ended) return;
           const now = performance.now();
           if (state._d9ScanCd && now < state._d9ScanCd) {
             showToast('SCAN tayyorlanmoqda: ' + Math.ceil((state._d9ScanCd - now) / 1000) + 's');
@@ -856,7 +894,7 @@
           showToast('SCAN: Chiqish ' + dEx + 'm (' + (dir || 'Yaqin') + ') • Maxluq ' + dMn + 'm', 4200);
         };
         window.__zulmatTriggerEmp = function() {
-          if (state.zone !== 'endless' || !state.started || state.paused || state.ended) return;
+          if ((state.zone !== 'levelendless' && state.zone !== 'endless') || !state.started || state.paused || state.ended) return;
           const now = performance.now();
           if (state._d9EmpCd && now < state._d9EmpCd) {
             showToast('EMP zaryadlanmoqda: ' + Math.ceil((state._d9EmpCd - now) / 1000) + 's');
@@ -1060,7 +1098,7 @@
         }
         Endless50K.spawnRandomRun();
         if (!fixedDim && window.__zulmatJoinPublicEndless) window.__zulmatJoinPublicEndless();
-        if (aiDim) showToast((fixedDim ? "Saqlangan AI Bekat: " : "AI O'lcham: ") + aiDim.name, 4800);
+        if (aiDim) showToast((fixedDim ? '' : 'AI: ') + aiDim.name + (aiDim.lore ? (' — ' + aiDim.lore) : ''), 6500);
         else if (typeof showToast === 'function') {
           showToast("50,000m x 50,000m CHEKSIZ DUNYO! Barcha biomlar aralash — yashil chiqish portalini toping!", 5200);
         }
@@ -1228,10 +1266,110 @@
         const v = (inp && inp.value.trim()) ? inp.value.trim() : (LSget('zulmat_player_name') || '');
         return v.toLowerCase() === 'revilend09';
       };
+      window.__zulmatGojoOn = (LSget('zulmat_admin_gojo') !== '0');
+      window.__zulmatGojoActive = function() {
+        return !!(window.__zulmatIsAdmin && window.__zulmatIsAdmin() && window.__zulmatGojoOn);
+      };
+      (function bindAdminGojoBtn() {
+        const btn = document.getElementById('btn-admin-gojo');
+        function syncGojoBtn() {
+          if (!btn) return;
+          btn.textContent = window.__zulmatGojoOn ? "Gojo Qobig'i: YONIQ" : "Gojo Qobig'i: O'CHIQ";
+          btn.style.borderColor = window.__zulmatGojoOn ? 'rgba(56,189,248,0.75)' : 'rgba(148,163,184,0.35)';
+          btn.style.color = window.__zulmatGojoOn ? '#7dd3fc' : '#94a3b8';
+        }
+        syncGojoBtn();
+        window.__zulmatSyncGojoBtn = syncGojoBtn;
+        if (btn) btn.addEventListener('click', () => {
+          window.__zulmatGojoOn = !window.__zulmatGojoOn;
+          try { LSset('zulmat_admin_gojo', window.__zulmatGojoOn ? '1' : '0'); } catch (e) {}
+          syncGojoBtn();
+          if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+          if (typeof showToast === 'function') showToast(window.__zulmatGojoOn ? "Gojo Infinity qobig'i yoqildi! Maxluqlar sizga tega olmaydi." : "Gojo qobig'i o'chirildi.");
+          if (window.__zulmatUpdateAdminStats) window.__zulmatUpdateAdminStats();
+        });
+      })();
       window.__zulmatSyncAdminUI = function() {
         const box = document.getElementById('ss-studio-box');
-        if (box) box.classList.toggle('hidden', !window.__zulmatIsAdmin());
+        const isAdm = window.__zulmatIsAdmin();
+        if (box) box.classList.toggle('hidden', !isAdm);
+        if (window.__zulmatSyncGojoBtn) window.__zulmatSyncGojoBtn();
+        if (isAdm) { if (window.__zulmatUpdateAdminStats) window.__zulmatUpdateAdminStats(); if (window.__zulmatCheckAiStatus) window.__zulmatCheckAiStatus(false); }
       };
+      window.__zulmatUpdateAdminStats = function() {
+        const out = document.getElementById('admin-stats-body');
+        if (!out || !window.__zulmatIsAdmin || !window.__zulmatIsAdmin()) return;
+        const rInfo = (typeof renderer !== 'undefined' && renderer && renderer.info) ? renderer.info : null;
+        const calls = rInfo && rInfo.render ? rInfo.render.calls : 0;
+        const tris = rInfo && rInfo.render ? rInfo.render.triangles : 0;
+        const geos = rInfo && rInfo.memory ? rInfo.memory.geometries : 0;
+        const texs = rInfo && rInfo.memory ? rInfo.memory.textures : 0;
+        const progs = rInfo && rInfo.programs ? rInfo.programs.length : 0;
+        const dpr = renderer && renderer.getPixelRatio ? renderer.getPixelRatio().toFixed(2) : '?';
+        const sh = renderer && renderer.shadowMap && renderer.shadowMap.enabled ? ('ON (' + (typeof dirLight !== 'undefined' && dirLight && dirLight.shadow ? dirLight.shadow.mapSize.x : '?') + 'px)') : 'OFF';
+        const mem = (performance && performance.memory) ? (Math.round(performance.memory.usedJSHeapSize / 1048576) + '/' + Math.round(performance.memory.jsHeapSizeLimit / 1048576) + ' MB') : 'N/A';
+        const dMon = (state.monsterPos && state.pos) ? Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z).toFixed(1) + 'm' : '-';
+        const aiMode = state.monsterChasing ? 'QUVMOQDA' : ((state._monSearchT || 0) > 0 ? 'QIDIRMOQDA (' + state._monSearchT.toFixed(1) + 's)' : 'PATROL');
+        const hdSt = (document.getElementById('hd-pack-status') || {}).textContent || 'Standart';
+        const compCnt = state.completedLevels ? Object.keys(state.completedLevels).filter((k) => state.completedLevels[k]).length : 0;
+        const aiStatusTxt = window.__zulmatAiStatusText || 'Tekshirilmoqda...';
+        const lines = [
+          'FPS: ' + (window.__zulmatFps || '--') + ' | Min: ' + (window.__zulmatFpsMin || '--') + ' | O\'rt: ' + (window.__zulmatFpsAvg || '--'),
+          'Dimension AI: ' + aiStatusTxt,
+          'Grafika: ' + (state.gfxQuality || 'medium') + ' | PixelRatio: ' + dpr + ' | Soya: ' + sh,
+          'DrawCalls: ' + calls + ' | Tris: ' + tris + ' | Progs: ' + progs,
+          'Xotira: Geo ' + geos + ' | Tex ' + texs + ' | JS Heap: ' + mem,
+          'Zona: ' + (state.zone || '-') + ' (Lvl ' + state.currentLevel + ') | XYZ: ' + (state.pos ? state.pos.x.toFixed(1) + ',' + state.pos.y.toFixed(1) + ',' + state.pos.z.toFixed(1) : '-'),
+          'Maxluq AI: ' + aiMode + ' | Masofa: ' + dMon,
+          'Paket: ' + hdSt + ' | Tanga: VIP 999,999 | Gojo: ' + (window.__zulmatGojoOn ? 'YONIQ' : "O'CHIQ") + ' | Bosqich: ' + compCnt + '/31'
+        ];
+        out.textContent = lines.join('\n');
+      };
+      window.__zulmatCheckAiStatus = async function(force) {
+        const now = Date.now();
+        if (!force && window.__zulmatAiLastCheck && (now - window.__zulmatAiLastCheck) < 15000) return;
+        window.__zulmatAiLastCheck = now;
+        const ep = (typeof LSget === 'function' && LSget('zulmat_ai_url')) || window.__zulmatAiEndpoint || 'https://backrooms-ai.vercel.app/api/dimension';
+        if (typeof fetch !== 'function') { window.__zulmatAiStatusText = 'ISHLAMAYAPTI (fetch yo\'q)'; return; }
+        window.__zulmatAiStatusText = 'Tekshirilmoqda...';
+        if (window.__zulmatUpdateAdminStats) window.__zulmatUpdateAdminStats();
+        const t0 = performance.now();
+        try {
+          const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+          const tm = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+          const res = await fetch(ep, { method: 'GET', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+          if (tm) clearTimeout(tm);
+          const ms = Math.round(performance.now() - t0);
+          if (!res.ok) {
+            window.__zulmatAiStatusText = 'ISHLAMAYAPTI (HTTP ' + res.status + ', ' + ms + 'ms)';
+          } else {
+            let cnt = 0;
+            try {
+              const data = await res.json();
+              if (data && Array.isArray(data.dims)) cnt = data.dims.length;
+              else if (data && Array.isArray(data.dimensions)) cnt = data.dimensions.length;
+            } catch (e) {}
+            window.__zulmatAiStatusText = 'ISHLAYAPTI (' + ms + 'ms | ' + cnt + ' ta olam)';
+          }
+        } catch (err) {
+          window.__zulmatAiStatusText = 'ISHLAMAYAPTI (Ulanish xatosi / Timeout)';
+        }
+        if (window.__zulmatUpdateAdminStats) window.__zulmatUpdateAdminStats();
+      };
+      (function bindAdminStatsAuto() {
+        const refBtn = document.getElementById('btn-admin-stats-refresh');
+        if (refBtn) refBtn.addEventListener('click', () => {
+          if (window.__zulmatCheckAiStatus) window.__zulmatCheckAiStatus(true);
+          if (window.__zulmatUpdateAdminStats) window.__zulmatUpdateAdminStats();
+        });
+        setInterval(() => {
+          const ov = document.getElementById('settings-overlay');
+          if (ov && !ov.classList.contains('hidden') && window.__zulmatIsAdmin && window.__zulmatIsAdmin()) {
+            if (window.__zulmatUpdateAdminStats) window.__zulmatUpdateAdminStats();
+          }
+        }, 1000);
+      })();
+
       window.__zulmatIsLevelUnlocked = function(lvl) {
         if (window.__zulmatForceUnlockAll || (window.__zulmatIsAdmin && window.__zulmatIsAdmin())) return true;
         if (lvl === 0) return true;
@@ -2985,6 +3123,36 @@
             const baseLbl = lg === 'en' ? 'STATIONS' : (lg === 'ru' ? 'СТАНЦИИ' : 'BEKATLAR');
             stBtnMenu.textContent = saved.length > 0 ? (baseLbl + ' (31 + ' + saved.length + ' AI)') : (baseLbl + ' (31)');
           }
+          // Custom AI Dimension Creator bar in Station Modal
+          if (!document.getElementById('st-ai-custom-box')) {
+            const cBox = document.createElement('div');
+            cBox.id = 'st-ai-custom-box';
+            cBox.style.cssText = 'grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(139,92,246,0.14);border:1px solid rgba(192,132,252,0.35);margin-bottom:4px;';
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.placeholder = "AI o'lcham mavzusi (masalan: Neon metro, Qonli o'rmon)...";
+            inp.maxLength = 100;
+            inp.style.cssText = 'flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(192,132,252,0.35);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:12px;outline:none;';
+            const goBtn = document.createElement('button');
+            goBtn.type = 'button';
+            goBtn.textContent = 'AI YARAT';
+            goBtn.style.cssText = 'padding:8px 14px;border-radius:8px;border:none;background:#a855f7;color:#fff;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;';
+            goBtn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              const promptTxt = inp.value.trim();
+              if (!promptTxt) { if (typeof showToast === 'function') showToast("Avval o'lcham mavzusini yozing!", true); return; }
+              Sound.click();
+              if (elStationOv) elStationOv.classList.add('hidden');
+              if (window.__zulmatGenerateAiDimension && window.__zulmatStartEndless) {
+                const dim = window.__zulmatGenerateAiDimension(window.__zulmatEndlessStreak || 0, promptTxt);
+                window.__zulmatStartEndless(dim);
+              }
+            });
+            cBox.appendChild(inp);
+            cBox.appendChild(goBtn);
+            list.appendChild(cBox);
+          }
+          saved.sort((a, b) => (Number(b && b.likes) || 0) - (Number(a && a.likes) || 0));
           saved.forEach((d) => {
             const b = document.createElement('button');
             b.type = 'button';
@@ -3000,11 +3168,27 @@
             tDiv.textContent = d.name;
             const dDiv = document.createElement('div');
             dDiv.className = 'st-danger-bar';
-            dDiv.textContent = "AI O'LCHAM";
-            dDiv.style.color = '#c084fc';
-            dDiv.style.background = 'rgba(192,132,252,0.22)';
+            dDiv.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:2px 6px;color:#c084fc;background:rgba(192,132,252,0.22);';
+            const lblSp = document.createElement('span');
+            lblSp.textContent = "AI O'LCHAM";
+            const likeBtn = document.createElement('span');
+            likeBtn.textContent = '+ ' + (Number(d.likes) || 0);
+            likeBtn.style.cssText = 'cursor:pointer;padding:1px 6px;border-radius:6px;background:rgba(250,204,21,0.2);color:#fde047;font-weight:700;';
+            likeBtn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              Sound.click();
+              if (window.__zulmatLikeAiDim) {
+                window.__zulmatLikeAiDim(d.id, (nl) => { likeBtn.textContent = '+ ' + nl; });
+              }
+            });
+            dDiv.appendChild(lblSp);
+            dDiv.appendChild(likeBtn);
+            const loreDiv = document.createElement('div');
+            loreDiv.style.cssText = 'font-size:10px;line-height:1.25;color:#cbd5e1;opacity:0.85;padding:0 6px 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;';
+            loreDiv.textContent = d.lore || "AI kashf qilgan sirli o'lcham";
             b.appendChild(cv);
             b.appendChild(tDiv);
+            b.appendChild(loreDiv);
             b.appendChild(dDiv);
             b.addEventListener('click', (e) => {
               e.stopPropagation();
@@ -3107,8 +3291,9 @@
         function saveUnlockedSkins(obj) {
           try { LSset('zulmat_unlocked_skins', JSON.stringify(obj)); } catch (e) {}
         }
-        window.__zulmatIsSkinUnlocked = (k) => !!getUnlockedSkins()[k];
+        window.__zulmatIsSkinUnlocked = (k) => (window.__zulmatIsAdmin && window.__zulmatIsAdmin()) || !!getUnlockedSkins()[k];
         window.__zulmatTryUnlockSkin = (k) => {
+          if (window.__zulmatIsAdmin && window.__zulmatIsAdmin()) return true;
           const unl = getUnlockedSkins();
           if (unl[k]) return true;
           const cost = SKIN_PRICES[k] || 0;
@@ -3127,20 +3312,22 @@
         };
 
         function syncSkinButtons() {
+          const isAdm = !!(window.__zulmatIsAdmin && window.__zulmatIsAdmin());
           const unl = getUnlockedSkins();
           const curCoins = parseInt(LSget('zulmat_coins') || '250', 10) || 0;
-          if (coinsPill) coinsPill.textContent = String(curCoins);
+          if (coinsPill) coinsPill.textContent = isAdm ? 'VIP 999,999' : String(curCoins);
           Object.keys(SKIN_SHORT).forEach((k) => {
             const b = document.getElementById('btn-skin-' + k);
             if (!b) return;
+            const unlocked = isAdm || !!unl[k];
             const price = SKIN_PRICES[k] || 0;
-            b.textContent = (!unl[k] && price > 0) ? (SKIN_SHORT[k] + ' • ' + price) : SKIN_SHORT[k];
-            b.style.opacity = unl[k] ? '1' : '0.72';
+            b.textContent = (!unlocked && price > 0) ? (SKIN_SHORT[k] + ' • ' + price) : SKIN_SHORT[k];
+            b.style.opacity = unlocked ? '1' : '0.72';
           });
         }
         function showSkin(k) {
           syncSkinButtons();
-          if (!getUnlockedSkins()[k]) return;
+          if (!(window.__zulmatIsAdmin && window.__zulmatIsAdmin()) && !getUnlockedSkins()[k]) return;
           if (lbl) lbl.textContent = SKIN_LABELS[k] || SKIN_LABELS.businessman;
           if (window.__zulmatSetMenuHeroSkin) window.__zulmatSetMenuHeroSkin(k);
         }
@@ -3833,30 +4020,527 @@
       });
       const gfxLbl = document.getElementById('gfx-lbl');
       function applyGraphicsQuality(q) {
-        state.gfxQuality = (q === 'low' || q === 'high') ? q : 'medium';
+        state.gfxQuality = (q === 'low' || q === 'high' || q === 'ultra') ? q : 'medium';
         const dpr = window.devicePixelRatio || 1;
         if (state.gfxQuality === 'low') {
-          renderer.setPixelRatio(1);
+          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.85 : 1));
           renderer.shadowMap.enabled = false;
           if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = false;
           renderer.toneMappingExposure = 0.90;
           if (gfxLbl) gfxLbl.textContent = 'Past (Tez FPS)';
         } else if (state.gfxQuality === 'high') {
-          renderer.setPixelRatio(Math.min(dpr, 2));
+          renderer.setPixelRatio(Math.min(Math.max(dpr, 1.5), 2.0));
           renderer.shadowMap.enabled = true;
-          if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = true;
+          if (typeof dirLight !== 'undefined' && dirLight) {
+            dirLight.castShadow = true;
+            if (dirLight.shadow && dirLight.shadow.mapSize) { dirLight.shadow.mapSize.set(1024, 1024); if (dirLight.shadow.map) { dirLight.shadow.map.dispose(); dirLight.shadow.map = null; } }
+          }
           renderer.toneMappingExposure = 1.0;
-          if (gfxLbl) gfxLbl.textContent = 'Yuqori (HD)';
-        } else {
-          renderer.setPixelRatio(Math.min(dpr, 1.5));
+          if (gfxLbl) gfxLbl.textContent = 'Yuqori (2K)';
+        } else if (state.gfxQuality === 'ultra') {
+          renderer.setPixelRatio(Math.min(Math.max(dpr, 2.25), 3.0));
           renderer.shadowMap.enabled = true;
-          if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          if (typeof dirLight !== 'undefined' && dirLight) {
+            dirLight.castShadow = true;
+            if (dirLight.shadow && dirLight.shadow.mapSize) { dirLight.shadow.mapSize.set(2048, 2048); if (dirLight.shadow.map) { dirLight.shadow.map.dispose(); dirLight.shadow.map = null; } }
+          }
+          renderer.toneMappingExposure = 1.02;
+          if (gfxLbl) gfxLbl.textContent = 'Ultra (4K)';
+        } else {
+          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 1.05 : 1.5));
+          renderer.shadowMap.enabled = !_isMobGpu;
+          if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = !_isMobGpu;
           renderer.toneMappingExposure = 0.95;
           if (gfxLbl) gfxLbl.textContent = "O'rta (Balans)";
         }
         try { LSset('zulmat_gfx', state.gfxQuality); } catch (e) {}
       }
       applyGraphicsQuality(state.gfxQuality);
+
+      // --- HD Teksturalar Paketi Yuklab Olish Paneli ---
+      (function initHdPackPanel() {
+        const stEl = document.getElementById('hd-pack-status');
+        const barWrap = document.getElementById('hd-pack-bar-wrap');
+        const barEl = document.getElementById('hd-pack-bar');
+        const btnDl = document.getElementById('btn-hd-download');
+        const btn2k = document.getElementById('btn-hd-2k');
+        const btnClr = document.getElementById('btn-hd-clear');
+        const btnCorner = document.getElementById('btn-hd-corner');
+        const glassPanel = document.getElementById('hd-glass-panel');
+        const btnClose = document.getElementById('btn-hd-close');
+        const cornerDot = document.getElementById('hd-corner-dot');
+        (function initDeviceAdvisor() {
+          const specEl = document.getElementById('hd-device-spec');
+          const recEl = document.getElementById('hd-device-rec');
+          const applyBtn = document.getElementById('btn-hd-apply-rec');
+          let gpuName = '';
+          try {
+            const gl = renderer && renderer.getContext ? renderer.getContext() : null;
+            const dbg = gl && gl.getExtension ? gl.getExtension('WEBGL_debug_renderer_info') : null;
+            if (dbg) gpuName = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+          } catch (e) {}
+          const gpuShort = gpuName
+            .replace(/ANGLE \(|\)|OpenGL ES.*|Direct3D.*|vs_\d.*|ps_\d.*/gi, '')
+            .replace(/Qualcomm |ARM |Imagination Technologies /gi, '')
+            .trim().slice(0, 26) || (_isMobGpu ? 'Mobil GPU' : 'Desktop GPU');
+          const cores = navigator.hardwareConcurrency || 4;
+          const ram = navigator.deviceMemory || 0;
+          const uaM = (navigator.userAgent || '').match(/Android[^;]*;\s*([^;)]+)/i);
+          const model = uaM && uaM[1] && !/Build|wv/i.test(uaM[1]) ? uaM[1].trim().slice(0, 18) : '';
+          let tier = 'medium';
+          const isUltraGpu = /Adreno.*(7[3-9]\d|8\d\d)|Adreno.*6(5\d|6\d)|Immortalis|Mali-G7(1\d|2\d)|Apple|RTX|RX \d{4}/i.test(gpuName);
+          const isLowGpu = /Adreno.*([345]\d\d|61\d)|Mali-(G5[0-7]|T\d\d|4\d\d)|PowerVR/i.test(gpuName);
+          if (isUltraGpu || (!isLowGpu && cores >= 8 && ram >= 8) || (!_isMobGpu && cores >= 6)) {
+            tier = 'ultra';
+          } else if (/Adreno.*6(3\d|4\d)|Mali-G(68|7[678])|Apple/i.test(gpuName) || (cores >= 6 && ram >= 6)) {
+            tier = 'high';
+          } else if (isLowGpu || cores <= 4 || (ram > 0 && ram <= 3)) {
+            tier = 'low';
+          }
+          if (specEl) {
+            const parts = [];
+            if (model) parts.push(model);
+            parts.push(gpuShort);
+            if (ram > 0) parts.push(ram + 'GB');
+            parts.push(cores + 'y');
+            specEl.textContent = parts.join(' • ');
+          }
+          const recText = tier === 'ultra' ? 'Tavsiya: Ultra (4K) + Ultra PBR'
+            : (tier === 'high' ? 'Tavsiya: Yuqori (2K) + HD'
+            : (tier === 'medium' ? "Tavsiya: O'rta + HD" : 'Tavsiya: Past (Tez FPS)'));
+          if (recEl) {
+            recEl.textContent = recText;
+            recEl.style.color = tier === 'ultra' ? '#e9d5ff' : (tier === 'high' ? '#7dd3fc' : (tier === 'medium' ? '#86efac' : '#fde047'));
+          }
+          if (applyBtn) {
+            applyBtn.addEventListener('click', () => {
+              applyGraphicsQuality(tier);
+              if (typeof window.__zulmatSyncStartSettings === 'function') window.__zulmatSyncStartSettings();
+              if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+              if (typeof showToast === 'function') showToast('Qurilma uchun optimal rejim yoqildi: ' + recText.replace('Tavsiya: ', ''));
+            });
+          }
+        })();
+        if (btnCorner && glassPanel) btnCorner.addEventListener('click', (e) => {
+          e.stopPropagation();
+          glassPanel.classList.toggle('hidden');
+          if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+        });
+        if (btnClose && glassPanel) btnClose.addEventListener('click', () => { glassPanel.classList.add('hidden'); });
+        const skinsBtn = document.getElementById('btn-start-skins');
+        const skinsCloseBtn = document.getElementById('btn-close-skins');
+        if (skinsBtn) skinsBtn.addEventListener('click', () => { if (glassPanel) glassPanel.classList.add('hidden'); if (btnCorner) btnCorner.classList.add('hidden'); });
+        if (skinsCloseBtn) skinsCloseBtn.addEventListener('click', () => { if (btnCorner) btnCorner.classList.remove('hidden'); });
+        const HD_URLS = [
+          'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/hd_pack/hd_textures.json',
+          'https://raw.githubusercontent.com/revilend/backrooms-game/main/hd_pack/hd_textures.json'
+        ];
+        const HD_2K_URLS = [
+          'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/hd_pack/hd_textures_2k.json',
+          'https://raw.githubusercontent.com/revilend/backrooms-game/main/hd_pack/hd_textures_2k.json'
+        ];
+        let busy = false;
+        function setStatus(loaded, msg) {
+          if (stEl) {
+            stEl.textContent = msg || (loaded ? 'HD / 2K Yuklangan' : 'Standart (Past Hajm)');
+            stEl.style.color = loaded ? '#4ade80' : '#facc15';
+          }
+          if (cornerDot) {
+            cornerDot.style.background = loaded ? '#4ade80' : '#facc15';
+            cornerDot.style.boxShadow = loaded ? '0 0 6px rgba(74,222,128,0.9)' : '0 0 6px rgba(250,204,21,0.8)';
+          }
+          if (btnDl) btnDl.disabled = busy;
+          if (btn2k) btn2k.disabled = busy;
+          if (btnClr) btnClr.classList.toggle('hidden', !loaded || busy);
+        }
+        const ULTRA_BASES = [
+          'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/hd_pack/ultra/',
+          'https://raw.githubusercontent.com/revilend/backrooms-game/main/hd_pack/ultra/'
+        ];
+        const ULTRA_CACHE = 'zulmat_ultra_pbr_v1';
+        async function loadUltraFromCache() {
+          try {
+            if (typeof caches === 'undefined') return false;
+            const has = await caches.has(ULTRA_CACHE);
+            if (!has) return false;
+            const cache = await caches.open(ULTRA_CACHE);
+            const keys = await cache.keys();
+            if (!keys || keys.length < 40) return false;
+            const dMap = {}, nMap = {};
+            for (let i = 0; i < keys.length; i++) {
+              const req = keys[i];
+              const m = req.url.match(/\/(hd_\d+)(_n)?\.jpg$/);
+              if (!m) continue;
+              const resp = await cache.match(req);
+              if (!resp) continue;
+              const blob = await resp.blob();
+              const objUrl = URL.createObjectURL(blob);
+              if (m[2]) nMap[m[1]] = objUrl;
+              else dMap[m[1]] = objUrl;
+            }
+            if (Object.keys(dMap).length > 0) {
+              if (window.__zulmatApplyHdPack) window.__zulmatApplyHdPack(dMap);
+              if (window.__zulmatApplyNormalMaps) window.__zulmatApplyNormalMaps(nMap);
+              setStatus(true, 'Ultra PBR (2K + Normal)');
+              return true;
+            }
+          } catch (e) {}
+          return false;
+        }
+        loadUltraFromCache().then((ok) => {
+          if (ok) return;
+          if (window.__zulmatHdDb) {
+            window.__zulmatHdDb.load().then((cached) => {
+              if (cached && typeof cached === 'object' && Object.keys(cached).length > 0) {
+                if (window.__zulmatApplyHdPack) window.__zulmatApplyHdPack(cached);
+                setStatus(true);
+              } else {
+                setStatus(false);
+              }
+            });
+          }
+        });
+        async function startUltraDownload() {
+          if (busy) return;
+          busy = true;
+          if (barWrap) barWrap.classList.remove('hidden');
+          if (barEl) barEl.style.width = '2%';
+          setStatus(false, 'Ultra PBR ro\'yxati olinmoqda...');
+          let manifest = null, baseUsed = ULTRA_BASES[0];
+          for (let i = 0; i < ULTRA_BASES.length; i++) {
+            try {
+              const r = await fetch(ULTRA_BASES[i] + 'manifest.json', { cache: 'no-store' });
+              if (r.ok) { manifest = await r.json(); baseUsed = ULTRA_BASES[i]; break; }
+            } catch (e) {}
+          }
+          if (!manifest || !manifest.items) {
+            busy = false;
+            if (barWrap) barWrap.classList.add('hidden');
+            setStatus(false, 'Serverga ulanib bo\'lmadi');
+            if (typeof showToast === 'function') showToast("Ultra PBR ro'yxatini yuklab bo'lmadi.");
+            return;
+          }
+          const cache = (typeof caches !== 'undefined') ? await caches.open(ULTRA_CACHE) : null;
+          const entries = Object.keys(manifest.items);
+          const totalBytes = manifest.totalBytes || (entries.length * 520000);
+          let doneCount = 0, doneBytes = 0, failed = 0;
+          const dMap = {}, nMap = {};
+          const CONC = 4;
+          let cursor = 0;
+          async function worker() {
+            while (cursor < entries.length) {
+              const k = entries[cursor++];
+              const it = manifest.items[k];
+              try {
+                for (const [fname, isNorm] of [[it.d, false], [it.n, true]]) {
+                  const cacheKey = 'https://zulmat.local/ultra/' + fname;
+                  let resp = cache ? await cache.match(cacheKey) : null;
+                  if (!resp) {
+                    resp = await fetch(baseUsed + fname, { cache: 'force-cache' });
+                    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                    if (cache) await cache.put(cacheKey, resp.clone());
+                  }
+                  const blob = await resp.blob();
+                  doneBytes += blob.size;
+                  const u = URL.createObjectURL(blob);
+                  if (isNorm) nMap[k] = u; else dMap[k] = u;
+                }
+                doneCount++;
+              } catch (e) { failed++; }
+              const pct = Math.min(99, Math.round((doneCount / entries.length) * 100));
+              if (barEl) barEl.style.width = pct + '%';
+              if (stEl) stEl.textContent = doneCount + '/' + entries.length + ' (' + (doneBytes / 1048576).toFixed(1) + ' / ' + (totalBytes / 1048576).toFixed(1) + ' MB)';
+            }
+          }
+          await Promise.all([worker(), worker(), worker(), worker()]);
+          busy = false;
+          if (Object.keys(dMap).length > 0) {
+            if (barEl) barEl.style.width = '100%';
+            if (window.__zulmatApplyHdPack) window.__zulmatApplyHdPack(dMap);
+            if (window.__zulmatApplyNormalMaps) window.__zulmatApplyNormalMaps(nMap);
+            setStatus(true, 'Ultra PBR Yuklandi!');
+            if (typeof showToast === 'function') showToast('Ultra PBR (2K + Normal Maps) yoqildi!');
+            setTimeout(() => { if (barWrap) barWrap.classList.add('hidden'); setStatus(true, 'Ultra PBR (2K + Normal)'); }, 1400);
+          } else {
+            if (barWrap) barWrap.classList.add('hidden');
+            setStatus(false, 'Yuklashda xatolik (' + failed + ')');
+          }
+        }
+        async function fetchWithProgress(url) {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const total = parseInt(res.headers.get('content-length') || '4070000', 10);
+          if (!res.body || !res.body.getReader) {
+            return await res.json();
+          }
+          const reader = res.body.getReader();
+          const chunks = [];
+          let received = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.length;
+            const pct = Math.min(99, Math.round((received / Math.max(1, total)) * 100));
+            if (barEl) barEl.style.width = pct + '%';
+            if (stEl) stEl.textContent = 'Yuklanmoqda... ' + pct + '% (' + (received / 1048576).toFixed(1) + ' MB)';
+          }
+          const full = new Uint8Array(received);
+          let off = 0;
+          for (let i = 0; i < chunks.length; i++) { full.set(chunks[i], off); off += chunks[i].length; }
+          const txt = new TextDecoder('utf-8').decode(full);
+          return JSON.parse(txt);
+        }
+        async function startHdDownload(urls, label) {
+          if (busy) return;
+          busy = true;
+          if (barWrap) barWrap.classList.remove('hidden');
+          if (barEl) barEl.style.width = '4%';
+          setStatus(false, 'Ulanmoqda...');
+          let hdData = null;
+          for (let i = 0; i < urls.length; i++) {
+            try {
+              hdData = await fetchWithProgress(urls[i]);
+              if (hdData && Object.keys(hdData).length > 0) break;
+            } catch (e) { hdData = null; }
+          }
+          busy = false;
+          if (hdData) {
+            if (barEl) barEl.style.width = '100%';
+            if (window.__zulmatApplyHdPack) window.__zulmatApplyHdPack(hdData);
+            if (window.__zulmatHdDb) await window.__zulmatHdDb.save(hdData);
+            setStatus(true, label + ' Yuklandi!');
+            if (typeof showToast === 'function') showToast(label + ' teksturalar yuklandi va yoqildi!');
+            setTimeout(() => { if (barWrap) barWrap.classList.add('hidden'); setStatus(true); }, 1400);
+          } else {
+            if (barWrap) barWrap.classList.add('hidden');
+            setStatus(false, 'Internet yoki server xatosi');
+            if (typeof showToast === 'function') showToast("Paketni yuklab bo'lmadi. Internetni tekshiring.");
+          }
+        }
+        if (btnDl) btnDl.addEventListener('click', () => startHdDownload(HD_URLS, 'HD'));
+        if (btn2k) btn2k.addEventListener('click', () => startUltraDownload());
+        if (btnClr) btnClr.addEventListener('click', async () => {
+          if (busy) return;
+          if (window.__zulmatHdDb) await window.__zulmatHdDb.clear();
+          try { if (typeof caches !== 'undefined') await caches.delete(ULTRA_CACHE); } catch (e) {}
+          if (window.__zulmatApplyNormalMaps) window.__zulmatApplyNormalMaps({});
+          if (window.__zulmatApplyHdPack) window.__zulmatApplyHdPack({});
+          setStatus(false);
+          if (typeof showToast === 'function') showToast("HD / Ultra paket o'chirildi (Standart tez rejim).");
+        });
+      })();
+
+      // --- Firebase Auth (Google / Facebook / Telegram / Mehmon) + Firestore Cloud Save ---
+      (function initZulmatAuth() {
+        const FB_CFG = {
+          apiKey: "AIzaSyBjXSHcKaCfqof5D2i8-BZbnd0U9QmKH5k",
+          authDomain: "zulmat-backrooms.firebaseapp.com",
+          projectId: "zulmat-backrooms",
+          storageBucket: "zulmat-backrooms.firebasestorage.app",
+          messagingSenderId: "435373203616",
+          appId: "1:435373203616:web:1e31df019f49e911d469c5"
+        };
+        const btnCorner = document.getElementById('btn-auth-corner');
+        const cornerLbl = document.getElementById('auth-corner-lbl');
+        const panel = document.getElementById('auth-glass-panel');
+        const btnClose = document.getElementById('btn-auth-close');
+        const infoEl = document.getElementById('auth-user-info');
+        const loginBox = document.getElementById('auth-login-btns');
+        const loggedBox = document.getElementById('auth-logged-btns');
+        const bGoogle = document.getElementById('btn-auth-google');
+        const bFb = document.getElementById('btn-auth-facebook');
+        const bTg = document.getElementById('btn-auth-telegram');
+        const bSync = document.getElementById('btn-auth-sync');
+        const bOut = document.getElementById('btn-auth-logout');
+        const hdPanel = document.getElementById('hd-glass-panel');
+        const skinsBtn = document.getElementById('btn-start-skins');
+        const skinsClose = document.getElementById('btn-close-skins');
+
+        if (btnCorner && panel) btnCorner.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (hdPanel) hdPanel.classList.add('hidden');
+          panel.classList.toggle('hidden');
+          if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+        });
+        if (btnClose && panel) btnClose.addEventListener('click', () => panel.classList.add('hidden'));
+        if (skinsBtn) skinsBtn.addEventListener('click', () => { if (panel) panel.classList.add('hidden'); if (btnCorner) btnCorner.classList.add('hidden'); });
+        if (skinsClose) skinsClose.addEventListener('click', () => { if (btnCorner) btnCorner.classList.remove('hidden'); });
+
+        let fbReady = false, fbAuth = null, fbDb = null, curUser = null;
+        function loadScript(src) {
+          return new Promise((res, rej) => {
+            const s = document.createElement('script');
+            s.src = src; s.async = true;
+            s.onload = res; s.onerror = rej;
+            document.head.appendChild(s);
+          });
+        }
+        async function ensureFirebase() {
+          if (fbReady) return true;
+          try {
+            if (!window.firebase) {
+              await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+              await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
+              await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
+            }
+            if (!window.firebase.apps || !window.firebase.apps.length) {
+              window.firebase.initializeApp(FB_CFG);
+            }
+            fbAuth = window.firebase.auth();
+            fbDb = window.firebase.firestore();
+            fbReady = true;
+            fbAuth.onAuthStateChanged((user) => {
+              curUser = user || null;
+              syncAuthUI();
+              if (curUser) syncFromCloud();
+            });
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+        function syncAuthUI() {
+          const tgUser = LSget('zulmat_tg_user');
+          if (curUser) {
+            const name = curUser.displayName || curUser.email || 'Akkaunt';
+            if (cornerLbl) cornerLbl.textContent = name.slice(0, 12);
+            if (infoEl) { infoEl.textContent = name + ' • Cloud Faol'; infoEl.style.color = '#4ade80'; }
+            if (loginBox) loginBox.classList.add('hidden');
+            if (loggedBox) loggedBox.classList.remove('hidden');
+          } else if (tgUser) {
+            if (cornerLbl) cornerLbl.textContent = tgUser.slice(0, 12);
+            if (infoEl) { infoEl.textContent = 'Telegram: ' + tgUser; infoEl.style.color = '#38bdf8'; }
+            if (loginBox) loginBox.classList.add('hidden');
+            if (loggedBox) loggedBox.classList.remove('hidden');
+          } else {
+            if (cornerLbl) cornerLbl.textContent = 'Kirish';
+            if (infoEl) { infoEl.textContent = 'Mehmon (Faqat lokal saqlanadi)'; infoEl.style.color = '#fde047'; }
+            if (loginBox) loginBox.classList.remove('hidden');
+            if (loggedBox) loggedBox.classList.add('hidden');
+          }
+        }
+        async function saveToCloud(silent) {
+          if (!fbDb || !curUser) return false;
+          try {
+            const payload = {
+              name: curUser.displayName || LSget('zulmat_player_name') || 'Player',
+              coins: parseInt(LSget('zulmat_coins') || '250', 10) || 250,
+              completedLevels: state.completedLevels || {},
+              unlockedSkins: LSget('zulmat_unlocked_skins') || '{}',
+              playerSkin: LSget('zulmat_player_skin') || 'businessman',
+              updatedAt: Date.now()
+            };
+            await fbDb.collection('users').doc(curUser.uid).set(payload, { merge: true });
+            if (!silent && typeof showToast === 'function') showToast('Progress bulutga saqlandi!');
+            return true;
+          } catch (e) {
+            if (!silent && typeof showToast === 'function') showToast('Saqlashda xatolik: internetni tekshiring.', true);
+            return false;
+          }
+        }
+        async function syncFromCloud() {
+          if (!fbDb || !curUser) return;
+          try {
+            const doc = await fbDb.collection('users').doc(curUser.uid).get();
+            if (doc && doc.exists) {
+              const d = doc.data() || {};
+              const localCoins = parseInt(LSget('zulmat_coins') || '250', 10) || 250;
+              const bestCoins = Math.max(localCoins, parseInt(d.coins || 0, 10) || 0);
+              LSset('zulmat_coins', String(bestCoins));
+              state.coins = bestCoins;
+              if (d.completedLevels && typeof d.completedLevels === 'object') {
+                state.completedLevels = Object.assign({}, state.completedLevels || {}, d.completedLevels);
+                try { LSset('zulmat_completed', JSON.stringify(state.completedLevels)); } catch (e) {}
+              }
+              if (d.unlockedSkins) {
+                try {
+                  const loc = JSON.parse(LSget('zulmat_unlocked_skins') || '{}');
+                  const cld = JSON.parse(d.unlockedSkins || '{}');
+                  LSset('zulmat_unlocked_skins', JSON.stringify(Object.assign({}, loc, cld)));
+                } catch (e) {}
+              }
+              if (window.__zulmatUpdateSkinPreview) window.__zulmatUpdateSkinPreview();
+            } else {
+              await saveToCloud(true);
+            }
+          } catch (e) {}
+        }
+        window.__zulmatCloudSave = () => saveToCloud(true);
+
+        async function signInProvider(type) {
+          const ok = await ensureFirebase();
+          if (!ok || !fbAuth) {
+            if (typeof showToast === 'function') showToast("Internetga ulaning (Firebase yuklanmadi).", true);
+            return;
+          }
+          const prov = type === 'facebook'
+            ? new window.firebase.auth.FacebookAuthProvider()
+            : new window.firebase.auth.GoogleAuthProvider();
+          try {
+            await fbAuth.signInWithPopup(prov);
+            if (typeof showToast === 'function') showToast('Muvaffaqiyatli kirdingiz!');
+          } catch (err) {
+            if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+              try { await fbAuth.signInWithRedirect(prov); } catch (e2) {}
+            } else {
+              if (typeof showToast === 'function') showToast('Kirish xatosi: ' + (err && err.message ? err.message.slice(0, 60) : 'bekor qilindi'), true);
+            }
+          }
+        }
+        if (bGoogle) bGoogle.addEventListener('click', () => signInProvider('google'));
+        if (bFb) bFb.addEventListener('click', () => signInProvider('facebook'));
+        let _tgPollTimer = null;
+        if (bTg) bTg.addEventListener('click', () => {
+          const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+          if (tg && (tg.username || tg.first_name)) {
+            const label = tg.username ? ('@' + tg.username) : tg.first_name;
+            LSset('zulmat_tg_user', label);
+            syncAuthUI();
+            if (typeof showToast === 'function') showToast('Telegram ulandi: ' + label);
+            return;
+          }
+          const sid = 'tg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+          const ep = (typeof LSget === 'function' && LSget('zulmat_ai_url')) || window.__zulmatAiEndpoint || 'https://backrooms-ai.vercel.app/api/dimension';
+          const loginBase = ep.replace(/\/api\/dimension.*$/, '/api/tg-login');
+          window.open(loginBase + '?session=' + encodeURIComponent(sid), '_blank');
+          if (typeof showToast === 'function') showToast('Brauzerda Telegram tasdiqlash ochildi. Tasdiqlagach o\'yinga qayting!', 4500);
+          if (_tgPollTimer) clearInterval(_tgPollTimer);
+          let tries = 0;
+          _tgPollTimer = setInterval(async () => {
+            tries++;
+            if (tries > 80) { clearInterval(_tgPollTimer); _tgPollTimer = null; return; }
+            try {
+              const r = await fetch(loginBase + '?check=' + encodeURIComponent(sid), { cache: 'no-store' });
+              const d = await r.json();
+              if (d && d.ok && d.user) {
+                clearInterval(_tgPollTimer); _tgPollTimer = null;
+                const label = d.user.username ? ('@' + d.user.username) : (d.user.first_name || 'Telegram');
+                LSset('zulmat_tg_user', label);
+                LSset('zulmat_tg_id', String(d.user.id || ''));
+                syncAuthUI();
+                if (typeof showToast === 'function') showToast('Telegram tasdiqlandi: ' + label);
+              }
+            } catch (e) {}
+          }, 1500);
+        });
+        if (bSync) bSync.addEventListener('click', () => saveToCloud(false));
+        if (bOut) bOut.addEventListener('click', async () => {
+          LSset('zulmat_tg_user', '');
+          if (fbAuth && curUser) { try { await fbAuth.signOut(); } catch (e) {} }
+          curUser = null;
+          syncAuthUI();
+          if (typeof showToast === 'function') showToast('Akkauntdan chiqildi.');
+        });
+        // Check Telegram Mini App or cached Firebase session silently in background
+        const tgAuto = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+        if (tgAuto && (tgAuto.username || tgAuto.first_name)) {
+          LSset('zulmat_tg_user', tgAuto.username ? ('@' + tgAuto.username) : tgAuto.first_name);
+        }
+        syncAuthUI();
+        setTimeout(() => { ensureFirebase(); }, 1800);
+      })();
 
       // --- Skrinshot Studiyasi (Sozlamalar ichida; ekranda ortiqcha tugma ko'rinmaydi) ---
       (function bindScreenshotStudio() {
@@ -3943,7 +4627,7 @@
 
       const btnGfx = document.getElementById('btn-gfx');
       if (btnGfx) btnGfx.addEventListener('click', () => {
-        const next = state.gfxQuality === 'low' ? 'medium' : (state.gfxQuality === 'medium' ? 'high' : 'low');
+        const next = state.gfxQuality === 'low' ? 'medium' : (state.gfxQuality === 'medium' ? 'high' : (state.gfxQuality === 'high' ? 'ultra' : 'low'));
         applyGraphicsQuality(next);
         Sound.click();
       });
@@ -4135,7 +4819,9 @@
             bDiff.textContent = (lang === 'en' ? 'DIFFICULTY: ' : (lang === 'ru' ? 'СЛОЖНОСТЬ: ' : 'QIYINLIK: ')) + dn;
           }
           if (bGfx) {
-            const gn = state.gfxQuality === 'low' ? (lang === 'en' ? 'LOW' : (lang === 'ru' ? 'НИЗК.' : 'PAST')) : (state.gfxQuality === 'high' ? (lang === 'en' ? 'HIGH' : (lang === 'ru' ? 'ВЫС.' : 'YUQORI')) : (lang === 'en' ? 'MEDIUM' : (lang === 'ru' ? 'СРЕДН.' : "O'RTA")));
+            const gn = state.gfxQuality === 'low' ? (lang === 'en' ? 'LOW' : (lang === 'ru' ? 'НИЗК.' : 'PAST'))
+              : (state.gfxQuality === 'high' ? (lang === 'en' ? 'HIGH (2K)' : (lang === 'ru' ? 'ВЫС. (2K)' : 'YUQORI (2K)'))
+              : (state.gfxQuality === 'ultra' ? 'ULTRA (4K)' : (lang === 'en' ? 'MEDIUM' : (lang === 'ru' ? 'СРЕДН.' : "O'RTA"))));
             bGfx.textContent = (lang === 'en' ? 'GRAPHICS: ' : (lang === 'ru' ? 'ГРАФИКА: ' : 'GRAFIKA: ')) + gn;
           }
           if (bVhs) bVhs.textContent = 'VHS: ' + (state.vhsOn ? (lang === 'en' ? 'ON' : (lang === 'ru' ? 'ВКЛ' : 'YONIQ')) : (lang === 'en' ? 'OFF' : (lang === 'ru' ? 'ВЫКЛ' : "O'CHIQ")));
@@ -4191,16 +4877,22 @@
 
       // --- Smart Monster AI: Line-of-Sight + Hearing + Wall-Corner Steering ---
       function canMonsterDetect(dist, sightRange, wantsSprintNow) {
+        const now = performance.now();
         if (state.hiding) {
+          if (state._lastDirectSightMs && (now - state._lastDirectSightMs) < 1400) {
+            return true;
+          }
           state._smartChaseUntil = 0;
           return false;
         }
-        const now = performance.now();
-        const stealthMult = state.crouching ? 0.6 : 1.0;
-        const lightMult = (state.flashOn && state.battery > 1) ? 1.35 : 0.78;
+        const stealthMult = state.crouching ? 0.55 : 1.0;
+        const lightMult = (state.flashOn && state.battery > 1) ? 1.38 : 0.72;
         const effSight = sightRange * stealthMult * lightMult;
-        const hearR = wantsSprintNow ? 15.5 : (state.crouching ? 2.4 : 4.8);
-        const direct = (dist < hearR) || (dist < effSight && hasLineOfSight(state.monsterPos.x, state.monsterPos.z, state.pos.x, state.pos.z));
+        const isMoving = Boolean(state._playerMoving || wantsSprintNow);
+        const hearR = wantsSprintNow ? 16.5 : (isMoving ? (state.crouching ? 2.2 : 4.8) : 1.3);
+        const hasLos = dist < effSight && hasLineOfSight(state.monsterPos.x, state.monsterPos.z, state.pos.x, state.pos.z);
+        const direct = (dist < hearR) || hasLos;
+        if (hasLos) state._lastDirectSightMs = now;
         if (direct) {
           if (!state.monsterChasing && (!state._lastSpotRoar || now - state._lastSpotRoar > 5000)) {
             state._lastSpotRoar = now;
@@ -4387,7 +5079,7 @@
           if (!b.upperWall && state.zone === 'level0' && pos.y >= 3.6) continue;
           if (b.floor !== undefined && Math.abs((pos.y - (forMonster ? 0 : 1.65)) - b.floor * 4.2) > 2.3) continue;
           if (b.lockerRef && state.hiding && state.hideLocker === b.lockerRef) continue;
-          if (b.ventCeil && state.crouching) continue;
+          if (b.ventCeil && !forMonster && state.crouching) continue;
           const hx = b.halfX !== undefined ? b.halfX : b.half;
           const hz = b.halfZ !== undefined ? b.halfZ : b.half;
           const minX = b.x - hx - radius;
@@ -4427,6 +5119,7 @@
       }
 
       function startKillAnimation() {
+        if (window.__zulmatGojoActive && window.__zulmatGojoActive()) return;
         if (state._photoFreeze) return;
         if (state.killing || state.ended) return;
         state.killing = true; Sound.playVoice('vox_caught', 0.95, 8000);
@@ -4444,6 +5137,14 @@
       }
 
       function finishGame(won) {
+        if (!won && window.__zulmatGojoActive && window.__zulmatGojoActive()) {
+          state.killing = false;
+          state._fallingPit = false;
+          state._fallPitT = 0;
+          if (state.pos && state.pos.y < 1.2) state.pos.y = 1.65;
+          if (typeof showToast === 'function') showToast("Gojo Qobig'i sizni saqlab qoldi!");
+          return;
+        }
         state.killing = false;
         elKillSlashes.classList.remove('active');
         camera.rotation.z = 0;
@@ -4489,10 +5190,13 @@
       }
 
       // --- Tactical Corner Radar Drawing ---
+      const _radarCanvasEl = document.getElementById('radar-canvas');
+      let _radarTick = 0;
       function drawRadar(monsterDist) {
-        const rc = document.getElementById('radar-canvas');
-        if (rc) rc.style.opacity = state.radarOn ? '1' : '0';
+        if (_radarCanvasEl) _radarCanvasEl.style.opacity = state.radarOn ? '1' : '0';
         if (!state.radarOn) return;
+        _radarTick = (_radarTick + 1) & 1;
+        if (_radarTick) return;
         const w = 84, h = 84, cx = 42, cy = 42;
         radarCtx.clearRect(0, 0, w, h);
         // Clean transparent white concentric radar rings + sweep sector
@@ -4682,7 +5386,7 @@
           radarCtx.fill();
         });
 
-        if (state.zone === 'endless' && typeof lEndlessBoxes !== 'undefined') {
+        if ((state.zone === 'levelendless' || state.zone === 'endless') && typeof lEndlessBoxes !== 'undefined') {
           radarCtx.fillStyle = 'rgba(226, 232, 240, 0.36)';
           for (let bi = 0; bi < lEndlessBoxes.length; bi++) {
             const b = lEndlessBoxes[bi];

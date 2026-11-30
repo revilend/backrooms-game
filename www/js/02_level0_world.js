@@ -838,8 +838,7 @@
             const bg = new THREE.Group();
             bg.position.set(sx, UP_Y + 0.92, sz);
             const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 10), new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.55 }));
-            const pt = new THREE.PointLight(0x4ade80, 0.7, 5); pt.position.y = 0.25;
-            bg.add(cyl, pt);
+            bg.add(cyl);
             level0Group.add(bg);
             if (typeof gltfLoader !== 'undefined') {
               gltfLoader.load(REPO_GLB_BASE + 'battery.glb', (gltf) => {
@@ -861,8 +860,6 @@
           } else {
             const ag = new THREE.Group();
             ag.position.set(sx, UP_Y + 0.92, sz);
-            const pt = new THREE.PointLight(0x22d3ee, 0.85, 6);
-            ag.add(pt);
             level0Group.add(ag);
             if (typeof gltfLoader !== 'undefined') {
               gltfLoader.load(REPO_GLB_BASE + 'almond_water.glb', (gltf) => {
@@ -1028,9 +1025,7 @@
           const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.62), noteMat);
           sheet.rotation.x = -Math.PI / 2;
           sheet.rotation.z = (ni * 0.7) % 1.2;
-          const nGlow = new THREE.PointLight(0xfde047, 0.55, 4.5);
-          nGlow.position.y = 0.35;
-          ng.add(sheet, nGlow);
+          ng.add(sheet);
           level0Group.add(ng);
           window.l0LoreNotes.push({ x: nc.x, z: nc.z, mesh: ng, data: LORE_ENTRIES[ni], read: false });
         }
@@ -1246,9 +1241,7 @@
           new THREE.BoxGeometry(0.32, 0.08, 0.14),
           new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.55, metalness: 0.85, roughness: 0.2 })
         );
-        const pt = new THREE.PointLight(0xfacc15, 0.8, 5);
-        pt.position.y = 0.25;
-        g.add(core, pt);
+        g.add(core);
         g.position.set(x, 0.92, z);
         level0Group.add(g);
         if (typeof loadGlbIntoGroup === 'function') {
@@ -1270,9 +1263,7 @@
           new THREE.MeshBasicMaterial({ color: 0xfef08a })
         );
         tip.position.y = 0.20;
-        const pt = new THREE.PointLight(0x4ade80, 0.7, 5);
-        pt.position.y = 0.25;
-        g.add(cyl, tip, pt);
+        g.add(cyl, tip);
         g.position.set(x, 0.92, z);
         level0Group.add(g);
         if (typeof gltfLoader !== 'undefined') {

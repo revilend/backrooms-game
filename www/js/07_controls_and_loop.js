@@ -62,12 +62,102 @@
         renderer.toneMappingExposure = ZLV.applied;
       }
 
+      const _fpsEl = document.getElementById('fps-pill');
+      let _fpsFrames = 0, _fpsLastT = performance.now(), _fpsMin = 999, _fpsSum = 0, _fpsSamples = 0;
+      function _tickFpsMeter() {
+        _fpsFrames++;
+        const now = performance.now();
+        const elap = now - _fpsLastT;
+        if (elap >= 450) {
+          const fps = Math.round((_fpsFrames * 1000) / elap);
+          _fpsFrames = 0;
+          _fpsLastT = now;
+          window.__zulmatFps = fps;
+          if (fps > 0 && fps < _fpsMin) _fpsMin = fps;
+          _fpsSum += fps; _fpsSamples++;
+          window.__zulmatFpsMin = _fpsMin === 999 ? fps : _fpsMin;
+          window.__zulmatFpsAvg = Math.round(_fpsSum / Math.max(1, _fpsSamples));
+          if (_fpsEl) {
+            _fpsEl.textContent = fps + ' FPS';
+            _fpsEl.style.color = fps >= 50 ? '#4ade80' : (fps >= 30 ? '#facc15' : '#f87171');
+          }
+        }
+      }
+      const _elIgChat = document.getElementById('ingame-chat-wrap');
+      const _elStartSkins = document.getElementById('start-skins-panel');
+      const _elScanBtn = document.getElementById('btn-d9-scan');
+      const _elEmpBtn = document.getElementById('btn-d9-emp');
+      const _elFlashStun = document.getElementById('btn-flash-stun');
+      const _elRingBat = document.getElementById('ring-battery');
+      const _elRingStam = document.getElementById('ring-stamina');
+      const _elMetroBoard = document.getElementById('btn-metro-board');
+      const _elD9Hud = document.getElementById('d9-cam-hud');
+      if (_elScanBtn && !_elScanBtn._d9Wired) {
+        _elScanBtn._d9Wired = true;
+        _elScanBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (window.__zulmatTriggerScan) window.__zulmatTriggerScan(); });
+      }
+      if (_elEmpBtn && !_elEmpBtn._d9Wired) {
+        _elEmpBtn._d9Wired = true;
+        _elEmpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (window.__zulmatTriggerEmp) window.__zulmatTriggerEmp(); });
+      }
+      let _lastHudBat = -1, _lastHudStam = -1, _lastStunDim = null;
+      const _allLevelGroups = [
+        level0Group, level1Group, level2Group, level37Group, levelRunGroup,
+        levelFunGroup, level94Group, level922Group, level9Group, level10Group,
+        level11Group, levelEndGroup, level61Group, level3Group, level4Group, level5Group, level6Group, level7Group, level8Group, level188Group, level974Group, level3999Group, level33Group, level36Group, levelShadyGroup, level14Group, level15Group, level22Group, level46Group, levelManilaGroup, levelMirrorGroup
+      ];
+      const _roomLightOffsets = [[0, 0], [1, 0], [0, 1], [-1, 0]];
+      // --- Gojo Infinity Barrier (Admin Shield: visual cyan-violet aura + 3.8m repulsion field) ---
+      const _gojoBarrier = (function() {
+        const g = new THREE.Group();
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(2.45, 2.68, 36), ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.08;
+        const domeMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false });
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(2.65, 20, 14), domeMat);
+        dome.position.y = 1.2;
+        g.add(ring, dome);
+        g.visible = false;
+        scene.add(g);
+        return { g, ring, ringMat, domeMat };
+      })();
+      function _tickGojoBarrier(t) {
+        const active = !!(state.started && !state.ended && state.zone !== 'metro_lobby' && window.__zulmatGojoActive && window.__zulmatGojoActive());
+        _gojoBarrier.g.visible = active;
+        if (!active) return;
+        const px = state.pos.x, py = Math.max(0, state.pos.y - 1.65), pz = state.pos.z;
+        _gojoBarrier.g.position.set(px, py, pz);
+        _gojoBarrier.ring.rotation.z = t * 0.9;
+        let repelled = false;
+        const minR = 3.85;
+        function pushOut(posObj) {
+          if (!posObj || typeof posObj.x !== 'number' || typeof posObj.z !== 'number') return;
+          const dx = posObj.x - px, dz = posObj.z - pz;
+          const d = Math.hypot(dx, dz);
+          if (d < minR) {
+            const nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0;
+            posObj.x = px + nx * minR;
+            posObj.z = pz + nz * minR;
+            repelled = true;
+          }
+        }
+        if (state.monsterPos) pushOut(state.monsterPos);
+        if (window.l0UpperStalker && window.l0UpperStalker.pos) pushOut(window.l0UpperStalker.pos);
+        if (state.zone === 'levelfun' && typeof partygoerPos !== 'undefined') pushOut(partygoerPos);
+        if (state.zone === 'level94' && typeof animationPos !== 'undefined') pushOut(animationPos);
+        _gojoBarrier.ringMat.opacity = repelled ? (0.62 + Math.sin(t * 14) * 0.18) : (0.24 + Math.sin(t * 3.2) * 0.07);
+        _gojoBarrier.domeMat.opacity = repelled ? 0.14 : 0.045;
+        _gojoBarrier.ringMat.color.setHex(repelled ? 0xc084fc : 0x38bdf8);
+      }
       function animate() {
+        _tickFpsMeter();
         requestAnimationFrame(animate);
         try {
         const dt = Math.min(clock.getDelta(), 0.05);
         animT += dt;
         updateLightVariation(dt);
+        _tickGojoBarrier(animT);
         if (typeof dustMotes !== 'undefined' && dustMotes) {
           dustMotes.visible = state.started && !state.ended && state.zone !== 'level7';
           if (dustMotes.visible) {
@@ -88,8 +178,8 @@
           }
         }
 
-        // Flickering Backrooms fluorescent lights
-        for (let i = 0; i < flickLights.length; i++) {
+        // Flickering Backrooms fluorescent lights (Level 0 only)
+        if (state.zone === 'level0') for (let i = 0; i < flickLights.length; i++) {
           const fl = flickLights[i];
           const flick = Math.sin(animT * 9 + fl.phase) * Math.sin(animT * 23 + fl.phase) > 0.88 ? 0.25 : 1.0;
           if (fl.light) fl.light.intensity = 0.34 * flick;
@@ -98,13 +188,8 @@
 
         if (!state.started) {
           if (typeof metroLobbyGroup !== 'undefined' && metroLobbyGroup && !metroLobbyGroup.visible) metroLobbyGroup.visible = true;
-          const _igChat = document.getElementById('ingame-chat-wrap');
-          if (_igChat && !_igChat.classList.contains('hidden')) _igChat.classList.add('hidden');
-          [
-            level0Group, level1Group, level2Group, level37Group, levelRunGroup,
-            levelFunGroup, level94Group, level922Group, level9Group, level10Group,
-            level11Group, levelEndGroup, level61Group, level3Group, level4Group, level5Group, level6Group, level7Group, level8Group, level188Group, level974Group, level3999Group, level33Group, level36Group, levelShadyGroup, level14Group, level15Group, level22Group, level46Group, levelManilaGroup, levelMirrorGroup
-          ].forEach((grp) => { if (grp) grp.visible = false; });
+          if (_elIgChat && !_elIgChat.classList.contains('hidden')) _elIgChat.classList.add('hidden');
+          for (let gi = 0; gi < _allLevelGroups.length; gi++) { const grp = _allLevelGroups[gi]; if (grp && grp.visible) grp.visible = false; }
           if (typeof metroLobbyGroup !== 'undefined' && metroLobbyGroup) {
             metroLobbyGroup.visible = true;
           } else {
@@ -125,25 +210,44 @@
         window.__zulmatNormalizeRigged = function(m, targetH) {
           m.scale.setScalar(1);
           m.position.set(0, 0, 0);
-          m.traverse((o) => {
-            if (o.isMesh || o.isSkinnedMesh) {
-              o.frustumCulled = false;
-              if (o.isSkinnedMesh && typeof o.computeBoundingBox === 'function') {
-                try { o.computeBoundingBox(); } catch (e) {}
-              } else if (o.geometry && !o.geometry.boundingBox) {
-                o.geometry.computeBoundingBox();
+          const measureSkinnedBox = () => {
+            m.updateMatrixWorld(true);
+            const _v = new THREE.Vector3();
+            const box = new THREE.Box3();
+            m.traverse((o) => {
+              if (o.isSkinnedMesh && o.skeleton && typeof o.skeleton.update === 'function') {
+                try { o.skeleton.update(); } catch (e) {}
               }
-            }
-          });
-          m.updateMatrixWorld(true);
-          const box = new THREE.Box3().setFromObject(m);
+              if ((o.isMesh || o.isSkinnedMesh) && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
+                o.frustumCulled = false;
+                const pos = o.geometry.attributes.position;
+                const n = pos.count;
+                if (typeof pos.getX === 'function' && typeof _v.applyMatrix4 === 'function' && typeof box.expandByPoint === 'function') {
+                  const step = Math.max(1, Math.floor(n / 450));
+                  const hasBT = o.isSkinnedMesh && o.skeleton && (typeof o.boneTransform === 'function' || typeof o.applyBoneTransform === 'function');
+                  for (let i = 0; i < n; i += step) {
+                    _v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+                    if (hasBT) {
+                      try {
+                        if (typeof o.boneTransform === 'function') o.boneTransform(i, _v);
+                        else o.applyBoneTransform(i, _v);
+                      } catch (e) {}
+                    }
+                    _v.applyMatrix4(o.matrixWorld);
+                    if (isFinite(_v.x) && isFinite(_v.y) && isFinite(_v.z)) box.expandByPoint(_v);
+                  }
+                }
+              }
+            });
+            if (typeof box.isEmpty !== 'function' || box.isEmpty()) box.setFromObject(m);
+            return box;
+          };
+          const box = measureSkinnedBox();
           const sz = box.getSize(new THREE.Vector3());
           let effH = (isFinite(sz.y) && sz.y > 0.0001) ? sz.y : 1.72;
-          // Never double-multiply by armScale; only recover tiny unposed bounds
-          const sc = Math.min(180, Math.max(0.002, targetH / effH));
+          const sc = Math.min(200, Math.max(0.001, targetH / effH));
           m.scale.setScalar(sc);
-          m.updateMatrixWorld(true);
-          const b2 = new THREE.Box3().setFromObject(m);
+          const b2 = measureSkinnedBox();
           const ctr = b2.getCenter(new THREE.Vector3());
           if (isFinite(ctr.x) && isFinite(b2.min.y) && isFinite(ctr.z)) {
             m.position.set(-ctr.x, -b2.min.y, -ctr.z);
@@ -176,17 +280,28 @@
                 if (mh.skin !== k) return;
                 while (mh.holder.children.length) mh.holder.remove(mh.holder.children[0]);
                 const m = gltf.scene;
-                window.__zulmatNormalizeRigged(m, 1.72);
                 mh.holder.add(m);
                 mh.mixer = null;
-                // Keep character standing still (frozen idle pose) in Characters showcase so it never walks away
-                if (gltf.animations && gltf.animations.length) {
+                const anims = gltf.animations || [];
+                const idleClip = anims.find((a) => /idle|stand|breath/i.test(a.name) && !/t.?pose/i.test(a.name));
+                if (idleClip) {
                   mh.mixer = new THREE.AnimationMixer(m);
-                  const _act = mh.mixer.clipAction(gltf.animations[0]);
+                  const _act = mh.mixer.clipAction(idleClip);
                   _act.play();
-                  _act.paused = true;
-                  mh.mixer.setTime(0);
+                  mh.mixer.update(0.04);
+                } else {
+                  // Lower arms naturally to sides if model is in T-pose / no idle clip
+                  m.traverse((o) => {
+                    if (!o.isBone) return;
+                    const bn = (o.name || '').toLowerCase();
+                    if (/upper.?arm.?l|leftarm|l_upperarm|upper_arm\.l|upper_arm_l/.test(bn) && !/twist|ik|pole|compensation/.test(bn)) {
+                      o.rotation.z = -1.22;
+                    } else if (/upper.?arm.?r|rightarm|r_upperarm|upper_arm\.r|upper_arm_r/.test(bn) && !/twist|ik|pole|compensation/.test(bn)) {
+                      o.rotation.z = 1.22;
+                    }
+                  });
                 }
+                window.__zulmatNormalizeRigged(m, 1.72);
                 mh.ready = true;
               };
               if (mh.cache[k]) { mount(mh.cache[k]); return; }
@@ -208,6 +323,10 @@
             };
             window.__zulmatSetMenuHeroSkin(LSget('zulmat_player_skin') || 'businessman');
           }
+          if (typeof fpBody !== 'undefined') fpBody.update(0);
+          if (typeof almondDrinkAnim !== 'undefined') almondDrinkAnim.update(0);
+          if (typeof fpFlashlight !== 'undefined') fpFlashlight.update(0);
+          if (typeof handheldRadar !== 'undefined') handheldRadar.update(0, animT);
           if (window.__zulmatMenuHero && window.__zulmatMenuHero.group) {
             window.__zulmatMenuHero.group.visible = true;
             // No auto-walk or auto-spin: user drags left/right with finger to inspect front & back!
@@ -217,9 +336,9 @@
           const skPanelOpen = document.getElementById('start-skins-panel');
           if (skPanelOpen && !skPanelOpen.classList.contains('hidden')) {
             // Character showcase camera: unobstructed 3D character on the LEFT, compact selector on the RIGHT
-            camera.position.set(0.35, 1.18, 4.15);
+            camera.position.set(0.25, 1.05, 4.45);
             camera.rotation.order = 'YXZ';
-            camera.lookAt(0.78, 0.92, 1.55);
+            camera.lookAt(0.75, 0.86, 1.55);
           } else {
             const pOff = Math.sin(animT * 0.16) * 0.30;
             camera.position.set(0.35 + pOff * 0.35, 1.52 + Math.sin(animT * 0.6) * 0.015, 4.45 + pOff * 0.12);
@@ -233,6 +352,10 @@
                 if (state.started && !state.paused && !state.ended && state.killing) {
           // --- VISCERAL 3D FIRST-PERSON JUMPSCARE (1.35s, zero-lag) ---
           if (!state._killInit) {
+            if (typeof fpBody !== 'undefined') fpBody.update(0);
+            if (typeof almondDrinkAnim !== 'undefined') almondDrinkAnim.update(0);
+            if (typeof fpFlashlight !== 'undefined') fpFlashlight.update(0);
+            if (typeof handheldRadar !== 'undefined') handheldRadar.update(0, animT);
             state._killInit = true;
             if (Sound && Sound.playSfx) Sound.playSfx('monster_roar', 1.0, { rate: 0.92 });
             if (navigator && navigator.vibrate) { try { navigator.vibrate([140, 35, 220, 40, 320]); } catch (e) {} }
@@ -251,7 +374,7 @@
           const fwdX = -Math.sin(state.yaw);
           const fwdZ = -Math.cos(state.yaw);
           const easeLunge = 1 - Math.pow(1 - prog, 2.4);
-          const lungeDist = 1.22 - easeLunge * 0.66;
+          const lungeDist = 1.58 - easeLunge * 0.46;
           const mx = state.pos.x + fwdX * lungeDist;
           const mz = state.pos.z + fwdZ * lungeDist;
           monsterGroup.position.set(mx, 0.0, mz);
@@ -293,7 +416,7 @@
           }
 
           // Violent FOV snap-zoom (72 -> 48) + harsh strobe light + face-locked camera shake
-          camera.fov = 72 - Math.sin(Math.min(1, prog * 1.45) * Math.PI * 0.5) * 24;
+          camera.fov = 72 - Math.sin(Math.min(1, prog * 1.45) * Math.PI * 0.5) * 14;
           camera.updateProjectionMatrix();
           flashLight.intensity = (Math.sin(kt * 68) > -0.15) ? 2.4 : 0.14;
           elDangerVig.style.opacity = '1';
@@ -305,7 +428,7 @@
           );
           camera.rotation.order = 'YXZ';
           camera.rotation.y = state.yaw + (Math.random() - 0.5) * 0.18;
-          camera.rotation.x = -0.02 + (Math.random() - 0.5) * 0.16;
+          camera.rotation.x = 0.16 + (Math.random() - 0.5) * 0.14;
           camera.rotation.z = Math.sin(kt * 44) * 0.24;
 
           if (kt >= 1.35) {
@@ -422,36 +545,32 @@
           if (state.monsterStunTimer > 0) state.monsterStunTimer = Math.max(0, state.monsterStunTimer - dt);
           if (state.flashStunCd > 0) state.flashStunCd = Math.max(0, state.flashStunCd - dt);
           if (state.flashSurgeT > 0) state.flashSurgeT = Math.max(0, state.flashSurgeT - dt);
-          const _bScan = document.getElementById('btn-d9-scan');
-          if (_bScan && !_bScan._d9Wired) {
-            _bScan._d9Wired = true;
-            _bScan.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (window.__zulmatTriggerScan) window.__zulmatTriggerScan(); });
-          }
-          const _bEmp = document.getElementById('btn-d9-emp');
-          if (_bEmp && !_bEmp._d9Wired) {
-            _bEmp._d9Wired = true;
-            _bEmp.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (window.__zulmatTriggerEmp) window.__zulmatTriggerEmp(); });
-          }
-          const _bs = document.getElementById('btn-flash-stun');
-          if (_bs) _bs.style.opacity = (state.flashStunCd > 0 || state.battery < 15) ? '0.36' : '0.92';
+          const _stunDim = (state.flashStunCd > 0 || state.battery < 15);
+          if (_elFlashStun && _stunDim !== _lastStunDim) { _lastStunDim = _stunDim; _elFlashStun.style.opacity = _stunDim ? '0.36' : '0.92'; }
           flashLight.intensity = state.flashSurgeT > 0 ? 9.5 : ((state.hasFlashlight && state.flashOn && !state.hiding && state.battery > 0) ? (2.2 * lowFlick) : 0);
           if (typeof nearLight !== 'undefined') nearLight.intensity = state.hasFlashlight ? 0.08 : 0.18;
 
-          // Update HUD bars
-          elBatPct.textContent = Math.ceil(state.battery) + '%';
-          elBatFill.style.width = state.battery + '%';
-          const _rBat = document.getElementById('ring-battery');
-          if (_rBat) {
-            _rBat.style.strokeDashoffset = String(157 * (1 - Math.max(0, Math.min(100, state.battery)) / 100));
-            _rBat.style.stroke = state.battery < 22 ? '#ef4444' : (state.battery < 50 ? '#facc15' : '#22c55e');
+          // Update HUD bars only when integer value changes (saves DOM repaints on mobile)
+          const _batInt = Math.ceil(Math.max(0, Math.min(100, state.battery)));
+          if (_batInt !== _lastHudBat) {
+            _lastHudBat = _batInt;
+            elBatPct.textContent = _batInt + '%';
+            elBatFill.style.width = _batInt + '%';
+            if (_elRingBat) {
+              _elRingBat.style.strokeDashoffset = String((157 * (1 - _batInt / 100)).toFixed(1));
+              _elRingBat.style.stroke = _batInt < 22 ? '#ef4444' : (_batInt < 50 ? '#facc15' : '#22c55e');
+            }
           }
-          const _rStam = document.getElementById('ring-stamina');
-          if (_rStam) {
-            _rStam.style.strokeDashoffset = String(157 * (1 - Math.max(0, Math.min(100, state.stamina)) / 100));
-            _rStam.style.stroke = state.stamina < 25 ? '#f97316' : '#22c55e';
+          const _stamInt = Math.ceil(Math.max(0, Math.min(100, state.stamina)));
+          if (_stamInt !== _lastHudStam) {
+            _lastHudStam = _stamInt;
+            elStamPct.textContent = _stamInt + '%';
+            elStamFill.style.width = _stamInt + '%';
+            if (_elRingStam) {
+              _elRingStam.style.strokeDashoffset = String((157 * (1 - _stamInt / 100)).toFixed(1));
+              _elRingStam.style.stroke = _stamInt < 25 ? '#f97316' : '#22c55e';
+            }
           }
-          elStamPct.textContent = Math.ceil(state.stamina) + '%';
-          elStamFill.style.width = state.stamina + '%';
           if (state.battery < 20 && !state._lowBatSpoken) {
             state._lowBatSpoken = true;
             Sound.playVoice('vox_battery_low', 0.9, 45000);
@@ -459,14 +578,15 @@
             state._lowBatSpoken = false;
           }
           if (state.zone !== 'level37' && state.zone !== 'level922' && state.zone !== 'level94') {
+            const eyeH = state.crouching ? 0.92 : 1.65;
+            const maxStepY = (state.pos.y - eyeH) + 0.78;
             let floorY = 0;
             for (let pi = 0; pi < walkPlatforms.length; pi++) {
               const wp = walkPlatforms[pi];
               if (wp.zone === state.zone && state.pos.x >= wp.minX && state.pos.x <= wp.maxX && state.pos.z >= wp.minZ && state.pos.z <= wp.maxZ) {
-                if (wp.topY > floorY) floorY = wp.topY;
+                if (wp.topY <= maxStepY && wp.topY > floorY) floorY = wp.topY;
               }
             }
-            const eyeH = state.crouching ? 0.92 : 1.65;
             const tgtY = floorY + eyeH;
             if (!state.onGround || state.velY > 0 || state.pos.y > tgtY + 0.08) {
               state.velY -= 19.5 * dt;
@@ -490,7 +610,7 @@
             elInteractBtn.classList.add('visible');
             elInteractLbl.textContent = (window.__zulmatLang === 'en' ? 'READ NOTE (E)' : (window.__zulmatLang === 'ru' ? 'ЧИТАТЬ ЗАПИСКУ (E)' : "XATNI O'QISH (E)"));
           }
-          const _mbp = document.getElementById('btn-metro-board'); if (_mbp && state.zone !== 'metro_lobby') _mbp.classList.add('hidden');
+          if (_elMetroBoard && state.zone !== 'metro_lobby' && !_elMetroBoard.classList.contains('hidden')) _elMetroBoard.classList.add('hidden');
           if (state.zone !== 'metro_lobby' && state.zone !== 'level61' && state.zone !== 'level3999' && state.zone !== 'level94') {
             const curTh = LEVEL_THEMES[state.currentLevel] || LEVEL_THEMES[0];
             const baseHemi = (state.currentLevel === 6 || state.currentLevel === 8) ? 0.08 : Math.min(0.42, (curTh.hemiInt || 0.45) * 0.72);
@@ -510,10 +630,9 @@
             const cellStep = 14;
             const gx = Math.round(state.pos.x / cellStep);
             const gz = Math.round(state.pos.z / cellStep);
-            const offsets = [[0, 0], [1, 0], [0, 1], [-1, 0]];
             for (let li = 0; li < roomLightPool.length; li++) {
-              const lx = (gx + offsets[li][0]) * cellStep;
-              const lz = (gz + offsets[li][1]) * cellStep;
+              const lx = (gx + _roomLightOffsets[li][0]) * cellStep;
+              const lz = (gz + _roomLightOffsets[li][1]) * cellStep;
               const lp = Math.sin(lx * 0.075) * Math.cos(lz * 0.075) + 0.42 * Math.sin(lx * 0.15 + lz * 0.11);
               const rl = roomLightPool[li];
               rl.color.setHex(curTh.hemiSky || 0xfff5d6);
@@ -1742,6 +1861,7 @@
           }
 
           if (state.zone === 'levelfun') {
+            if (window.__zulmatSpinCarousels) { for (let ci = 0; ci < window.__zulmatSpinCarousels.length; ci++) { const c = window.__zulmatSpinCarousels[ci]; if (c && c.group) c.group.rotation.y += dt * (c.speed || 0.45); } }
             // --- LEVEL FUN =) (Floating Balloons, Creepy Detuned Birthday Music Box, 10 Gift Boxes & Yellow Partygoer =)) ---
             for (let i = 0; i < lFunBalloons.length; i++) {
               const b = lFunBalloons[i];
@@ -2192,13 +2312,12 @@
               state.hasFlashlight = true;
               state.flashOn = true;
               if (btnFlash) { btnFlash.style.display = ''; btnFlash.classList.add('on'); }
-              if (state.zone !== 'endless') {
-                const _dh = document.getElementById('d9-cam-hud'); if (_dh) _dh.classList.add('hidden');
-                const _ds = document.getElementById('btn-d9-scan'); if (_ds) _ds.classList.add('hidden');
-                const _de = document.getElementById('btn-d9-emp'); if (_de) _de.classList.add('hidden');
+              if (state.zone !== 'endless' && state.zone !== 'levelendless') {
+                if (_elD9Hud) _elD9Hud.classList.add('hidden');
+                if (_elScanBtn) _elScanBtn.classList.add('hidden');
+                if (_elEmpBtn) _elEmpBtn.classList.add('hidden');
               }
-              const _bfs1 = document.getElementById('btn-flash-stun');
-              if (_bfs1) _bfs1.style.display = '';
+              if (_elFlashStun) _elFlashStun.style.display = '';
               Sound.pickup();
               elHudObj.textContent = 'Level 0 • Chiqish eshigini toping';
               showToast("Fonar olindi! Yoqish: F • Chaqnatish: G");
@@ -2287,17 +2406,22 @@
 
           // --- Upgraded Stalker ("SOYA") AI: Flashlight, Crouch Stealth, Sprint Hearing & Investigation ---
           const dMon = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-          const stealthMult = state.crouching ? 0.6 : 1.0;
-          const lightMult = (state.flashOn && state.battery > 1) ? 1.35 : 0.78;
+          const nowMs = performance.now();
+          state._playerMoving = len > 0.05;
+          const stealthMult = state.crouching ? 0.55 : 1.0;
+          const lightMult = (state.flashOn && state.battery > 1) ? 1.38 : 0.72;
           const effSight = cfg.sight * stealthMult * lightMult;
-          const hearDist = wantsSprint ? 16.0 : (len > 0.05 && !state.crouching ? 4.8 : 0);
+          const hearDist = wantsSprint ? 16.5 : (len > 0.05 && !state.crouching ? 4.8 : 0);
           const hearsPlayer = !state.hiding && hearDist > 0 && dMon < hearDist;
           const seesPlayer = !state.hiding && dMon < effSight && hasLineOfSight(state.monsterPos.x, state.monsterPos.z, state.pos.x, state.pos.z);
+          if (seesPlayer) state._lastDirectSightMs = nowMs;
+          const caughtHiding = state.hiding && state._lastDirectSightMs && (nowMs - state._lastDirectSightMs) < 1400;
 
-          if (seesPlayer || hearsPlayer) {
+          if (seesPlayer || hearsPlayer || caughtHiding) {
+            state._monSearchT = 0;
             if (!state.monsterChasing) {
               state.monsterChasing = true;
-              state._monInvestigateT = 5.5;
+              state._monInvestigateT = 6.0;
               showToast('SOYA SIZNI SEZDI! YUGURING YOKI YASHIRINING!', true);
               if (Sound && Sound.playSfx3D) Sound.playSfx3D('monster_roar', state.monsterPos.x, 1.5, state.monsterPos.z, 0.92);
               if (monsterWalkAct && monsterRunAct) {
@@ -2305,24 +2429,27 @@
                 monsterRunAct.play();
               }
             } else {
-              state._monInvestigateT = 5.5;
+              state._monInvestigateT = 6.0;
             }
             if (!state.monsterTarget) state.monsterTarget = new THREE.Vector3();
             state.monsterTarget.set(state.pos.x, 0, state.pos.z);
             state._monFarT = 0;
           } else if (state.monsterChasing) {
-            // Keep hunting toward last known position until reached or investigation timer expires
             state._monInvestigateT = Math.max(0, (state._monInvestigateT || 0) - dt);
             const dT = Math.hypot(state.monsterTarget.x - state.monsterPos.x, state.monsterTarget.z - state.monsterPos.z);
             if (dT < 1.35 || state._monInvestigateT <= 0 || state.hiding) {
               state.monsterChasing = false;
+              state._monSearchT = 3.2;
               if (Sound && Sound.playSfx3D && dMon < 24) Sound.playSfx3D('monster_growl', state.monsterPos.x, 1.5, state.monsterPos.z, 0.78);
-              pickMonsterPatrolTarget();
               if (monsterWalkAct && monsterRunAct) {
                 monsterRunAct.stop();
                 monsterWalkAct.play();
               }
             }
+          } else if (state._monSearchT > 0) {
+            state._monSearchT = Math.max(0, state._monSearchT - dt);
+            state.monsterYaw = (state.monsterYaw || 0) + Math.sin(animT * 2.8) * dt * 1.9;
+            if (state._monSearchT <= 0) pickMonsterPatrolTarget();
           } else {
             // Stalker Director: if monster drifts >38m away for 18s, quietly relocate out-of-sight nearby
             if (dMon > 38) {
@@ -2349,7 +2476,9 @@
           const mDx = state.monsterTarget.x - state.monsterPos.x;
           const mDz = state.monsterTarget.z - state.monsterPos.z;
           const mDistT = Math.hypot(mDx, mDz);
-          if (mDistT < 1.1) {
+          if (state._monSearchT > 0 && !state.monsterChasing) {
+            // Sweeping the area for 3.2s after losing player
+          } else if (mDistT < 1.1) {
             pickMonsterPatrolTarget();
           } else {
             const lvlMult = (LEVEL_THEMES[state.currentLevel] ? LEVEL_THEMES[state.currentLevel].speedMult : 1.0);

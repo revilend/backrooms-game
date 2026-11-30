@@ -245,6 +245,16 @@
             gltfLoader.load(REPO_GLB_BASE + glbFile, (gltf) => {
               try {
                 const mdl = gltf.scene;
+                const _cAnims = gltf.animations || [];
+                const _cIdle = _cAnims.find((a) => /idle|stand|breath/i.test(a.name) && !/t.?pose/i.test(a.name));
+                if (!_cIdle) {
+                  mdl.traverse((o) => {
+                    if (!o.isBone) return;
+                    const bn = (o.name || '').toLowerCase();
+                    if (/upper.?arm.?l|leftarm|l_upperarm|upper_arm\.l|upper_arm_l/.test(bn) && !/twist|ik|pole|compensation/.test(bn)) o.rotation.z = -1.22;
+                    else if (/upper.?arm.?r|rightarm|r_upperarm|upper_arm\.r|upper_arm_r/.test(bn) && !/twist|ik|pole|compensation/.test(bn)) o.rotation.z = 1.22;
+                  });
+                }
                 if (window.__zulmatNormalizeRigged) {
                   window.__zulmatNormalizeRigged(mdl, 1.75);
                 } else {
@@ -1234,8 +1244,8 @@
       const fpBody = (function() {
         const root = new THREE.Group();
         const glbWrap = new THREE.Group();
-        // Shift slightly behind camera eye (+Z in local Three.js space) so forward view stays 100% clear
-        glbWrap.position.set(0, 0, 0.24);
+        // Shift behind camera eye (+Z in local Three.js space) so forward view stays 100% clear
+        glbWrap.position.set(0, -0.05, 0.36);
         glbWrap.rotation.y = Math.PI;
         glbWrap.visible = false;
         const fpShadow = makeContactShadow(0.56, 0.56);
@@ -1245,7 +1255,7 @@
         scene.add(root);
 
         let mixer = null, walkAct = null, glbLoaded = false, loadedSkinId = null;
-        let rArmBone = null, rForeBone = null, rHandBone = null, lHandBone = null, lThighBone = null, rThighBone = null, lShinBone = null, rShinBone = null, lArmBone = null, fpWalkPhase = 0;
+        let rArmBone = null, rForeBone = null, rHandBone = null, lHandBone = null, lThighBone = null, rThighBone = null, lShinBone = null, rShinBone = null, lArmBone = null, fpWalkPhase = 0, rArmRestZ = 0, rForeRestX = 0, lThighRestX = 0, rThighRestX = 0, lShinRestX = 0, rShinRestX = 0, lArmRestX = 0, rArmRestX = 0, smoothSpd = 0;
         window.__zulmatGetGlbHand = () => rHandBone ? { hand: rHandBone, arm: rArmBone, fore: rForeBone } : null;
         window.__zulmatGetGlbLeftHand = () => lHandBone ? { hand: lHandBone } : null;
         function ensureGlbBody() {
@@ -1274,6 +1284,23 @@
           gltfLoader.load(REPO_GLB_BASE + skinFile, (gltf) => {
             try {
               const mdl = gltf.scene;
+              const _fpAnims = gltf.animations || [];
+              const _fpIdle = _fpAnims.find((a) => /idle|stand|breath/i.test(a.name) && !/t.?pose/i.test(a.name));
+              const _fpWalk = _fpAnims.find((a) => !/t.?pose/i.test(a.name)) || null;
+              if (_fpIdle) {
+                mixer = new THREE.AnimationMixer(mdl);
+                walkAct = mixer.clipAction(_fpWalk || _fpIdle);
+                walkAct.play();
+                mixer.update(0.04);
+                walkAct.paused = true;
+              } else {
+                mdl.traverse((o) => {
+                  if (!o.isBone) return;
+                  const bnl = (o.name || '').toLowerCase();
+                  if (/upper.?arm.?l|leftarm|l_upperarm|upper_arm\.l|upper_arm_l/.test(bnl) && !/twist|ik|pole|compensation/.test(bnl)) o.rotation.z = -1.22;
+                  else if (/upper.?arm.?r|rightarm|r_upperarm|upper_arm\.r|upper_arm_r/.test(bnl) && !/twist|ik|pole|compensation/.test(bnl)) o.rotation.z = 1.22;
+                });
+              }
               if (window.__zulmatNormalizeRigged) window.__zulmatNormalizeRigged(mdl, 1.70);
               mdl.traverse((o) => {
                 if (o.isMesh || o.isSkinnedMesh) {
@@ -1286,18 +1313,19 @@
                   if (!rHandBone && /(righthand|hand[._]r|wrist[._]r)/i.test(bn) && !/(thumb|index|middle|ring|pinky|finger)/i.test(bn)) rHandBone = o;
                   else if (!lHandBone && /(lefthand|hand[._]l|wrist[._]l)/i.test(bn) && !/(thumb|index|middle|ring|pinky|finger)/i.test(bn)) lHandBone = o;
                   else if (!rForeBone && /(rightforearm|forearm_r|lowerarm_r)/i.test(bn)) rForeBone = o;
-                  else if (!rArmBone && /(rightarm|upperarm_r|arm_r|upper_arm[._]r)/i.test(bn) && !/fore/i.test(bn)) rArmBone = o;
-                  else if (!lArmBone && /(leftarm|upperarm_l|arm_l|upper_arm[._]l)/i.test(bn) && !/fore/i.test(bn)) lArmBone = o;
-                  else if (!lThighBone && /(leftupleg|thigh[._]l|upperleg[._]l|hip[._]l)/i.test(bn)) lThighBone = o;
-                  else if (!rThighBone && /(rightupleg|thigh[._]r|upperleg[._]r|hip[._]r)/i.test(bn)) rThighBone = o;
-                  else if (!lShinBone && /(leftleg|shin[._]l|calf[._]l|lowerleg[._]l)/i.test(bn) && !/upleg|upper/i.test(bn)) lShinBone = o;
-                  else if (!rShinBone && /(rightleg|shin[._]r|calf[._]r|lowerleg[._]r)/i.test(bn) && !/upleg|upper/i.test(bn)) rShinBone = o;
+                  else if (!rArmBone && /(rightarm|upperarm_r|arm_r|upper_arm[._]r|r_upperarm)/i.test(bn) && !/fore|twist|ik/i.test(bn)) rArmBone = o;
+                  else if (!lArmBone && /(leftarm|upperarm_l|arm_l|upper_arm[._]l|l_upperarm)/i.test(bn) && !/fore|twist|ik/i.test(bn)) lArmBone = o;
+                  else if (!lThighBone && /(left.?up.?leg|up.?leg[._ ]?l|thigh[._ ]?l|l[._ ]?thigh|upper.?leg[._ ]?l|l[._ ]?upper.?leg|hip[._ ]?l|l[._ ]?hip|l[._ ]?upleg|thighl|uplegl)/i.test(bn) && !/twist|ik|pole|toe|foot/i.test(bn)) lThighBone = o;
+                  else if (!rThighBone && /(right.?up.?leg|up.?leg[._ ]?r|thigh[._ ]?r|r[._ ]?thigh|upper.?leg[._ ]?r|r[._ ]?upper.?leg|hip[._ ]?r|r[._ ]?hip|r[._ ]?upleg|thighr|uplegr)/i.test(bn) && !/twist|ik|pole|toe|foot/i.test(bn)) rThighBone = o;
+                  else if (!lShinBone && /(left.?leg|shin[._ ]?l|l[._ ]?shin|calf[._ ]?l|l[._ ]?calf|lower.?leg[._ ]?l|l[._ ]?lower.?leg|knee[._ ]?l|l[._ ]?knee|leg[._ ]?l|l[._ ]?leg|shinl|calfl)/i.test(bn) && !/up|thigh|hip|twist|ik|pole|toe|foot/i.test(bn)) lShinBone = o;
+                  else if (!rShinBone && /(right.?leg|shin[._ ]?r|r[._ ]?shin|calf[._ ]?r|r[._ ]?calf|lower.?leg[._ ]?r|r[._ ]?lower.?leg|knee[._ ]?r|r[._ ]?knee|leg[._ ]?r|r[._ ]?leg|shinr|calfr)/i.test(bn) && !/up|thigh|hip|twist|ik|pole|toe|foot/i.test(bn)) rShinBone = o;
                 }
               });
+              rArmRestZ = rArmBone ? rArmBone.rotation.z : 0; rForeRestX = rForeBone ? rForeBone.rotation.x : 0; lThighRestX = lThighBone ? lThighBone.rotation.x : 0; rThighRestX = rThighBone ? rThighBone.rotation.x : 0; lShinRestX = lShinBone ? lShinBone.rotation.x : 0; rShinRestX = rShinBone ? rShinBone.rotation.x : 0; lArmRestX = lArmBone ? lArmBone.rotation.x : 0; rArmRestX = rArmBone ? rArmBone.rotation.x : 0;
               glbWrap.add(mdl);
-              if (gltf.animations && gltf.animations.length) {
+              if (!mixer && _fpWalk) {
                 mixer = new THREE.AnimationMixer(mdl);
-                walkAct = mixer.clipAction(gltf.animations[0]);
+                walkAct = mixer.clipAction(_fpWalk);
                 walkAct.play();
                 walkAct.paused = true;
               }
@@ -1308,7 +1336,7 @@
 
         let prevX = 0, prevZ = 0, hasPrev = false;
         function update(dt) {
-          root.visible = state.started && !state.hiding && !state.ended && state.zone !== 'levelendless_hide';
+          root.visible = state.started && !state.hiding && !state.ended && state.zone !== 'levelendless_hide' && state.trainAnim !== 'departing';
           if (!root.visible) { hasPrev = false; return; }
           ensureGlbBody();
           const vx = hasPrev && dt > 0.0005 ? (state.pos.x - prevX) / dt : 0;
@@ -1320,12 +1348,14 @@
           root.position.set(state.pos.x, groundY, state.pos.z);
           root.rotation.y = state.yaw;
 
-          // Show real 3D GLB body when looking down OR when raising GLB right arm to hold Radar
+          // Show real 3D GLB body ONLY when looking well down at feet OR raising right arm to hold Radar
           const radarActive = (state.radarTimer > 0);
-          glbWrap.visible = glbLoaded && (state.pitch < -0.14 || radarActive);
+          glbWrap.visible = glbLoaded && (state.pitch < -0.58 || radarActive);
           glbWrap.scale.y = state.crouching ? 0.62 : 1.0;
 
-          const spd = Math.hypot(vx, vz);
+          const rawSpd = Math.hypot(vx, vz);
+          smoothSpd = smoothSpd * 0.55 + rawSpd * 0.45;
+          const spd = smoothSpd;
           if (mixer && walkAct) {
             if (spd > 0.25) {
               walkAct.paused = false;
@@ -1336,29 +1366,32 @@
             mixer.update(dt);
           }
           // Procedural leg/arm stride swing so looking down ALWAYS shows real footsteps on all 10 skins
-          if (spd > 0.25) {
-            fpWalkPhase += dt * (spd > 5.0 ? 11.2 : 7.8);
-            const sw = Math.sin(fpWalkPhase) * (spd > 5.0 ? 0.56 : 0.42);
-            if (lThighBone) lThighBone.rotation.x = sw;
-            if (rThighBone) rThighBone.rotation.x = -sw;
-            if (lShinBone) lShinBone.rotation.x = Math.max(0, -sw * 0.72);
-            if (rShinBone) rShinBone.rotation.x = Math.max(0, sw * 0.72);
-            if (lArmBone) lArmBone.rotation.x = -sw * 0.45;
-            if (rArmBone && !radarActive) rArmBone.rotation.x = sw * 0.45;
-            glbWrap.position.y = Math.abs(Math.sin(fpWalkPhase)) * 0.055;
+          if (spd > 0.20) {
+            fpWalkPhase += dt * (spd > 5.0 ? 11.5 : 8.2);
+            const sw = Math.sin(fpWalkPhase) * (spd > 5.0 ? 0.62 : 0.48);
+            if (lThighBone) lThighBone.rotation.x = lThighRestX + sw;
+            if (rThighBone) rThighBone.rotation.x = rThighRestX - sw;
+            if (lShinBone) lShinBone.rotation.x = lShinRestX + Math.max(0, -sw * 0.78);
+            if (rShinBone) rShinBone.rotation.x = rShinRestX + Math.max(0, sw * 0.78);
+            if (lArmBone) lArmBone.rotation.x = lArmRestX - sw * 0.45;
+            if (rArmBone && !radarActive) rArmBone.rotation.x = rArmRestX + sw * 0.45;
+            glbWrap.position.y = -0.05 + Math.abs(Math.sin(fpWalkPhase)) * 0.055;
           } else {
-            if (lThighBone) lThighBone.rotation.x *= 0.82;
-            if (rThighBone) rThighBone.rotation.x *= 0.82;
-            if (lShinBone) lShinBone.rotation.x *= 0.82;
-            if (rShinBone) rShinBone.rotation.x *= 0.82;
-            if (lArmBone) lArmBone.rotation.x *= 0.82;
-            if (rArmBone && !radarActive) rArmBone.rotation.x *= 0.82;
-            glbWrap.position.y *= 0.82;
+            if (lThighBone) lThighBone.rotation.x += (lThighRestX - lThighBone.rotation.x) * 0.22;
+            if (rThighBone) rThighBone.rotation.x += (rThighRestX - rThighBone.rotation.x) * 0.22;
+            if (lShinBone) lShinBone.rotation.x += (lShinRestX - lShinBone.rotation.x) * 0.22;
+            if (rShinBone) rShinBone.rotation.x += (rShinRestX - rShinBone.rotation.x) * 0.22;
+            if (lArmBone) lArmBone.rotation.x += (lArmRestX - lArmBone.rotation.x) * 0.22;
+            if (rArmBone && !radarActive) rArmBone.rotation.x += (rArmRestX - rArmBone.rotation.x) * 0.22;
+            glbWrap.position.y += (-0.05 - glbWrap.position.y) * 0.22;
           }
           if (radarActive && rArmBone) {
             rArmBone.rotation.x = -0.95;
             rArmBone.rotation.z = -0.18;
             if (rForeBone) rForeBone.rotation.x = -0.55;
+          } else if (rArmBone && !mixer) {
+            rArmBone.rotation.z = rArmRestZ;
+            if (rForeBone) rForeBone.rotation.x = rForeRestX;
           }
         }
         return { update };
@@ -1583,6 +1616,11 @@
               root.rotation.set(-0.35, Math.PI, 0);
               gh.hand.add(root);
             }
+          }
+          if (!state.started || state.ended || state.killing) {
+            lift = 0;
+            root.visible = false;
+            return;
           }
           lift += ((active ? 1 : 0) - lift) * Math.min(1, dt * 8.5);
           root.visible = lift > 0.03;
