@@ -117,6 +117,17 @@
     <div id="voice-subtitle" class="hidden" style="position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:48;max-width:min(560px,86vw);padding:8px 16px;border-radius:10px;background:rgba(4,6,12,0.82);border:1px solid rgba(255,255,255,0.16);color:#f8fafc;font-size:13px;font-weight:700;text-align:center;line-height:1.4;text-shadow:0 1px 3px #000;pointer-events:none;"></div>
 
     <!-- Bottom Inventory Bar (Almond Water, Spare Battery, Keys, VHS) -->
+    <!-- Admin Playable Monster Mode HUD & Live Player Hunter Map (revilend09 only) -->
+    <div id="admin-hunter-wrap" class="hidden" style="position:fixed;top:52px;right:14px;z-index:46;background:rgba(10,4,10,0.82);border:1.5px solid rgba(239,68,68,0.65);border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 0 18px rgba(239,68,68,0.3);">
+      <div style="font-size:9.5px;font-weight:900;color:#f87171;letter-spacing:0.08em;">OVCHI XARITASI</div>
+      <canvas id="admin-hunter-map" width="124" height="124" style="border-radius:50%;background:rgba(24,6,12,0.92);border:1px solid rgba(239,68,68,0.45);"></canvas>
+      <div id="admin-hunter-txt" style="font-size:9.5px;color:#fecaca;font-weight:700;text-align:center;">O'yinchilar: 0</div>
+    </div>
+    <div id="admin-mon-bar" class="hidden" style="position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:46;display:flex;flex-direction:column;gap:8px;">
+      <button id="btn-mon-roar" type="button" style="width:58px;height:58px;border-radius:50%;border:2px solid #ef4444;background:rgba(127,29,29,0.88);color:#fff;font-size:10px;font-weight:900;cursor:pointer;box-shadow:0 0 14px rgba(239,68,68,0.45);">NA'RA</button>
+      <button id="btn-mon-catch" type="button" style="width:58px;height:58px;border-radius:50%;border:2px solid #f59e0b;background:rgba(120,53,15,0.88);color:#fef08a;font-size:10px;font-weight:900;cursor:pointer;box-shadow:0 0 14px rgba(245,158,11,0.45);">HUJUM</button>
+      <button id="btn-mon-dash" type="button" style="width:58px;height:58px;border-radius:50%;border:2px solid #a855f7;background:rgba(88,28,135,0.88);color:#f3e8ff;font-size:9.5px;font-weight:900;cursor:pointer;box-shadow:0 0 14px rgba(168,85,247,0.45);">TEZLIK</button>
+    </div>
     <div id="inv-bar">
       <button class="inv-slot empty" id="inv-slot-almond" type="button" title="Bodom suvi ichish (1)">
         <img class="inv-glb-img" id="inv-img-almond" alt="Bodom suvi" />
@@ -175,6 +186,9 @@
         </button>
         <button class="act-btn d9-tool-btn d9-emp-btn hidden" id="btn-d9-emp" type="button" title="EMP Zarba (X)">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </button>
+        <button class="act-btn hidden" id="btn-inv-use" type="button" title="Ishlatish" style="position:fixed;right:max(142px,calc(env(safe-area-inset-right) + 142px));bottom:max(78px,calc(env(safe-area-inset-bottom) + 78px));z-index:34;width:62px;height:62px;border-radius:50%;flex-direction:column;gap:2px;border:2px solid rgba(250,204,21,0.85);background:rgba(15,23,42,0.86);box-shadow:0 0 18px rgba(250,204,21,0.32);">
+          <span id="btn-inv-use-lbl" style="font-size:10px;font-weight:900;letter-spacing:0.04em;color:#fde047;">ISHLATISH</span>
         </button>
         <button class="act-btn on" id="btn-flash" type="button" title="Fonar (F)">
           <svg class="act-ring-svg" viewBox="0 0 58 58"><circle class="act-ring-bg" cx="29" cy="29" r="25"/><circle class="act-ring-fg" id="ring-battery" cx="29" cy="29" r="25"/></svg>
@@ -286,7 +300,6 @@
         </div>
         <div class="start-glass-stack hidden" id="start-settings-panel">
           <button class="start-glass-link" id="btn-ss-lang" type="button">TIL: O'ZBEKCHA</button>
-          <button class="start-glass-link" id="btn-ss-diff" type="button">QIYINLIK: O'RTA</button>
           <button class="start-glass-link" id="btn-ss-gfx" type="button">GRAFIKA: O'RTA</button>
           <button class="start-glass-link" id="btn-ss-vhs" type="button">VHS: O'CHIQ</button>
           <button class="start-glass-link" id="btn-ss-sound" type="button">OVOZ: YONIQ</button>
@@ -312,7 +325,7 @@
         </div>
         <div id="auth-logged-btns" class="hidden" style="display:flex;gap:6px;">
           <button id="btn-auth-sync" type="button" style="flex:1;padding:7px;border-radius:8px;font-size:11px;font-weight:800;background:rgba(34,197,94,0.22);border:1px solid rgba(74,222,128,0.45);color:#86efac;cursor:pointer;">Cloud Saqlash</button>
-          <button id="btn-auth-logout" type="button" style="padding:7px 10px;border-radius:8px;font-size:11px;font-weight:800;background:rgba(248,113,113,0.18);border:1px solid rgba(248,113,113,0.45);color:#fecaca;cursor:pointer;">Chiqish</button>
+          <button id="btn-auth-logout" type="button" style="padding:7px 10px;border-radius:8px;font-size:11px;font-weight:800;background:rgba(248,113,113,0.18);border:1px solid rgba(248,113,113,0.45);color:#fecaca;cursor:pointer;">Chiqish / Alishtirish</button>
         </div>
       </div>
       <button id="btn-hd-corner" type="button" title="HD / 2K Resurslar" style="position:fixed;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:24;width:42px;height:42px;border-radius:12px;background:rgba(10,15,28,0.38);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.24);color:#f8fafc;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.35);">
@@ -349,12 +362,12 @@
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%;">
           <button class="diff-btn active" id="btn-skin-businessman" type="button" style="padding:6px 4px;font-size:10.5px;">Sardor</button>
-          <button class="diff-btn" id="btn-skin-tvman" type="button" style="padding:6px 4px;font-size:10.5px;">Signal-09</button>
+          <button class="diff-btn" id="btn-skin-tvman" type="button" style="padding:6px 4px;font-size:10.5px;">TV Man</button>
           <button class="diff-btn" id="btn-skin-casual" type="button" style="padding:6px 4px;font-size:10.5px;">Timur</button>
           <button class="diff-btn" id="btn-skin-man" type="button" style="padding:6px 4px;font-size:10.5px;">Jasur</button>
           <button class="diff-btn" id="btn-skin-girl" type="button" style="padding:6px 4px;font-size:10.5px;">Madina</button>
-          <button class="diff-btn" id="btn-skin-hazmat" type="button" style="padding:6px 4px;font-size:10.5px;">Agent K-7</button>
-          <button class="diff-btn" id="btn-skin-survivor" type="button" style="padding:6px 4px;font-size:10.5px;">Bekzod</button>
+          <button class="diff-btn" id="btn-skin-hazmat" type="button" style="padding:6px 4px;font-size:10.5px;">Hazmat K-7</button>
+          <button class="diff-btn" id="btn-skin-survivor" type="button" style="padding:6px 4px;font-size:10.5px;">Sevara</button>
           <button class="diff-btn" id="btn-skin-anime_boy" type="button" style="padding:6px 4px;font-size:10.5px;">Ren</button>
           <button class="diff-btn" id="btn-skin-anime_girl" type="button" style="padding:6px 4px;font-size:10.5px;">Kira</button>
           <button class="diff-btn" id="btn-skin-fashion_girl" type="button" style="padding:6px 4px;font-size:10.5px;">Lola</button>
@@ -494,19 +507,24 @@
             <span style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:#7dd3fc;">SKRINSHOT SAHNALARI</span>
             <button class="diff-btn" id="btn-ss-clean-hud" type="button" style="width:auto;padding:4px 9px;font-size:10.5px;">HUD: Ko'rinsin</button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">
-            <button class="diff-btn ss-scene-btn" data-ss="metro" type="button" style="padding:7px 4px;font-size:10.5px;">Metro</button>
-            <button class="diff-btn ss-scene-btn" data-ss="lvl0" type="button" style="padding:7px 4px;font-size:10.5px;">Level 0</button>
-            <button class="diff-btn ss-scene-btn" data-ss="lvl37" type="button" style="padding:7px 4px;font-size:10.5px;">Pool</button>
-            <button class="diff-btn ss-scene-btn" data-ss="monster" type="button" style="padding:7px 4px;font-size:10.5px;">Maxluq</button>
-            <button class="diff-btn ss-scene-btn" data-ss="online" type="button" style="padding:7px 4px;font-size:10.5px;">Onlayn</button>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
+            <button class="diff-btn ss-scene-btn" data-ss="lvl0" type="button" style="padding:6px 3px;font-size:10px;">Pitfalls 0</button>
+            <button class="diff-btn ss-scene-btn" data-ss="lvl1" type="button" style="padding:6px 3px;font-size:10px;">Garaj 1</button>
+            <button class="diff-btn ss-scene-btn" data-ss="lvl2" type="button" style="padding:6px 3px;font-size:10px;">Quvur 2</button>
+            <button class="diff-btn ss-scene-btn" data-ss="lvl37" type="button" style="padding:6px 3px;font-size:10px;">Pool 37</button>
+            <button class="diff-btn ss-scene-btn" data-ss="lvlfun" type="button" style="padding:6px 3px;font-size:10px;">Level Fun</button>
+            <button class="diff-btn ss-scene-btn" data-ss="lvlend" type="button" style="padding:6px 3px;font-size:10px;">The End</button>
+            <button class="diff-btn ss-scene-btn" data-ss="lvl188" type="button" style="padding:6px 3px;font-size:10px;">Hovli 188</button>
+            <button class="diff-btn ss-scene-btn" data-ss="metro" type="button" style="padding:6px 3px;font-size:10px;">Metro</button>
           </div>
           <div style="display:flex;gap:6px;margin-top:6px;">
             <button class="diff-btn" id="btn-ss-diag" type="button" style="flex:1;padding:6px 8px;font-size:10.5px;border-color:rgba(74,222,128,0.45);color:#86efac;">Diagnostika</button>
             <button class="diff-btn" id="btn-ss-bot" type="button" style="flex:1;padding:6px 8px;font-size:10.5px;border-color:rgba(250,204,21,0.5);color:#fde047;">AI Bot O'ynasin</button>
           </div>
-          <div style="display:flex;gap:6px;margin-top:6px;">
-            <button class="diff-btn" id="btn-admin-gojo" type="button" style="flex:1;padding:7px 8px;font-size:10.5px;border-color:rgba(56,189,248,0.65);color:#7dd3fc;">Gojo Qobig'i: YONIQ</button>
+          <div style="display:flex;gap:5px;margin-top:6px;">
+            <button class="diff-btn" id="btn-admin-gojo" type="button" style="flex:1;padding:7px 6px;font-size:10px;border-color:rgba(56,189,248,0.65);color:#7dd3fc;">Gojo Qobig'i: YONIQ</button>
+            <button class="diff-btn" id="btn-admin-monster" type="button" style="flex:1;padding:7px 6px;font-size:10px;border-color:rgba(248,113,113,0.65);color:#fca5a5;">Maxluq Rejimi: O'CHIQ</button>
+            <button class="diff-btn" id="btn-admin-mon-type" type="button" style="padding:7px 6px;font-size:10px;border-color:rgba(192,132,252,0.55);color:#e9d5ff;">Bacteria</button>
           </div>
           <div id="admin-stats-box" style="margin-top:7px;padding:7px 8px;border-radius:8px;background:rgba(2,6,23,0.88);border:1px solid rgba(56,189,248,0.3);font-family:monospace;font-size:10px;line-height:1.45;color:#cbd5e1;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:3px;">
