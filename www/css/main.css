@@ -91,9 +91,7 @@
     }
 
     /* Authentic 1990s VHS Found-Footage Grain ("Bijir-bijir"), Scanlines & Camcorder Filter */
-    #game-container.vhs-cam canvas {
-      filter: contrast(1.16) saturate(0.84) sepia(0.16) brightness(0.96);
-    }
+    /* VHS look handled by #vhs-grain + .vhs-overlay without full-screen CSS filter pass on WebGL canvas */
 
     #vhs-grain {
       position: absolute;
@@ -102,8 +100,8 @@
       height: 100%;
       pointer-events: none;
       z-index: 7;
-      opacity: 0.22;
-      mix-blend-mode: overlay;
+      opacity: 0.14;
+      mix-blend-mode: normal;
       image-rendering: pixelated;
     }
     #vhs-grain.off { display: none; }
@@ -464,12 +462,12 @@
     body:not(.game-started) .radar-wrap { display: none !important; }
     .action-dock {
       position: absolute;
-      bottom: 22px;
-      right: 18px;
+      bottom: 14px;
+      right: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       pointer-events: auto;
       z-index: 25;
     }
@@ -559,8 +557,8 @@
       background: radial-gradient(circle at 50% 0%, rgba(28, 25, 16, 0.94), rgba(6, 8, 12, 0.97)) !important;
       border: 1px solid rgba(250, 204, 21, 0.32) !important;
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88), 0 0 32px rgba(250, 204, 21, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
-      backdrop-filter: blur(14px) !important;
-      -webkit-backdrop-filter: blur(14px) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
     .modal h2, .card h2 {
       letter-spacing: 0.08em;
@@ -601,10 +599,8 @@
       gap: 9px;
       padding: 6px 10px;
       border-radius: 999px;
-      background: rgba(6, 10, 16, 0.56);
+      background: rgba(6, 10, 16, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
       pointer-events: auto;
     }
     .inv-slot {
