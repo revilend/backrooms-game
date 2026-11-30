@@ -26,6 +26,44 @@
     <link rel="stylesheet" href="css/main.css">
   </head>
 <body>
+  <div id="zulmat-patch-overlay">
+    <div class="patch-bg"></div>
+    <div class="patch-vignette"></div>
+    <div class="patch-top">
+      <div class="patch-logo">ZULMAT</div>
+      <div class="patch-sub">BACKROOMS 3D • RESURSLAR YUKLANMOQDA</div>
+    </div>
+    <div class="patch-bottom">
+      <div class="patch-row">
+        <span id="patch-status">Resurslar tekshirilmoqda...</span>
+        <span id="patch-pct">0%</span>
+      </div>
+      <div class="patch-track"><div class="patch-fill" id="patch-bar-fill"></div></div>
+      <div class="patch-meta">
+        <span id="patch-mb">Yuklandi: 0.0 MB • Qoldi: -- MB</span>
+        <span id="patch-file">Tayyorlanmoqda</span>
+      </div>
+      <div id="patch-actions" class="hidden" style="margin-top:10px;display:flex;gap:10px;justify-content:center;">
+        <button id="btn-patch-retry" type="button" class="patch-btn">QAYTA URINISH</button>
+        <button id="btn-patch-skip" type="button" class="patch-btn patch-btn-sec">OFLAYN DAVOM ETISH</button>
+      </div>
+    </div>
+  </div>
+  <div id="zulmat-login-gate" class="hidden">
+    <div class="patch-bg"></div>
+    <div class="patch-vignette"></div>
+    <div class="login-gate-card">
+      <div class="login-gate-title">ZULMAT</div>
+      <div class="login-gate-sub">THE BACKROOMS 3D • HISOBGA KIRISH</div>
+      <div class="login-gate-btns">
+        <button id="gate-btn-google" type="button" class="gate-btn gate-google">Google bilan kirish</button>
+        <button id="gate-btn-telegram" type="button" class="gate-btn gate-tg">Telegram bilan kirish</button>
+        <button id="gate-btn-facebook" type="button" class="gate-btn gate-fb">Facebook bilan kirish</button>
+        <div class="gate-sep">yoki</div>
+        <button id="gate-btn-guest" type="button" class="gate-btn gate-guest">Mehmon sifatida kirish</button>
+      </div>
+    </div>
+  </div>
   <div id="stage-root">
     <div id="game-container"></div>
     <canvas id="vhs-grain" class="off" width="160" height="120"></canvas>
@@ -49,6 +87,10 @@
     <div class="train-fade" id="train-fade">
       <div class="train-fade-tag" id="train-fade-tag">METRO HARAKATDA</div>
       <div class="train-fade-title" id="train-fade-title">KEYINGI BEKAT: LEVEL 0</div>
+      <div id="train-fade-pct" style="margin-top:10px;font-size:12px;font-weight:800;letter-spacing:0.16em;color:#facc15;">0%</div>
+      <div style="width:min(240px,64vw);height:4px;margin-top:6px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+        <div id="train-fade-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#eab308,#fef08a);transition:width 0.1s linear;"></div>
+      </div>
     </div>
     <div class="crosshair"></div>
 
@@ -118,9 +160,9 @@
 
     <!-- Bottom Inventory Bar (Almond Water, Spare Battery, Keys, VHS) -->
     <!-- Admin Playable Monster Mode HUD & Live Player Hunter Map (revilend09 only) -->
-    <div id="admin-hunter-wrap" class="hidden" style="position:fixed;top:52px;right:14px;z-index:46;background:rgba(10,4,10,0.82);border:1.5px solid rgba(239,68,68,0.65);border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 0 18px rgba(239,68,68,0.3);">
-      <div style="font-size:9.5px;font-weight:900;color:#f87171;letter-spacing:0.08em;">OVCHI XARITASI</div>
-      <canvas id="admin-hunter-map" width="124" height="124" style="border-radius:50%;background:rgba(24,6,12,0.92);border:1px solid rgba(239,68,68,0.45);"></canvas>
+    <div id="admin-hunter-wrap" class="hidden" style="position:fixed;top:10px;left:68px;z-index:46;background:rgba(10,4,10,0.82);border:1.5px solid rgba(239,68,68,0.65);border-radius:12px;padding:5px;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 0 18px rgba(239,68,68,0.3);">
+      <div style="font-size:8.5px;font-weight:900;color:#f87171;letter-spacing:0.08em;">OVCHI XARITASI</div>
+      <canvas id="admin-hunter-map" width="90" height="90" style="border-radius:50%;background:rgba(24,6,12,0.92);border:1px solid rgba(239,68,68,0.45);"></canvas>
       <div id="admin-hunter-txt" style="font-size:9.5px;color:#fecaca;font-weight:700;text-align:center;">O'yinchilar: 0</div>
     </div>
     <div id="admin-mon-bar" class="hidden" style="position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:46;display:flex;flex-direction:column;gap:8px;">
@@ -256,17 +298,32 @@
       <div id="lvl-load-sub" style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:rgba(148,163,184,0.85);">TAYYORLANMOQDA...</div>
     </div>
 
-    <!-- REVILEND STUDIO Splash & Loading Screen -->
+    <!-- REVILEND STUDIO Brand Splash Screen (Minimalist Studio Intro) -->
     <div id="revilend-splash">
+      <div class="splash-glow"></div>
       <div class="splash-logo-wrap">
-        <div class="splash-emblem">R</div>
-        <div class="splash-studio">REVILEND STUDIO</div>
-        <div class="splash-presents">TAQDIM ETADI</div>
+        <div class="splash-emblem">
+          <svg class="splash-svg" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="revSilver" x1="16" y1="12" x2="64" y2="68" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="55%" stop-color="#e2e8f0"/>
+                <stop offset="100%" stop-color="#94a3b8"/>
+              </linearGradient>
+              <linearGradient id="revAccent" x1="20" y1="16" x2="60" y2="64" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fde68a"/>
+                <stop offset="100%" stop-color="#d97706"/>
+              </linearGradient>
+            </defs>
+            <rect class="rev-frame" x="10" y="10" width="60" height="60" rx="14" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+            <path class="rev-mark" d="M27 56V24H43.5C50.2 24 54 27.6 54 33.2C54 37.8 51.1 41.0 46.2 42.1L54.8 56H48.2L40.3 42.8H32.6V56H27ZM32.6 38.2H42.8C46.4 38.2 48.3 36.4 48.3 33.3C48.3 30.2 46.4 28.6 42.8 28.6H32.6V38.2Z" fill="url(#revSilver)"/>
+            <rect class="rev-bar" x="27" y="60" width="28" height="2" rx="1" fill="url(#revAccent)"/>
+          </svg>
+        </div>
+        <div class="splash-studio">REVILEND</div>
+        <div class="splash-presents">STUDIO</div>
       </div>
-      <div class="splash-loader">
-        <div class="splash-bar-track"><div class="splash-bar-fill" id="splash-bar-fill"></div></div>
-        <div class="splash-status" id="splash-status"></div>
-      </div>
+
     </div>
 
     <div id="fps-pill" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:26;pointer-events:none;padding:3px 10px;border-radius:999px;background:rgba(6,10,18,0.58);border:1px solid rgba(255,255,255,0.16);font-size:11px;font-weight:800;font-family:monospace;letter-spacing:0.06em;color:#4ade80;">-- FPS</div>
