@@ -875,8 +875,16 @@
           activeEndlessPits = flatPits;
         }
 
+        function disposeEndlessChunk(grp) {
+          if (!grp) return;
+          grp.traverse((obj) => {
+            if (obj.userData && obj.userData._sharedGlb) return;
+            if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
+          });
+          levelEndlessGroup.remove(grp);
+        }
         function rebuildActiveChunks() {
-          for (const ch of activeChunks.values()) levelEndlessGroup.remove(ch.grp);
+          for (const ch of activeChunks.values()) disposeEndlessChunk(ch.grp);
           activeChunks.clear();
           lastCx = 999999; lastCz = 999999;
           updateChunks(state.pos.x, state.pos.z);
@@ -897,7 +905,7 @@
           }
           for (const [k, ch] of activeChunks.entries()) {
             if (!needed.has(k)) {
-              levelEndlessGroup.remove(ch.grp);
+              disposeEndlessChunk(ch.grp);
               activeChunks.delete(k);
             }
           }
@@ -915,7 +923,7 @@
           exitPos.z = Math.max(-HALF_WORLD + 60, Math.min(HALF_WORLD - 60, Math.round(rz + Math.sin(ang) * dist)));
           exitPortal.position.set(exitPos.x, 0, exitPos.z);
           state.monsterPos.set(rx + 36, 0, rz - 36);
-          for (const ch of activeChunks.values()) levelEndlessGroup.remove(ch.grp);
+          for (const ch of activeChunks.values()) disposeEndlessChunk(ch.grp);
           activeChunks.clear();
           lastCx = 999999; lastCz = 999999;
           updateChunks(rx, rz);
@@ -1547,8 +1555,9 @@
         const sub = document.getElementById('lvl-load-sub');
         if (!ov) return;
         if (ttl) ttl.textContent = titleStr || 'ZULMAT';
-        if (bar) bar.style.width = '24%';
-        if (sub) sub.textContent = window.__zulmatTr ? window.__zulmatTr('TAYYORLANMOQDA...', 'ENTERING SECTOR...', 'ВХОД В СЕКТОР...') : 'TAYYORLANMOQDA...';
+        const _baseLbl = window.__zulmatTr ? window.__zulmatTr('YUKLANMOQDA', 'LOADING', 'ЗАГРУЗКА') : 'YUKLANMOQDA';
+        if (bar) bar.style.width = '12%';
+        if (sub) sub.textContent = _baseLbl + ' • 12%';
         ov.classList.remove('hidden');
         state.paused = true;
         const t0 = Date.now();
@@ -1558,13 +1567,15 @@
           const pend = window.__zulmatPendingGlbs || 0;
           if (pend > maxPend) maxPend = pend;
           const elapsed = Date.now() - t0;
-          const timePct = Math.min(95, 24 + Math.round((elapsed / 1800) * 71));
-          const realRatio = pend === 0 ? 1 : Math.max(0.24, (maxPend - pend) / maxPend);
+          const timePct = Math.min(95, 12 + Math.round((elapsed / 1600) * 83));
+          const realRatio = pend === 0 ? 1 : Math.max(0.12, (maxPend - pend) / maxPend);
           const pct = pend === 0 ? 100 : Math.max(timePct, Math.min(96, Math.round(realRatio * 96)));
           if (bar) bar.style.width = pct + '%';
+          if (sub) sub.textContent = _baseLbl + ' • ' + pct + '%';
           if ((pend === 0 && elapsed >= 450) || elapsed >= 2200) {
             clearInterval(window.__zulmatLoadPoll);
             if (bar) bar.style.width = '100%';
+            if (sub) sub.textContent = _baseLbl + ' • 100%';
             try { renderer.render(scene, camera); } catch (e) {}
             requestAnimationFrame(() => {
               ov.classList.add('hidden');
@@ -1579,6 +1590,7 @@
           if (elEndOv) elEndOv.classList.add('hidden');
           state.ended = false; state.paused = false; state.killing = false;
           window.__zulmatStartEndless();
+          if (window.__zulmatShowLevelLoading) window.__zulmatShowLevelLoading(activeAiDimension ? activeAiDimension.title : 'ENDLESS / AI O\'LCHAM');
           return;
         }
         if (!state.started || !window.__zulmatShowLevelLoading) return _resetGameNow(lvl);
@@ -1937,7 +1949,26 @@
         else if (state.currentLevel === 3) state.monsterPos.copy(l3MonsterSpawn);
         else if (state.currentLevel === 5) state.monsterPos.copy(l5MonsterSpawn);
         else if (state.currentLevel === 'run') state.monsterPos.set(0, 0, 14);
-        else state.monsterPos.copy(monsterSpawn);
+        else if (state.currentLevel === 0) state.monsterPos.copy(monsterSpawn);
+        if (monsterGroup && monsterGroup.visible && Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z) > 90) {
+          const openMapM = {
+            2: typeof l2OpenCells !== 'undefined' ? l2OpenCells : null,
+            3: typeof l3OpenCells !== 'undefined' ? l3OpenCells : null,
+            6: typeof l6OpenCells !== 'undefined' ? l6OpenCells : null,
+            8: typeof l8OpenCells !== 'undefined' ? l8OpenCells : null,
+            15: typeof l15OpenCells !== 'undefined' ? l15OpenCells : null,
+            fun: typeof lFunOpenCells !== 'undefined' ? lFunOpenCells : null,
+            shady: typeof lShadyOpenCells !== 'undefined' ? lShadyOpenCells : null
+          };
+          const cellsM = openMapM[state.currentLevel];
+          if (cellsM && cellsM.length) {
+            const nearM = cellsM.filter((c) => { const d = Math.hypot(c.x - state.pos.x, c.z - state.pos.z); return d >= 34 && d <= 72; });
+            if (nearM.length) {
+              const pickM = nearM[Math.floor(Math.random() * nearM.length)];
+              state.monsterPos.set(pickM.x, 0, pickM.z);
+            }
+          }
+        }
         state.monsterChasing = false;
         pickMonsterPatrolTarget();
 
@@ -2943,6 +2974,36 @@
         const fill = document.getElementById('splash-bar-fill');
         const status = document.getElementById('splash-status');
         if (!sp) return;
+        const fxCv = document.getElementById('splash-fx-canvas');
+        let fxAlive = true;
+        if (fxCv && fxCv.getContext) {
+          const fxCtx = fxCv.getContext('2d');
+          const pts = Array.from({ length: 34 }, () => ({
+            x: Math.random(), y: Math.random(),
+            r: 0.8 + Math.random() * 2.1,
+            vy: 0.0006 + Math.random() * 0.0014,
+            vx: (Math.random() - 0.5) * 0.0005,
+            a: 0.2 + Math.random() * 0.65
+          }));
+          const drawFx = () => {
+            if (!fxAlive || sp.style.display === 'none') return;
+            if (fxCv.width !== window.innerWidth || fxCv.height !== window.innerHeight) {
+              fxCv.width = window.innerWidth; fxCv.height = window.innerHeight;
+            }
+            fxCtx.clearRect(0, 0, fxCv.width, fxCv.height);
+            for (let i = 0; i < pts.length; i++) {
+              const p = pts[i];
+              p.y -= p.vy; p.x += p.vx;
+              if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+              fxCtx.fillStyle = 'rgba(250, 204, 21, ' + p.a + ')';
+              fxCtx.beginPath();
+              fxCtx.arc(p.x * fxCv.width, p.y * fxCv.height, p.r, 0, Math.PI * 2);
+              fxCtx.fill();
+            }
+            requestAnimationFrame(drawFx);
+          };
+          requestAnimationFrame(drawFx);
+        }
         let pct = 12;
         const startAt = Date.now();
         const timer = setInterval(() => {
@@ -2952,11 +3013,11 @@
           pct = Math.min(100, Math.max(pct + 6, target));
           if (fill) fill.style.width = pct + '%';
           if (status) status.textContent = '';
-          if ((heroReady && elapsed >= 1800) || elapsed >= 12000) {
+          if (elapsed >= 1900) {
             clearInterval(timer);
             if (fill) fill.style.width = '100%';
             sp.classList.add('fade-out');
-            setTimeout(() => { sp.style.display = 'none'; }, 700);
+            setTimeout(() => { fxAlive = false; sp.style.display = 'none'; }, 750);
           }
         }, 120);
       })();
@@ -3671,7 +3732,7 @@
       });
 
       btnSound.addEventListener('click', () => {
-        Sound.muted = !Sound.muted;
+        Sound.muted = !Sound.muted; try { LSset('zulmat_muted', Sound.muted ? '1' : '0'); } catch (e) {}
         Sound.init();
         Sound.syncMute();
         btnSound.innerHTML = Sound.muted
@@ -4122,7 +4183,7 @@
         return frames;
       })();
       function updateVhsGrain(danger) {
-        if (!state.vhsOn) return;
+        if (!state.vhsOn || state.gfxQuality === 'low') return;
         vhsFrameTick++;
         if (vhsFrameTick % 5 !== 0) return; // 12fps zero-CPU pre-baked VHS tape grain
         if (_vhsGrainCache.length) {
@@ -4144,23 +4205,30 @@
         }
       }
 
-      document.getElementById('btn-vhs').addEventListener('click', () => {
-        state.vhsOn = !state.vhsOn;
+      function applyVhsState(on) {
+        state.vhsOn = !!on;
         vhsOv.classList.toggle('off', !state.vhsOn);
         vhsGrain.classList.toggle('off', !state.vhsOn);
         vhsStamp.classList.toggle('off', !state.vhsOn);
         container.classList.toggle('vhs-cam', state.vhsOn);
-        vhsLbl.textContent = state.vhsOn ? 'Yoqiq' : "O'chiq";
+        if (vhsLbl) vhsLbl.textContent = state.vhsOn ? 'Yoqiq' : "O'chiq";
+        try { LSset('zulmat_vhs', state.vhsOn ? '1' : '0'); } catch (e) {}
+      }
+      document.getElementById('btn-vhs').addEventListener('click', () => {
+        applyVhsState(!state.vhsOn);
       });
+      if (LSget('zulmat_vhs') === '1') applyVhsState(true);
       const gfxLbl = document.getElementById('gfx-lbl');
       function applyGraphicsQuality(q) {
         state.gfxQuality = (q === 'low' || q === 'high' || q === 'ultra') ? q : 'medium';
         const dpr = window.devicePixelRatio || 1;
         if (state.gfxQuality === 'low') {
-          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.68 : 1));
+          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.60 : 0.95));
           renderer.shadowMap.enabled = false;
           if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = false;
-          renderer.toneMappingExposure = 0.90;
+          renderer.toneMapping = THREE.NoToneMapping;
+          renderer.toneMappingExposure = 0.92;
+          if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = false;
           if (gfxLbl) gfxLbl.textContent = 'Past (Tez FPS)';
         } else if (state.gfxQuality === 'high') {
           renderer.setPixelRatio(Math.min(Math.max(dpr, 1.5), 2.0));
@@ -4169,7 +4237,9 @@
             dirLight.castShadow = true;
             if (dirLight.shadow && dirLight.shadow.mapSize) { dirLight.shadow.mapSize.set(1024, 1024); if (dirLight.shadow.map) { dirLight.shadow.map.dispose(); dirLight.shadow.map = null; } }
           }
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
           renderer.toneMappingExposure = 1.0;
+          if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = true;
           if (gfxLbl) gfxLbl.textContent = 'Yuqori (2K)';
         } else if (state.gfxQuality === 'ultra') {
           renderer.setPixelRatio(Math.min(Math.max(dpr, 2.25), 3.0));
@@ -4179,13 +4249,17 @@
             dirLight.castShadow = true;
             if (dirLight.shadow && dirLight.shadow.mapSize) { dirLight.shadow.mapSize.set(2048, 2048); if (dirLight.shadow.map) { dirLight.shadow.map.dispose(); dirLight.shadow.map = null; } }
           }
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
           renderer.toneMappingExposure = 1.02;
+          if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = true;
           if (gfxLbl) gfxLbl.textContent = 'Ultra (4K)';
         } else {
           renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.80 : 1.5));
           renderer.shadowMap.enabled = !_isMobGpu;
           if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = !_isMobGpu;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
           renderer.toneMappingExposure = 0.95;
+          if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = true;
           if (gfxLbl) gfxLbl.textContent = "O'rta (Balans)";
         }
         try { LSset('zulmat_gfx', state.gfxQuality); } catch (e) {}
@@ -4727,7 +4801,65 @@
             if (loginBox) loginBox.classList.remove('hidden');
             if (loggedBox) loggedBox.classList.add('hidden');
           }
+          const lg = document.getElementById('zulmat-login-gate');
+          if (lg && (curUser || tgUser) && !lg.classList.contains('hidden')) {
+            lg.classList.add('hidden');
+            if (window.__zulmatRunPostLoginSync) window.__zulmatRunPostLoginSync();
+          }
         }
+        window.__zulmatRunPostLoginSync = function() {
+          const ov = document.getElementById('zulmat-patch-overlay');
+          if (!ov) return;
+          const elSt = document.getElementById('patch-status');
+          const elPct = document.getElementById('patch-pct');
+          const elBar = document.getElementById('patch-bar-fill');
+          const elMb = document.getElementById('patch-mb');
+          const elFile = document.getElementById('patch-file');
+          const elActs = document.getElementById('patch-actions');
+          if (elActs) elActs.classList.add('hidden');
+          ov.classList.remove('done');
+          ov.style.display = 'flex';
+          if (elSt) elSt.textContent = 'Hisob va ma\'lumotlar sinxronlanmoqda...';
+          if (elMb) elMb.textContent = 'Progress va sozlamalar tekshirilmoqda';
+          if (elFile) elFile.textContent = 'Cloud Sync';
+          let p = 15;
+          if (elPct) elPct.textContent = p + '%';
+          if (elBar) elBar.style.width = p + '%';
+          const iv = setInterval(() => {
+            p = Math.min(100, p + 17);
+            if (elPct) elPct.textContent = p + '%';
+            if (elBar) elBar.style.width = p + '%';
+            if (p >= 100) {
+              clearInterval(iv);
+              if (elSt) elSt.textContent = 'Tayyor!';
+              if (elMb) elMb.textContent = 'Xush kelibsiz!';
+              ov.classList.add('done');
+              setTimeout(() => { try { ov.style.display = 'none'; } catch (_) {} }, 420);
+            }
+          }, 160);
+        };
+        window.__zulmatCheckLoginGate = function() {
+          const lg = document.getElementById('zulmat-login-gate');
+          if (!lg) return;
+          const tgUser = LSget('zulmat_tg_user');
+          const guestOk = LSget('zulmat_guest_ok') === '1';
+          if (curUser || tgUser || guestOk) { lg.classList.add('hidden'); }
+          else { lg.classList.remove('hidden'); }
+        };
+        const gateG = document.getElementById('gate-btn-google');
+        const gateT = document.getElementById('gate-btn-telegram');
+        const gateF = document.getElementById('gate-btn-facebook');
+        const gateGu = document.getElementById('gate-btn-guest');
+        if (gateG && bGoogle) gateG.addEventListener('click', () => bGoogle.click());
+        if (gateT && bTg) gateT.addEventListener('click', () => bTg.click());
+        if (gateF && bFb) gateF.addEventListener('click', () => bFb.click());
+        if (gateGu) gateGu.addEventListener('click', () => {
+          try { LSset('zulmat_guest_ok', '1'); } catch (_) {}
+          const lg = document.getElementById('zulmat-login-gate');
+          if (lg) lg.classList.add('hidden');
+          if (typeof Sound !== 'undefined' && Sound.click) Sound.click();
+          if (window.__zulmatRunPostLoginSync) window.__zulmatRunPostLoginSync();
+        });
         async function saveToCloud(silent) {
           if (!fbDb || !curUser) return false;
           try {
@@ -5257,7 +5389,7 @@
         syncSettingsContext();
         if (bSetSnd) {
           bSetSnd.addEventListener('click', () => {
-            Sound.muted = !Sound.muted;
+            Sound.muted = !Sound.muted; try { LSset('zulmat_muted', Sound.muted ? '1' : '0'); } catch (e) {}
             Sound.syncMute();
             bSetSnd.textContent = Sound.muted ? "Ovoz: O'CHIQ" : 'Ovoz: YONIQ';
           });

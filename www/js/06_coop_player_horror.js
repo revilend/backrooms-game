@@ -1454,15 +1454,20 @@
               const mdl = gltf.scene;
               const _fpAnims = gltf.animations || [];
               const _fpIdle = _fpAnims.find((a) => /idle|stand|breath/i.test(a.name) && !/t.?pose/i.test(a.name));
-              const _fpWalk = _fpAnims.find((a) => !/t.?pose/i.test(a.name)) || null;
-              if (_fpIdle) {
+              const _fpWalk = _fpAnims.find((a) => /walk|run/i.test(a.name) && !/t.?pose/i.test(a.name)) || null;
+              if (_fpWalk) {
                 mixer = new THREE.AnimationMixer(mdl);
-                walkAct = mixer.clipAction(_fpWalk || _fpIdle);
+                walkAct = mixer.clipAction(_fpWalk);
                 walkAct.play();
                 mixer.update(0.04);
                 walkAct.paused = true;
+              } else if (_fpIdle) {
+                const _tMx = new THREE.AnimationMixer(mdl);
+                _tMx.clipAction(_fpIdle).play();
+                _tMx.update(0.04);
+              } else if (window.__zulmatLowerArmsFromTPose) {
+                window.__zulmatLowerArmsFromTPose(mdl);
               }
-              if (window.__zulmatLowerArmsFromTPose) window.__zulmatLowerArmsFromTPose(mdl);
               if (window.__zulmatNormalizeRigged) window.__zulmatNormalizeRigged(mdl, 1.70);
               mdl.traverse((o) => {
                 if (o.isMesh || o.isSkinnedMesh) {

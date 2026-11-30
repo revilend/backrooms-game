@@ -123,7 +123,7 @@
         return { g, ring, ringMat, domeMat };
       })();
       function _tickGojoBarrier(t) {
-        const active = !!(state.started && !state.ended && state.zone !== 'metro_lobby' && window.__zulmatGojoActive && window.__zulmatGojoActive());
+        const active = !!(state.started && !state.ended && state.zone !== 'metro_lobby' && !(window.__zulmatAdminMonsterActive && window.__zulmatAdminMonsterActive()) && window.__zulmatGojoActive && window.__zulmatGojoActive());
         _gojoBarrier.g.visible = active;
         if (!active) return;
         const px = state.pos.x, py = Math.max(0, state.pos.y - 1.65), pz = state.pos.z;
@@ -356,13 +356,17 @@
                         const horiz = Math.hypot(cp.x - bp.x, cp.z - bp.z);
                         if (Math.abs(dy) < horiz * 0.65 || dy > 0.02) {
                           const rx0 = o.rotation.x, rz0 = o.rotation.z;
-                          let bestAxis = 'z', bestDelta = 0, bestY = cp.y;
-                          [['z', 1.25], ['z', -1.25], ['x', 1.25], ['x', -1.25]].forEach(([ax, dlt]) => {
+                          let bestAxis = 'z', bestDelta = 0, bestScore = -999;
+                          [['z', 1.04], ['z', -1.04], ['x', 1.04], ['x', -1.04]].forEach(([ax, dlt]) => {
                             o.rotation.x = rx0; o.rotation.z = rz0;
                             o.rotation[ax] += dlt;
                             o.updateMatrixWorld(true);
                             childBone.getWorldPosition(cp);
-                            if (cp.y < bestY) { bestY = cp.y; bestAxis = ax; bestDelta = dlt; }
+                            const outX = Math.abs(cp.x) >= Math.abs(bp.x) * 0.88;
+                            const sameSide = (cp.x * bp.x) >= 0;
+                            const drop = bp.y - cp.y;
+                            const score = drop + (outX ? 0.6 : -2.0) + (sameSide ? 0.5 : -3.0);
+                            if (score > bestScore) { bestScore = score; bestAxis = ax; bestDelta = dlt; }
                           });
                           o.rotation.x = rx0; o.rotation.z = rz0;
                           if (bestDelta !== 0) {
@@ -371,8 +375,8 @@
                           }
                         }
                       } else {
-                        if (/(^|[._ ])l([._ ]|$)|left/.test(bn)) o.rotation.z = -1.22;
-                        else if (/(^|[._ ])r([._ ]|$)|right/.test(bn)) o.rotation.z = 1.22;
+                        if (/(^|[._ ])l([._ ]|$)|left/.test(bn)) o.rotation.z = -1.04;
+                        else if (/(^|[._ ])r([._ ]|$)|right/.test(bn)) o.rotation.z = 1.04;
                       }
                     });
                   };
@@ -384,8 +388,9 @@
                   const _act = mh.mixer.clipAction(_safeIdle);
                   _act.play();
                   mh.mixer.update(0.04);
+                } else {
+                  window.__zulmatLowerArmsFromTPose(m);
                 }
-                window.__zulmatLowerArmsFromTPose(m);
                 window.__zulmatNormalizeRigged(m, 1.72);
                 mh.holder.add(m);
                 mh.ready = true;
@@ -597,7 +602,7 @@
             state.stamina = Math.min(100, state.stamina + 15 * dt);
           }
 
-          const moveSpeed = state.crouching ? 2.65 : (wantsSprint ? 6.8 : 4.15);
+          const moveSpeed = state.crouching ? 2.75 : (wantsSprint ? 7.25 : 4.3);
           if (len > 0.05) {
             const sinY = Math.sin(state.yaw);
             const cosY = Math.cos(state.yaw);
@@ -870,6 +875,11 @@
                 elTrainFadeTag.textContent = 'METRO HARAKATDA';
                 elTrainFadeTitle.textContent = 'KEYINGI BEKAT: ' + th.title;
                 elTrainFade.classList.add('active');
+                const _tfPct = Math.min(100, Math.max(0, Math.round((t / departDur) * 100)));
+                const _tfP = document.getElementById('train-fade-pct');
+                const _tfB = document.getElementById('train-fade-bar');
+                if (_tfP) _tfP.textContent = _tfPct + '%';
+                if (_tfB) _tfB.style.width = _tfPct + '%';
               }
               if (t >= departDur) {
                 state.trainAnim = 'parked';
@@ -970,7 +980,7 @@
             // Warehouse Stalker AI (becomes hyper-aggressive during Blackouts!)
             const dMon1 = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
             const aggroRange = state.l1Blackout ? 34.0 : 16.0;
-            state.monsterChasing = canMonsterDetect(dMon1, aggroRange, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l1Boxes) && canMonsterDetect(dMon1, aggroRange, wantsSprint);
             if (state.monsterChasing) {
               { if (!state.monsterTarget) state.monsterTarget = new THREE.Vector3(); state.monsterTarget.set(state.pos.x, 0, state.pos.z); }
             } else if (!state.monsterTarget || Math.hypot(state.monsterTarget.x - state.monsterPos.x, state.monsterTarget.z - state.monsterPos.z) < 1.5) {
@@ -1047,7 +1057,7 @@
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
             const dM3 = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dM3, 22, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l3Boxes) && canMonsterDetect(dM3, 22, wantsSprint);
             if (state.monsterChasing) { if (!state.monsterTarget) state.monsterTarget = new THREE.Vector3(); state.monsterTarget.set(state.pos.x, 0, state.pos.z); }
             else if (!state.monsterTarget || Math.hypot(state.monsterTarget.x - state.monsterPos.x, state.monsterTarget.z - state.monsterPos.z) < 2.0) {
               const p = l3OpenCells[Math.floor(Math.random() * l3OpenCells.length)];
@@ -1132,7 +1142,7 @@
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
             const dM5 = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dM5, 20, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l5Boxes) && canMonsterDetect(dM5, 20, wantsSprint);
             if (state.monsterChasing) { if (!state.monsterTarget) state.monsterTarget = new THREE.Vector3(); state.monsterTarget.set(state.pos.x, 0, state.pos.z); }
             else if (!state.monsterTarget || Math.hypot(state.monsterTarget.x - state.monsterPos.x, state.monsterTarget.z - state.monsterPos.z) < 2.0) {
               const p = l5OpenCells[Math.floor(Math.random() * l5OpenCells.length)];
@@ -1167,7 +1177,7 @@
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
             const dM6 = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dM6, state.sprinting ? 24 : 15, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l6Boxes) && canMonsterDetect(dM6, state.sprinting ? 24 : 15, wantsSprint);
             if (state.monsterChasing) { if (!state.monsterTarget) state.monsterTarget = new THREE.Vector3(); state.monsterTarget.set(state.pos.x, 0, state.pos.z); }
             else if (!state.monsterTarget || Math.hypot(state.monsterTarget.x - state.monsterPos.x, state.monsterTarget.z - state.monsterPos.z) < 2.0) {
               const p = l6OpenCells[Math.floor(Math.random() * l6OpenCells.length)];
@@ -1259,7 +1269,7 @@
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
             const dM8 = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dM8, 22, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l8Boxes) && canMonsterDetect(dM8, 22, wantsSprint);
             if (state.monsterChasing) { if (!state.monsterTarget) state.monsterTarget = new THREE.Vector3(); state.monsterTarget.set(state.pos.x, 0, state.pos.z); }
             else if (!state.monsterTarget || Math.hypot(state.monsterTarget.x - state.monsterPos.x, state.monsterTarget.z - state.monsterPos.z) < 2.0) {
               const p = l8OpenCells[Math.floor(Math.random() * l8OpenCells.length)];
@@ -1293,7 +1303,8 @@
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
             const dM188 = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dM188, 24, wantsSprint);
+            const los188 = (typeof hasLineOfSight === 'function') ? hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l188Boxes) : true;
+            state.monsterChasing = los188 && canMonsterDetect(dM188, 24, wantsSprint);
             const tx188 = state.monsterChasing ? state.pos.x : Math.sin(animT * 0.4) * 14;
             const tz188 = state.monsterChasing ? state.pos.z : Math.cos(animT * 0.4) * 14;
             const dx188 = tx188 - state.monsterPos.x, dz188 = tz188 - state.monsterPos.z;
@@ -1302,7 +1313,7 @@
             steerMonsterStep(state.monsterPos, state.monsterPos.x + (dx188), state.monsterPos.z + (dz188), spd188, dt);
             monsterGroup.position.set(state.monsterPos.x, 0, state.monsterPos.z);
             monsterGroup.rotation.y = Math.atan2(dx188, dz188);
-            const df188 = Math.max(0, Math.min(1, 1 - (dM188 - 2) / 14));
+            const df188 = los188 ? Math.max(0, Math.min(1, 1 - (dM188 - 2) / 14)) : Math.max(0, Math.min(0.22, 0.22 * (1 - dM188 / 14)));
             elDangerVig.style.opacity = String(df188 * 0.85);
             if (dM188 < 1.5) { startKillAnimation(); return; }
             elHudObj.textContent = 'Level 188 • Lift eshigini toping!';
@@ -1325,7 +1336,7 @@
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
 
             const dM974 = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dM974, 20, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l974Boxes) && canMonsterDetect(dM974, 20, wantsSprint);
             const tx974 = state.monsterChasing ? state.pos.x : Math.sin(animT * 0.32) * 14;
             const tz974 = state.monsterChasing ? state.pos.z : -4 + Math.cos(animT * 0.32) * 12;
             const dx974 = tx974 - state.monsterPos.x, dz974 = tz974 - state.monsterPos.z;
@@ -1376,7 +1387,7 @@
             else if (l33Exit.unlocked && dEx < 3.6) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'MALL CHIQISHI (E)'; }
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
             const dM = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dM, 22, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l33Boxes) && canMonsterDetect(dM, 22, wantsSprint);
             const tx = state.monsterChasing ? state.pos.x : Math.sin(animT * 0.35) * 16;
             const tz = state.monsterChasing ? state.pos.z : Math.cos(animT * 0.35) * 16;
             const dx = tx - state.monsterPos.x, dz = tz - state.monsterPos.z, dd = Math.hypot(dx, dz) || 1;
@@ -1404,7 +1415,7 @@
             else if (l36Exit.unlocked && dEx < 3.6) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'AEROPORT DARVOZASI (E)'; }
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
             const dM = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dM, 22, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l36Boxes) && canMonsterDetect(dM, 22, wantsSprint);
             const tx = state.monsterChasing ? state.pos.x : Math.cos(animT * 0.38) * 18;
             const tz = state.monsterChasing ? state.pos.z : Math.sin(animT * 0.38) * 18;
             const dx = tx - state.monsterPos.x, dz = tz - state.monsterPos.z, dd = Math.hypot(dx, dz) || 1;
@@ -1432,7 +1443,7 @@
             else if (lShadyExit.unlocked && dEx < 3.4) { elInteractBtn.classList.add('visible'); elInteractLbl.textContent = 'CHIQISH ESHIGI (E)'; }
             else if (!window._nearExtraLoreNote) elInteractBtn.classList.remove('visible');
             const dM = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dM, 22, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, lShadyBoxes) && canMonsterDetect(dM, 22, wantsSprint);
             if (state.monsterChasing) { if (!state.monsterTarget) state.monsterTarget = new THREE.Vector3(); state.monsterTarget.set(state.pos.x, 0, state.pos.z); }
             else if (!state.monsterTarget || Math.hypot(state.monsterTarget.x - state.monsterPos.x, state.monsterTarget.z - state.monsterPos.z) < 2.0) {
               const p = lShadyOpenCells[Math.floor(Math.random() * lShadyOpenCells.length)];
@@ -1471,7 +1482,7 @@
             let dM = 99;
             if (!zCfg.safe) {
               dM = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-              state.monsterChasing = canMonsterDetect(dM, 24, wantsSprint);
+              state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, state.zone === 'level14' ? l14Boxes : (state.zone === 'level15' ? l15Boxes : (state.zone === 'level22' ? l22Boxes : (state.zone === 'level46' ? l46Boxes : lMirrorBoxes)))) && canMonsterDetect(dM, 24, wantsSprint);
               const tx = state.monsterChasing ? state.pos.x : Math.sin(animT * 0.35) * 22;
               const tz = state.monsterChasing ? state.pos.z : Math.cos(animT * 0.35) * 22;
               const dx = tx - state.monsterPos.x, dz = tz - state.monsterPos.z, dd = Math.hypot(dx, dz) || 1;
@@ -1991,7 +2002,7 @@
 
             // Yellow Partygoer =) Stalker AI
             const dMonF = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dMonF, 20.0, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, lFunBoxes) && canMonsterDetect(dMonF, 20.0, wantsSprint);
             if (state.monsterChasing) { if (!state.monsterTarget) state.monsterTarget = new THREE.Vector3(); state.monsterTarget.set(state.pos.x, 0, state.pos.z); }
             else if (!state.monsterTarget || Math.hypot(state.monsterTarget.x - state.monsterPos.x, state.monsterTarget.z - state.monsterPos.z) < 2.0) {
               const p = lFunOpenCells[Math.floor(Math.random() * lFunOpenCells.length)];
@@ -2065,7 +2076,7 @@
             else { elInteractBtn.classList.remove('visible'); }
 
             const dMon2 = Math.hypot(state.pos.x - state.monsterPos.x, state.pos.z - state.monsterPos.z);
-            state.monsterChasing = canMonsterDetect(dMon2, 22.0, wantsSprint);
+            state.monsterChasing = hasLineOfSight(state.pos.x, state.pos.z, state.monsterPos.x, state.monsterPos.z, l2Boxes) && canMonsterDetect(dMon2, 22.0, wantsSprint);
             if (state.monsterChasing) { if (!state.monsterTarget) state.monsterTarget = new THREE.Vector3(); state.monsterTarget.set(state.pos.x, 0, state.pos.z); }
             else if (!state.monsterTarget || Math.hypot(state.monsterTarget.x - state.monsterPos.x, state.monsterTarget.z - state.monsterPos.z) < 2.0) {
               const p = l2OpenCells[Math.floor(Math.random() * l2OpenCells.length)];
@@ -2707,7 +2718,7 @@
         }
 
         renderer.render(scene, camera);
-        } catch (animErr) { console.error(animErr); }
+        } catch (animErr) { console.error(animErr); if (!window.__zulmatAnimErrShown && typeof showToast === 'function') { window.__zulmatAnimErrShown = true; showToast('Render xato: ' + (animErr && animErr.message ? animErr.message : animErr), 6000); } try { renderer.render(scene, camera); } catch (_) {} }
       }
 
       animate();

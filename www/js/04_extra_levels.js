@@ -1265,14 +1265,17 @@
       function pickRandomFarExitCell(cells, sp) {
         if (!cells || !cells.length) return { x: 40, z: 40 };
         const sx = sp ? sp.x : cells[0].x, sz = sp ? sp.z : cells[0].z;
-        const ranked = cells.map((c) => ({ c, d: Math.hypot(c.x - sx, c.z - sz) })).sort((a, b) => b.d - a.d);
-        const poolLen = Math.max(1, Math.floor(ranked.length * 0.35));
+        const all = cells.map((c) => ({ c, d: Math.hypot(c.x - sx, c.z - sz) }));
+        const ideal = all.filter((item) => item.d >= 65 && item.d <= 165);
+        if (ideal.length) return ideal[Math.floor(Math.random() * ideal.length)].c;
+        const ranked = all.sort((a, b) => b.d - a.d);
+        const poolLen = Math.max(1, Math.floor(ranked.length * 0.30));
         return ranked[Math.floor(Math.random() * poolLen)].c;
       }
 
       // --- Reusable Deterministic Winding Backrooms Labyrinth Generator (DFS + Loops + Open Chambers) ---
       function generateWindingMaze(rows, cols, seedVal, loopChance = 0.14) {
-        if (rows === 101 && cols === 101) { rows = 119; cols = 119; }
+        if (rows === 101 && cols === 101) { rows = 51; cols = 51; }
         const lc = (loopChance > 0.5) ? 0.16 : loopChance;
         let s = ((Math.floor((seedVal || 1) * 99991) ^ Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 1337;
         function rNext() {
@@ -2577,10 +2580,10 @@
         const totalH = L922_FLOORS * L922_FLOOR_H + 16;
 
         const l922WallTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#6b7280'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#6b7280'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#4b5563'; ctx.lineWidth = 4; for (let y = 0; y < h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); } for (let x = 0; x < w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
         }, 8, Math.max(8, Math.round(totalH / 10)), '__ZHD__:hd_019:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAAAgMAAQQFBv/EACsQAAICAgECBQQBBQAAAAAAAAABAhEDITESUQQTQXGRMkJhgSIFFVKh0f/EABUBAQEAAAAAAAAAAAAAAAAAAAAB/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8A8ioy7lrHLuzVGAyGMisnkSau2Mj4WbS2zfHFcH7GrHiTitAcpeCk/Vhf2+T+5nbjiV8DFi2gOC/6dJfcxcvBSXqz0UsafAieJb0BwJ+Gkk3bAeGaXLO3kxXF0vQzyxrp4A5LxyXqwXGXc6E8Yl4wHxa7joVp2gVii6/ivgbHGuiqV+xENg1pJofhnFRVtCccKNGOEXBdS0FOU4pf8C86HcBwhukgljg39KX6Ajyx4tP9gynF7tUMlixNKoJV+BU4Lo0lfsAjJJcJozOUelW0aXCk7oQ8a6doDPNpCZONmmcF2FPHG+F8ANiNiJi1q2Mi1fID46XI2D/jH2Mzmtb0hsZLpQD0/wAhQloR1a2RZFf1IB7k+5TbFrIqVsF5F3Aub09+gqX0r2JKavkGT0AuVbFewcmq2xbavTQFoNPYtPQUXsBrrpthwpJCruDCu0gHKSol36IVZe+4DXSBvbrQHVfqUn6AXNpx36Ay0iS3B1zQLdxQRTAZdgN7sKWprv8A7D6lzYHRF/avgtRSjVe2gGdaapNFxyKlbAiqIkqAb5irkjyxerApdidMey+AD8xcWvkjmubQPRD/ABXwRpV3/QBOaqkwFkVK2TgGlWwI5ruC8ke5Gl+ynGN8L4Aif5LTErLHuWskd7Adei09IQ8sQvMjoByZV/kV5kSebEB3UTq3sUsq1ZPNjfIDW7Bb0LeWJXmR5AZaoGxbyR7leZHuB//Z');
         const l922StepTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#52565c'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#52565c'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#3f434a'; ctx.lineWidth = 4; for (let y = 0; y < h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
         }, 1, 1, '__ZHD__:hd_020:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGQABAQEBAQEAAAAAAAAAAAAAAQIAAwQG/8QAKxAAAgIBBAIBAwMFAQAAAAAAAAECESEDEjFBUZETYXGBUqGxBCIjgsHh/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAH/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwD51fLeG6+5SlrXSb9lpeCVLOCDbtby/Y7tVrLfs19vgE7b8AN6nNv2G7V8v2KV/QGvABu1K5fs2/Ud5YKLdvgdOMld/sA7tRdtfkN2orbbS+4yjbGnxh/cCXLU7b9mbn5fsrc9uFj7BzK8gc4662imruqYqWreHL2Uvn8y9gRKSWL5CDW53wkdr/qG7bfsf83mXsDhHU6H5PB23arXLf1szet9fYHJ6nHZK1bksUjtu1ur9m3avbl7A5y1FSz+Q+aKeejo5ayzukvyKlrfqb/2A4vVWM56Ofy1LFnrT1/1S9kzlqp5cvYFLHgrdiwd00vJiKP7unguOau6ZMayniym6z+wAtFeKCWistX7Fajt9pj8hRPxKnhmapfwWpJzdme1vC/8A5pWVtrvoUqwLS57AkJK1ZVUuyb6AeieOhsm8ogOUVb57Jun9BlNfcoO6KWGqyEc5o2d12Br3NlN1x1waFZfgmSbtLl8AKnZ1WUcdNO76Ol1wAywR2LdJ/sTG+yAvoX9TS+mTU++gNtslrOMFJlJXmyoI84B5GNJcGckgog6VeS3xaOSy3ZaeKCGJTy+ERePyUnwyKmadYdELDz0dZ54BVtaA0atsqTT4IU4q0KaoIG++ATaVFYrkJOuWgBSbtVWRlFSj/w5p5Y2BUavpi3iiU15RpSw3fAVVUiou1/BKkq5KjKKvJUPf1JeLVG3pNJMlyVPJB//2Q==');
 
         const concMat = new THREE.MeshLambertMaterial({ map: l922StepTex, color: 0xd1d5db });
@@ -2743,7 +2746,9 @@
         if (b64) {
           try {
             const im = new Image();
-            im.onload = function() { window.__zulmatDrawHd(ctx, im, tex); };
+            im.onload = function() {
+              if ((im.naturalWidth || 0) >= 128) window.__zulmatDrawHd(ctx, im, tex);
+            };
             if (typeof b64 === 'string' && b64.startsWith('__ZHD__:')) {
               const p = b64.split(':');
               im.src = window.__zulmatRegImg(p[1], 'data:image/jpeg;base64,' + p[2], im);
@@ -3282,13 +3287,13 @@
 
         // 1. Seamless Urban Asphalt & Concrete Sidewalk Textures
         const l11AsphaltTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#facc15'; ctx.fillRect(w / 2 - 6, 24, 12, 180); ctx.fillRect(w / 2 - 6, 280, 12, 180); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.strokeRect(4, 0, w - 8, h);
         }, 2, 48, '__ZHD__:hd_028:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAQACAwX/xAAkEAACAQUAAgICAwAAAAAAAAAAARECITFBUWFxIpEDEqGxwf/EABUBAQEAAAAAAAAAAAAAAAAAAAAB/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8A8xYJuxA7kCtjT0z03T0oMv0VUI0jL8gCLRFlkECyQlEs+ibIH5AfoiXsqnAEqZgambVqW8nN5A1oCS6TYBhEmSso0UXWgB9NaYfr8YuKANIoFWZOLkGVZ3CrI/4DzIHSuqKVSsszMsfy2dIbsUa/oKlYtA+sANKy9hnQ5IJv7CUJNWAqn4sZY6CLtgV+BUa4FSA3+R4ZlBW8GlJRLPoaoKkGQGim1kXCWcgIpgSyBJRJlm1cw5lyA6Jr4ySawLWmUFS+M8KSV6WgpA0XSJvwQGrkvslBYbugFXJsaVbJnYGliTOma0DAytdNLHTKNeyjLtVPRJqVAUgaf8A8EgAdeRi2XAK8mnogKplALzAbAXcHixLMk+gf/9k=');
         const l11SidewalkTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#475569'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#475569'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; for (let i = 0; i <= w; i += 128) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
         }, 64, 64, '__ZHD__:hd_029:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAQIAAwX/xAAxEAACAQEGAwUJAQEBAAAAAAABAwACBBETIZKxEjNyMTRCUVMUIiMkMkFDYWJScYL/xAAVAQEBAAAAAAAAAAAAAAAAAAAAAf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/APavjIlCQRaO7t6KtpkchXRTtM/kN6KtoI7ur9UU7QOt2UJpuyADtlTQMDlaOQ3oq2MEchXRTtG092b0VbQR3ZXRTtA7TDKTncL4wOZconmr1CIckdrlj/2I4a/To0ibCV6dGkQOb3o9naA5ZJoquArHlJQ9IQoYywRRSPrHlKetYSwhdH0VeEeUyEKKEkqo+inwjygVjpP5l6xNjJv5q9YiUJH4l6REJVdyl6RAMdPrL1iBtCfWXrEoqX6dGkSMFJOal6BA52i0JNnaA5ZPAfGPKFntCBZkguUKsOnLjGWUbRZ0YDCErHunwDyk2ZCTZk/AVfh03ngGeQgdxaEeur/vGI46PWXrEAhNw+CvQJRUu/l0aRAq8Sb87pXbAU3CBzfyW9FW0pPd1D+BtIeSEt8uCrYxSfhL8uEbQOv2mphKEDVSQM5fbC7OBytOVnb0HaTZx8Ff29ynaXaR8u3oq2gjkr6KdoHTt7TNGEAF98qaaBxtA+A2/wDxVtMnkr6Kdo2kfLN/VFWxgjOzKP8AFO0DrEZSc+EX9sfvA18ZP3lCBD+Q0/fgq2kI5K/3RTtLfyG9FW0lHIV0U7CB1uhNMcoEYyfWXrEMdPZjL1iJUsfjo0iSUpPapegQItD0mzNAcsngPjGeUmz2hAsyQXLBC6cjWMspnoRgMOCsHgPgGWULMhPsyL0Lv4KbzwDPKB3D0esrWJsZHrL1iYIRdyV6BEqVfyqMv4EALVX85esRDkjtcvWJipfp0aRNhq9KjSIEWi0I9naA9ZJoqu98eUlLkhChjLvFFORrHlF614LTh0fRV4R5TWdCjZ1EqoPuU58I8oFY6T+VesRxk381esTYCB+FegSgpV2Sl6RAo5yQM5eUAIHK0j5duXgO0LOAEr6KdpdoHy7eiraCOSvpp2gdLr5oiEKDdJvvqulkAyQLhCItHIb0VbGUnuyrv8U7SLQTgM6KtjGzX+zqH8DaB1+01N80YH//2Q==');
         const l11PlazaTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#64748b'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#64748b'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#475569'; ctx.lineWidth = 3; for (let i = 0; i <= w; i += 64) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
         }, 3, 3, '__ZHD__:hd_030:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAQIAAwX/xAAxEAACAQEGAwUJAQEBAAAAAAABAwACBBETIZKxEjNyMTRCUVMUIiMkMkFDYWJScYL/xAAVAQEBAAAAAAAAAAAAAAAAAAAAAf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/APavjIlCQRaO7t6KtpkchXRTtM/kN6KtoI7ur9UU7QOt2UJpuyADtlTQMDlaOQ3oq2MEchXRTtG092b0VbQR3ZXRTtA7TDKTncL4wOZconmr1CIckdrlj/2I4a/To0ibCV6dGkQOb3o9naA5ZJoquArHlJQ9IQoYywRRSPrHlKetYSwhdH0VeEeUyEKKEkqo+inwjygVjpP5l6xNjJv5q9YiUJH4l6REJVdyl6RAMdPrL1iBtCfWXrEoqX6dGkSMFJOal6BA52i0JNnaA5ZPAfGPKFntCBZkguUKsOnLjGWUbRZ0YDCErHunwDyk2ZCTZk/AVfh03ngGeQgdxaEeur/vGI46PWXrEAhNw+CvQJRUu/l0aRAq8Sb87pXbAU3CBzfyW9FW0pPd1D+BtIeSEt8uCrYxSfhL8uEbQOv2mphKEDVSQM5fbC7OBytOVnb0HaTZx8Ff29ynaXaR8u3oq2gjkr6KdoHTt7TNGEAF98qaaBxtA+A2/wDxVtMnkr6Kdo2kfLN/VFWxgjOzKP8AFO0DrEZSc+EX9sfvA18ZP3lCBD+Q0/fgq2kI5K/3RTtLfyG9FW0lHIV0U7CB1uhNMcoEYyfWXrEMdPZjL1iJUsfjo0iSUpPapegQItD0mzNAcsngPjGeUmz2hAsyQXLBC6cjWMspnoRgMOCsHgPgGWULMhPsyL0Lv4KbzwDPKB3D0esrWJsZHrL1iYIRdyV6BEqVfyqMv4EALVX85esRDkjtcvWJipfp0aRNhq9KjSIEWi0I9naA9ZJoqu98eUlLkhChjLvFFORrHlF614LTh0fRV4R5TWdCjZ1EqoPuU58I8oFY6T+VesRxk381esTYCB+FegSgpV2Sl6RAo5yQM5eUAIHK0j5duXgO0LOAEr6KdpdoHy7eiraCOSvpp2gdLr5oiEKDdJvvqulkAyQLhCItHIb0VbGUnuyrv8U7SLQTgM6KtjGzX+zqH8DaB1+01N80YH//2Q==');
 
         // City Concrete Ground (800x800m)
@@ -3471,13 +3476,33 @@
         const S = 44, H = 5.6;
 
         const lEndCarpetTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#3b2618'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#4c1d18'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(217,119,6,0.22)'; ctx.lineWidth = 3;
+          for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) {
+            ctx.strokeRect(x + 8, y + 8, 48, 48);
+            ctx.fillStyle = 'rgba(120,53,15,0.28)'; ctx.fillRect(x + 24, y + 24, 16, 16);
+          }
         }, 16, 16, '__ZHD__:hd_031:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAgEAAwb/xAAkEAACAgIBAwUBAQAAAAAAAAAAARExIUFxUWGBAhKRwdHw4f/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/APAwWDCSMtpBYElNGCjBYHGSAGDe3A4NCA5wSDrE0BgCDC2F2EUSIhIBJZMkVCS7BoUiijsTwBoJA4nQYAO2GDp48BgDmF2dGgsIyGsAQ1AC1ViXIVnX+iXyFVQW6J/SK3kijjx0M4TNsn9wBHC0TA5wnf2B1gqC4CxsDsIiEgLkfp2A04Ll/pE5LIVt/Q0HajZU8VOaAznZI4/S+fJsOYsgjdhdeCvNBZQfVzZGKn3A3lhBsaOaHiQjpJkFPOCqo6BouRJsKyZvsBXnBNM01ojvkCzt/IZ6lphAjYWyuwsII1gBUVDT7C6ZAmzSRXSYoyeIQJKmBWze6OQyaQLPYjeCe4jYFC2aTMI//9k=');
         const lEndWoodTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#452817'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#5c341b'; ctx.fillRect(0, 0, w, h);
+          for (let x = 0; x < w; x += 48) {
+            ctx.fillStyle = (x / 48) % 2 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,215,170,0.06)';
+            ctx.fillRect(x, 0, 48, h);
+            ctx.strokeStyle = '#2e180a'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+          ctx.fillStyle = '#2e180a'; ctx.fillRect(0, h - 36, w, 36);
         }, 8, 1, '__ZHD__:hd_032:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGQABAQEBAQEAAAAAAAAAAAAAAgEDAAQG/8QALxAAAgEBBAgFBQEBAAAAAAAAAAECEQMSITETIkFRcYGRoQQyUlNhIzNjkrFiwf/EABcBAQEBAQAAAAAAAAAAAAAAAAIBAAP/xAAYEQEBAQEBAAAAAAAAAAAAAAAAEQFBIf/aAAwDAQACEQMRAD8A+IaVWOMVekH1Dh55HHXbDUEOME28CR2GsM2HdPMGdnFWU8Ni/pVZxvRw3FtX9GfL+lWMo8jcaelGEXG0qsmyeFgnfw2Ci6RnxYfDOl7gRm+ijuBo47jSuQG/kivJ4mEVSgJxSa4I18SZzxpwQ8DWVPMKL1mRbSp67XyZmizQ4vWBEca3gmk39KXL+jT1ocDO0eo+QlmnwLxGuSnvxD4dpXuBU63+ZnYsnF69EZZEbrsBXFFeRFY2+IJ7OQ7XZxBaOrXIWDrG9Rsms5NqOYW418yx+GJaP1LoxhWsdJ7Yq2qb1O5mnZ+uPRnfTz0i6MMKrJzuu9Chop4x4f8ATKtn60+TLGcHNVmkkqZMsStlJK/zBZ6VYxg2nvI5Wal9xUfwyp2XuLoyRa0+vWuiI9PT7dOYa2W20XRkrY1+6ujJGozdpTWhQknW6WWh9a6Mybg351gtzFErKmOJU47ytZlhg5CFU4bW+4qw+erKniVSez+BpA5Q3vuSlJYVx+RWlbuIqayruRqkClcW3h8iTjsk+5NrLBtVSyMxK56n3I3De+rHCUtrLKcqYEpRg3He+4XHHCvUdo26VI86cBDA3iTxYKlTxZWw01ViXmQFmJ7GEnTeqy11lwBJ4FT1jJSWciLzErmdF4mY6lb7ErkRshJaBfmR02RvFU3CwNZVzKqZ3qcjmlXJ9RJf57iF2HuPoXDbaPoVJel9S3V6O5FCVKeevIqePQTjRVuPqdGKr5XXiZgrmJJPO0pyG4VxUX84ljFPKD/YlaDSPvP9WRqPuvoa3fxv9iOP43+xqsYSUfcryI3lwNJJLOHcFFV6r6lR/9k=');
         const lEndBookTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#3b1f10'; ctx.fillRect(0, 0, w, h);
+          const cols = ['#7f1d1d', '#1e3a8a', '#14532d', '#78350f', '#581c87', '#92400e'];
+          for (let y = 16; y < h - 32; y += 96) {
+            ctx.fillStyle = '#261208'; ctx.fillRect(0, y + 74, w, 16);
+            for (let x = 8; x < w - 16; x += 22) {
+              ctx.fillStyle = cols[((x + y) / 22 | 0) % cols.length];
+              ctx.fillRect(x, y + 6, 18, 68);
+            }
+          }
         }, 2, 1, '__ZHD__:hd_033:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGgAAAwEBAQEAAAAAAAAAAAAAAgMEAQAFBv/EADUQAAEEAQICBggGAwEAAAAAAAEAAgMRIRIxBEETIlFSccEzYXKBkbHR8BQjMkJDoXOC4bL/xAAWAQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAbEQEBAAMBAQEAAAAAAAAAAAAAAREhQTECUf/aAAwDAQACEQMRAD8A+VIojP3aFzAZYscgf7UPTT3+srunnNfmHGyy3nWFw9G2ubjan/lffdKQZ5h+/ZFA9z3u1G+qUTq6L9NdrSf7C1p/NPgoHyzNkIa+gMBZ00/f/pFr0gOpZ73mF0Ys198153TT1WsrRPxAyJCFMLLtZE0BrSBnVv7isk6rXgbBxCjE0/J5QO4ibIL79yvWVMQtjvb8lUw26Yd14/8AKj4dznQOdz1eSASziyH5O+N0WKtDBkNGbBWCOJxssz2DZLHERkY1GrOAubxMIqy7HqRZ6bTNJ6jduzwSi1rJXBooaSVn4mHTVnatvD6IRK2SQlp/aUZnqgtaWMcWgkWmRRxaQ0tBB7d9wp3zsY0NcHCudYRM4uJgBIfXbXh9FONyzIhGwEtIBFjzWhrHvDXN3xY8Ur8TGHW4PG3LkuHERtcxx1V4b5VYMEcYsBvJa6ON7Q0sHWOSBnYJR4qLtd8F34uGxl2PV6h9EWsixG6sdfyVEjGGR1tqz8FNC4GNxBsF3Z6kb+Ji1WdQzeQnThuKOBltbKHiQ1rxpAFjkqNfEH+Jo5VaCSGSSnOYLAqg5EwONjRG0FoLtIJx2koSAJHUAMHksLpmlzuhvAbg9iwF5kdrbpIBRT7sMByNQ81QwNLohpFXtW+Aog6UupsQwbBJq1v4qeNzSYaLTYtCayocc0ciqN+5C9rDEzUwbGsbbpQkncxz+hHVxV5+C1ruIkaAIR2UTR+8omEkLdc8bO1wVumN0esMbRvl4pLIJYntexgJrfUuY+ZrGxiA1WLKAoao0Kp/kqCdUvWAODv7SliJMbnaaOrb3Jmuc9cQC6qr7SgZnpDk7j5rSTpJvkPkoelmu9Ztd003fKdXOsLZDW2MJMnpDn9indNLzeVsT3Pc7Ub6qHVgJ1R+z9VpNuYd8ffyUbpJA8gOIAOFgkl7yFXx5DrP7iuYTrvO/mFB0so2etEsw2eVCXC9py29v+lAXHW3NZtRiabvlA6eXv7KpVMR65/yJ4cQ6QknfzKkgc4xlx31eSEyzV+vdF4aIDdFwurXN4Z7nGi2hse1NH6hfYjiBonwx8Euj53UjuGfW43WRxuje7V3SqpLrBOw+SVJ6T/T6Jw8rHQuNOFU6z4Im8K4sDi4CxdVkI/42/fMpp9ELvY/NRr9TN4dx3cBssMDgRtvXgnMsge7yXP2/wBvMK9YnmSW8NI5pI0jPMpb+FkzscWPWro+eeZ+aAE9I33/ADSetWalTQNLWFp73kjdC9pIrY/FDHs72vJUPvXjtKdTmShFJ1rmJ6uFM980RoyG6vCuBGbI2Uk8bnTNoYIGUTYhHO5t9KPBC0PEjg92rBVLD+W6+bj5pLvSnngoQXRucLbK5p3qsIzw7y4NbO7bmF0Ywdtk5rh0t2NvJSrPKlMTwQOmd8Fr4pQ1rmykkiz/AMTXjrCiKv6LTljQNwD5qptC2aUuDQ82TQT3Q8QLPTA0lcNG4cRG54poN5VLT+SNWHcx68oExB2khxzq3TnQvvqzu9dgJMYwfa8lVeDkb/VFf//Z');
 
         const floor = new THREE.Mesh(
@@ -3567,10 +3592,10 @@
         const S = 36;
 
         const l61FloorTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#27272a'; ctx.lineWidth = 3; for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) { ctx.fillStyle = ((x + y) / 64) % 2 === 0 ? '#27272a' : '#18181b'; ctx.fillRect(x, y, 64, 64); }
         }, 14, 14, '__ZHD__:hd_034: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');
         const l61WallTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#2e1065'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#2e1065'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#a855f7'; ctx.fillRect(0, Math.floor(h * 0.45), w, 12); ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 4; for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
         }, 6, 1, '__ZHD__:hd_035:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGgAAAwEBAQEAAAAAAAAAAAAAAAECAwQFBv/EAB4QAAICAwEBAQEAAAAAAAAAAAABAhEDEiExE0Fh/8QAGAEBAQEBAQAAAAAAAAAAAAAAAAECAwT/xAAZEQEBAQEBAQAAAAAAAAAAAAAAARECIQP/2gAMAwEAAhEDEQA/APjq4NRKUbRahw6NYzURao206LUrLHUVemriS16Bm1wVFtAkBNBRVDoCKBLpdCroHVCFo2jideFYYqjthjTiR6OedjgeP+CeM7nj6T8+G5NcO/HnygYtendkx0cs1Vixzl1g0CRTQ4oy3CUSlEqK6bRhaLG5HPqLXp06EONM3iVtilw7MeVJUeXCdI1jl4cnSd5HoPImxbqmcf1D6/03K4/T1tkkjiyPrLnkMJSstrnzMII+isEzLpG0fTeDVHKmaKdIsdZWzkjOTM3MhzNb4zWaZcZGKY0zky23YtzOxWVK0ciWyb6K/QirFZNgFabBsRYrCtNibJsLASY0yQIiv0LFYAOxCsAHYJiBAMBCYFWIQAAxUxoAYh0woBIBiAAD8ABsQxAAAAH/2Q==');
 
         const floor = new THREE.Mesh(
@@ -3687,7 +3712,7 @@
       function buildLevel3() {
         l3Arcs.length = 0; l3Boxes.length = 0; l3Breakers.length = 0; l3Lockers.length = 0; l3OpenCells.length = 0;
         const R = 101, C = 8.0, H = 4.4;
-        const g = generateWindingMaze(R, R, 30303, 0.16);
+        const g = generateWindingMaze(R, R, 30303, 0.16); const _R3 = g.length;
         const half = (R * C) / 2;
         const cellP = (r, c) => ({ x: c * C - half + C / 2, z: r * C - half + C / 2 });
 
@@ -3708,7 +3733,7 @@
         cl.rotation.x = Math.PI / 2; cl.position.y = H; level3Group.add(cl);
 
         const wallCoords = [];
-        for (let r = 0; r < R; r++) for (let c = 0; c < R; c++) {
+        for (let r = 0; r < g.length; r++) for (let c = 0; c < g[0].length; c++) {
           const p = cellP(r, c);
           if (g[r][c] === '#') {
             wallCoords.push(p);
@@ -3848,7 +3873,7 @@
         cl.rotation.x = Math.PI / 2; cl.position.y = H; level4Group.add(cl);
 
         const wallCoords = [];
-        for (let r = 0; r < R; r++) for (let c = 0; c < R; c++) {
+        for (let r = 0; r < g.length; r++) for (let c = 0; c < g[0].length; c++) {
           const p = cellP(r, c);
           if (g[r][c] === '#') {
             wallCoords.push(p);
@@ -4517,12 +4542,41 @@
       })();
 
 
+      window.__zulmatGetBoxesForGroup = function(parentGroup) {
+        if (!parentGroup) return null;
+        if (typeof level0Group !== 'undefined' && parentGroup === level0Group && typeof wallBoxes !== 'undefined') return wallBoxes;
+        if (typeof level1Group !== 'undefined' && parentGroup === level1Group && typeof l1Boxes !== 'undefined') return l1Boxes;
+        if (typeof level2Group !== 'undefined' && parentGroup === level2Group && typeof l2Boxes !== 'undefined') return l2Boxes;
+        if (typeof level3Group !== 'undefined' && parentGroup === level3Group && typeof l3Boxes !== 'undefined') return l3Boxes;
+        if (typeof level4Group !== 'undefined' && parentGroup === level4Group && typeof l4Boxes !== 'undefined') return l4Boxes;
+        if (typeof level5Group !== 'undefined' && parentGroup === level5Group && typeof l5Boxes !== 'undefined') return l5Boxes;
+        if (typeof level6Group !== 'undefined' && parentGroup === level6Group && typeof l6Boxes !== 'undefined') return l6Boxes;
+        if (typeof level8Group !== 'undefined' && parentGroup === level8Group && typeof l8Boxes !== 'undefined') return l8Boxes;
+        if (typeof level11Group !== 'undefined' && parentGroup === level11Group && typeof l11Boxes !== 'undefined') return l11Boxes;
+        if (typeof level14Group !== 'undefined' && parentGroup === level14Group && typeof l14Boxes !== 'undefined') return l14Boxes;
+        if (typeof level15Group !== 'undefined' && parentGroup === level15Group && typeof l15Boxes !== 'undefined') return l15Boxes;
+        if (typeof level22Group !== 'undefined' && parentGroup === level22Group && typeof l22Boxes !== 'undefined') return l22Boxes;
+        if (typeof level33Group !== 'undefined' && parentGroup === level33Group && typeof l33Boxes !== 'undefined') return l33Boxes;
+        if (typeof level36Group !== 'undefined' && parentGroup === level36Group && typeof l36Boxes !== 'undefined') return l36Boxes;
+        if (typeof level46Group !== 'undefined' && parentGroup === level46Group && typeof l46Boxes !== 'undefined') return l46Boxes;
+        if (typeof level61Group !== 'undefined' && parentGroup === level61Group && typeof l61Boxes !== 'undefined') return l61Boxes;
+        if (typeof level188Group !== 'undefined' && parentGroup === level188Group && typeof l188Boxes !== 'undefined') return l188Boxes;
+        if (typeof level974Group !== 'undefined' && parentGroup === level974Group && typeof l974Boxes !== 'undefined') return l974Boxes;
+        if (typeof level3999Group !== 'undefined' && parentGroup === level3999Group && typeof l3999Boxes !== 'undefined') return l3999Boxes;
+        if (typeof levelEndGroup !== 'undefined' && parentGroup === levelEndGroup && typeof lEndBoxes !== 'undefined') return lEndBoxes;
+        if (typeof levelFunGroup !== 'undefined' && parentGroup === levelFunGroup && typeof lFunBoxes !== 'undefined') return lFunBoxes;
+        if (typeof levelShadyGroup !== 'undefined' && parentGroup === levelShadyGroup && typeof lShadyBoxes !== 'undefined') return lShadyBoxes;
+        if (typeof levelManilaGroup !== 'undefined' && parentGroup === levelManilaGroup && typeof lManilaBoxes !== 'undefined') return lManilaBoxes;
+        if (typeof levelMirrorGroup !== 'undefined' && parentGroup === levelMirrorGroup && typeof lMirrorBoxes !== 'undefined') return lMirrorBoxes;
+        return null;
+      };
       function loadGlbIntoGroup(filename, parentGroup, opts = {}) {
+        const _zulmatGlbSceneCache = window._zulmatGlbSceneCache || (window._zulmatGlbSceneCache = {});
+        const _zulmatGlbWaiters = window._zulmatGlbWaiters || (window._zulmatGlbWaiters = {});
         if (!gltfLoader || !parentGroup) return;
-        const url = REPO_GLB_BASE + filename;
-        gltfLoader.load(url, (gltf) => {
+        const _spawnCached = (srcScene) => {
           try {
-            const obj = gltf.scene.clone(true);
+            const obj = srcScene.clone(true);
             const box = new THREE.Box3().setFromObject(obj);
             const sz = new THREE.Vector3();
             box.getSize(sz);
@@ -4540,7 +4594,7 @@
             pivot.position.set(opts.x || 0, opts.y || 0, opts.z || 0);
             if (opts.rotY) pivot.rotation.y = opts.rotY;
             obj.position.set(-ctr.x, -box2.min.y, -ctr.z);
-            obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+            obj.traverse((o) => { if (o.isMesh) o.castShadow = (typeof _isMobGpu !== 'undefined' && !_isMobGpu && typeof state !== 'undefined' && (state.gfxQuality === 'high' || state.gfxQuality === 'ultra')); });
             pivot.add(obj);
             const isDoorOrSign = filename.includes('door') || filename.includes('exit_sign') || filename.includes('streetlamp') || filename.includes('mirror');
             if (!opts.ceiling && !isDoorOrSign && (opts.y || 0) <= 0.08 && typeof makeContactShadow === 'function') {
@@ -4552,8 +4606,24 @@
               cs.position.set(0, 0.018, 0);
               pivot.add(cs);
             }
-            parentGroup.add(pivot);
             const _nonSolid = /door|exit_sign|streetlamp|mirror|almond_water|birthday_cake|grass|wheat|battery|key|cassette|flashlight|radar/i.test(filename);
+            let _targetBoxes = opts.boxes || (window.__zulmatGetBoxesForGroup ? window.__zulmatGetBoxesForGroup(parentGroup) : null);
+            if (opts.checkOverlap && _targetBoxes && Array.isArray(_targetBoxes)) {
+              const _pad = opts.overlapRad || 0.95;
+              const _ox = opts.x || 0, _oz = opts.z || 0;
+              for (let bi = 0; bi < _targetBoxes.length; bi++) {
+                const _b = _targetBoxes[bi];
+                if (_b && Math.abs(_ox - _b.x) < (_b.halfX + _pad) && Math.abs(_oz - _b.z) < (_b.halfZ + _pad)) return;
+              }
+            }
+            if (filename === 'exit_sign.glb') {
+              parentGroup.children.forEach((ch) => {
+                if (ch && ch.isMesh && ch.position.y >= 2.4 && ch.geometry && ch.geometry.type === 'BoxGeometry') {
+                  ch.visible = false;
+                }
+              });
+            }
+            parentGroup.add(pivot);
             if (!opts.noCollide && !opts.ceiling && !_nonSolid && (opts.y || 0) <= 0.15) {
               let _targetBoxes = opts.boxes || null;
               if (!_targetBoxes) {
@@ -4592,7 +4662,30 @@
               }
             }
           } catch (e) {}
-        }, undefined, () => {});
+        };
+        if (_zulmatGlbSceneCache[filename]) {
+          _spawnCached(_zulmatGlbSceneCache[filename]);
+          return;
+        }
+        if (_zulmatGlbWaiters[filename]) {
+          _zulmatGlbWaiters[filename].push(_spawnCached);
+          return;
+        }
+        _zulmatGlbWaiters[filename] = [_spawnCached];
+        const _onGlbOk = (gltf) => {
+          gltf.scene.traverse((o) => { o.userData._sharedGlb = true; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => { if (m) { m.userData = m.userData || {}; m.userData._sharedGlb = true; if (m.map) { m.map.userData = m.map.userData || {}; m.map.userData._sharedGlb = true; } } }); } });
+          _zulmatGlbSceneCache[filename] = gltf.scene;
+          const q = _zulmatGlbWaiters[filename] || [];
+          delete _zulmatGlbWaiters[filename];
+          for (let qi = 0; qi < q.length; qi++) q[qi](gltf.scene);
+        };
+        const url = REPO_GLB_BASE + filename;
+        const fbUrl = 'https://revilend.github.io/backrooms-game/models/' + filename;
+        gltfLoader.load(url, _onGlbOk, undefined, () => {
+          gltfLoader.load(fbUrl, _onGlbOk, undefined, () => {
+            delete _zulmatGlbWaiters[filename];
+          });
+        });
       }
 
       // ============================================================
@@ -4601,6 +4694,33 @@
       // --- LEVEL 6: LIGHTS OUT (Pitch-Black Industrial Maze + 6 Emergency Beacons) ---
       let l6Spawn = new THREE.Vector3(0, 1.65, 0), l6MonsterSpawn = new THREE.Vector3(24, 0, 24);
       const l6OpenCells = [], l6Switches = [], l6Exit = { x: 0, z: 0, unlocked: true, signMat: null, light: null };
+      function snapExitToWall(eg, exitObj, boxes) {
+        if (!eg || !exitObj || !Array.isArray(boxes) || !boxes.length) return;
+        const ox = eg.position.x, oz = eg.position.z;
+        let best = null, bestD = 7.5;
+        for (let i = 0; i < boxes.length; i++) {
+          const b = boxes[i];
+          if (!b || b.isProp || b.ventCeil) continue;
+          const hx = b.halfX || b.half || 2.0, hz = b.halfZ || b.half || 2.0;
+          const cands = [
+            { fx: b.x, fz: b.z + hz, nx: 0, nz: 1 },
+            { fx: b.x, fz: b.z - hz, nx: 0, nz: -1 },
+            { fx: b.x + hx, fz: b.z, nx: 1, nz: 0 },
+            { fx: b.x - hx, fz: b.z, nx: -1, nz: 0 }
+          ];
+          for (let k = 0; k < 4; k++) {
+            const c = cands[k];
+            const d = Math.hypot(c.fx - ox, c.fz - oz);
+            if (d < bestD) { bestD = d; best = c; }
+          }
+        }
+        if (best) {
+          eg.position.set(best.fx + best.nx * 0.14, 0, best.fz + best.nz * 0.14);
+          eg.rotation.y = Math.atan2(best.nx, best.nz);
+          exitObj.x = best.fx + best.nx * 0.85;
+          exitObj.z = best.fz + best.nz * 0.85;
+        }
+      }
       function buildLevel6() {
         l6Boxes.length = 0; l6OpenCells.length = 0; l6Switches.length = 0;
         const CELL6 = 8.0, H6 = 4.2;
@@ -4672,7 +4792,7 @@
         l6Exit.signMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
         const sign = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.42, 0.52), l6Exit.signMat); sign.position.y = 3.05;
         l6Exit.light = new THREE.PointLight(0xef4444, 1.4, 10); l6Exit.light.position.set(0, 2.4, 1.2);
-        eg.add(frame, sign, l6Exit.light); level6Group.add(eg);
+        eg.add(frame, sign, l6Exit.light); level6Group.add(eg); snapExitToWall(eg, l6Exit, l6Boxes);
         loadGlbIntoGroup('metal_door.glb', eg, { x: 0, y: 0, z: 0.05, rotY: 0, targetH: 2.75, flatZ: true });
       }
 
@@ -4896,7 +5016,7 @@
         l8Exit.signMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
         const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), l8Exit.signMat); gem.position.set(0, 3.1, 0.35);
         l8Exit.light = new THREE.PointLight(0xef4444, 1.6, 12); l8Exit.light.position.set(0, 2.3, 1.2);
-        eg.add(arch, gem, l8Exit.light); level8Group.add(eg);
+        eg.add(arch, gem, l8Exit.light); level8Group.add(eg); snapExitToWall(eg, l8Exit, l8Boxes);
         loadGlbIntoGroup('door.glb', eg, { x: 0, y: 0, z: 0.1, rotY: 0, targetH: 2.75, flatZ: true });
       }
 
@@ -4910,21 +5030,33 @@
         l188Boxes.length = 0; l188Tvs.length = 0;
 
         // Randomize Exit inside one of the far Ground-Floor Interior Hotel Corridors
-        const exChoices188 = [[0, -36.5], [-36.5, -18], [36.5, -18]];
+        const exChoices188 = [[0, -37.32, 0], [-37.32, -18, Math.PI / 2], [37.32, -18, -Math.PI / 2]];
         const chEx188 = exChoices188[Math.floor(Math.random() * exChoices188.length)];
-        l188Exit.x = chEx188[0]; l188Exit.z = chEx188[1];
+        l188Exit.x = chEx188[0]; l188Exit.z = chEx188[1]; const l188ExitRotY = chEx188[2];
 
         const C188 = 24, OUT188 = 38, H188 = 21, COR_H = 4.2;
 
         // 1. Seamless Brutalist Concrete & Courtyard Paving Textures
         const l188WallTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4;
+          for (let y = 0; y < h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+          for (let x = 0; x < w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
         }, 6, 4, '__ZHD__:hd_049:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAECAwQF/8QALRAAAgICAgEDAwIGAwAAAAAAAQIAEQMhEjFBUWFxEyKBQpEjMjNigrGhwfD/xAAWAQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwD3avJftDKQq3ROxI5ZA5sL1DJzZf0gWJlV4ypUkeIPpZljbI3QX4jyZGAohSavuA0sykoIbmaO1aUdesa8ypriB8QjpXqRkNNqSgzB6LqR6VKbG7NopAnGx8mJmYOCBqWMeQDfCAV9GgYUmJF78GSjEoL9JfBybBWQcb48YAKmtdQKAsXUZFqRKwm0o+sb9wM8OOgdj/whmT7v8Za6uJ9n8QiFQWR7SsQpCIfqMafywDd67qQSw2dV6SWfYANHwDBuRxuS37CBtidmTYrxuL6lVc5xkJyAAUK7m/G6MAbIwah6xu5Ir1jKrdyXqgfSFY4Hy8uP2kVc2PM98QZjjbg2xvjNTk+4f6gJWezdVM8mZlYgqCa1NEsX8yWXllB/t/7gVeTmFpbMEOQIKC7+Zoa+qNeDEn9MQiN1sAwAJBFCj3NB8eIGrrY3AzpgugIYxkJVQB+ZRHEV3cg5ghClyuvS4VbFyxA468+sydshQEBZauDZ3xrvqSeXACuoAFBa/aWQo2RuZlmUnQlWxF6gWoBuu5Fb9qgpboBf+YEuPKnUIpiQ6n5khyFrjM3yuSCAtARfUbiCPMDpRiUFijEzAee5Crk6LKPkRMjtSkhfQjzAZy/Zfe6kDK1ml68y/oOF1Wt7MYxt54wp8udkjsSAaFE33+JsFfv7B7bkOrV0kBqAexLoBTIwi1jY7qAIO9+YZBf7QQjdmJyPB8QiCg417QRF4r61KN3+JKGBbE64jdSTlNXR1I5qctEkVr8y8lcCQN+YVpjylkPIVrzGGBqcSOWe2AWx4nSpuqJgWT4B8xG+MK3dyWJ437QjBc2XHkZSqkAfvNMj5SeVKB1EV/jFpTgmvkf7hRiOQqdr7aiY5PIXqUpIWgKg51+IRPJu6EQDAWKjB9PSNSxA9IUiTYJVYEufA3qaBfMD9rQMgj1pQIBcqHTr8EdTdTYPrEa5d+IGbO4/SGECcn07peupoa3CwUPvA//Z');
         const l188CorWallTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#64748b'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#475569'; ctx.fillRect(0, h - 42, w, 42);
+          ctx.fillStyle = '#334155'; ctx.fillRect(0, Math.floor(h * 0.48), w, 12);
+          ctx.strokeStyle = 'rgba(15,23,42,0.4)'; ctx.lineWidth = 3;
+          for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
         }, 4, 1, '__ZHD__:hd_050:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAECAwQF/8QALRAAAgICAgEDAwIGAwAAAAAAAQIAEQMhEjFBUWFxEyKBQpEjMjNigrGhwfD/xAAWAQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwD3avJftDKQq3ROxI5ZA5sL1DJzZf0gWJlV4ypUkeIPpZljbI3QX4jyZGAohSavuA0sykoIbmaO1aUdesa8ypriB8QjpXqRkNNqSgzB6LqR6VKbG7NopAnGx8mJmYOCBqWMeQDfCAV9GgYUmJF78GSjEoL9JfBybBWQcb48YAKmtdQKAsXUZFqRKwm0o+sb9wM8OOgdj/whmT7v8Za6uJ9n8QiFQWR7SsQpCIfqMafywDd67qQSw2dV6SWfYANHwDBuRxuS37CBtidmTYrxuL6lVc5xkJyAAUK7m/G6MAbIwah6xu5Ir1jKrdyXqgfSFY4Hy8uP2kVc2PM98QZjjbg2xvjNTk+4f6gJWezdVM8mZlYgqCa1NEsX8yWXllB/t/7gVeTmFpbMEOQIKC7+Zoa+qNeDEn9MQiN1sAwAJBFCj3NB8eIGrrY3AzpgugIYxkJVQB+ZRHEV3cg5ghClyuvS4VbFyxA468+sydshQEBZauDZ3xrvqSeXACuoAFBa/aWQo2RuZlmUnQlWxF6gWoBuu5Fb9qgpboBf+YEuPKnUIpiQ6n5khyFrjM3yuSCAtARfUbiCPMDpRiUFijEzAee5Crk6LKPkRMjtSkhfQjzAZy/Zfe6kDK1ml68y/oOF1Wt7MYxt54wp8udkjsSAaFE33+JsFfv7B7bkOrV0kBqAexLoBTIwi1jY7qAIO9+YZBf7QQjdmJyPB8QiCg417QRF4r61KN3+JKGBbE64jdSTlNXR1I5qctEkVr8y8lcCQN+YVpjylkPIVrzGGBqcSOWe2AWx4nSpuqJgWT4B8xG+MK3dyWJ437QjBc2XHkZSqkAfvNMj5SeVKB1EV/jFpTgmvkf7hRiOQqdr7aiY5PIXqUpIWgKg51+IRPJu6EQDAWKjB9PSNSxA9IUiTYJVYEufA3qaBfMD9rQMgj1pQIBcqHTr8EdTdTYPrEa5d+IGbO4/SGECcn07peupoa3CwUPvA//Z');
         const l188FloorTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+          for (let i = 0; i <= w; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+          }
         }, 18, 18, '__ZHD__:hd_051:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGQABAQEBAQEAAAAAAAAAAAAAAgMBAAQF/8QALRAAAgECBAUDBAIDAAAAAAAAAQIAESEDEjGREzJBUWEiUnEjQoHBM6EEQ/D/xAAVAQEBAAAAAAAAAAAAAAAAAAAAAf/EABYRAQEBAAAAAAAAAAAAAAAAAAABEf/aAAwDAQACEQMRAD8A+IyDWmkQw1pYSgoRWTU5QwJ00kCGGtNIWw66CVUekfE7vA8wUcSh7fuXCYdiBzCukif5TS9tJ6/ikCOUek5KV1B6TBhB2GYAfEeIpbQ2Go7wqDnL9QKQG2Gg+zYTBh4bKCAKETXYgjMCPMOETQIQRQVlEXUDFAAtSIKs1x9cV0y/uOgkEw6j7hvDiOuWoYby7Ya5eUbSKqpxyMo5e3mAxir7lv5mHET3LvHkT2LtMZFt6V+KQI5l4tcw5e8vxk9y7wLhpxGORTYDSPInsXaMGcVKcy7zkxUpXMt76zThoRyKPxIqijGb0jl7a3lHo4qHVlPiswYqVrUfNYci9htOogqWCjyYEndTjVDDTv5m8RctmG8tkQgHKpHegm8LD1yLtIEetZ5q/V1+3r1vKHHSlmFSO8iGXiCpHL3losKka/1MYMfu/qYGXowP5ml19w/BkAQPna4P4lM1Oa3aBXXM3qFOl5vFTSo83gMP4O0mGBxib1y/uccRaajeFWHELV+3Q/MC9YXIqKrmB1mZ19w3mhxUUYV+YDZvTbU2A7zQaswGg1ks6j7l30mjHTSo3lAdAtKKpv2nFLkMiga1EZN2tSTdiBcHzIKjDQjkXaYcFL+kbTkLC3SabihlHnIXjZaLde0QRR5va0yn1qypoRakgmQtLqLeJoArcVtaojsQCLDpAtaEHQSBqq6BF76TGw1+0AfiaCaj4m3JH/VlEFQHGAyjTtLHCSnKLeJPT/JA6U/c9B9Kmt5RLiJrmG8LvhheYabxHDQEUXXxPObYtqctDbzIKriKBzDeLiL7hvI07gbRgCimi7aQAGU4tcw0763izjow3mkClKCvxMCqBdQR8CA1ZLDMu8wuoNiK/OsnlUXou0KqvENVXTtAqWAPOLeYs61uw3mUToq7TmVMtcq7QMLLxgajl7yhxF9w3gwcNTWoBFTakS4KCtQtOltIGZicSlCABvJH+Qnxp+Y8w7yZHqqO0BWyzQYVBppOY0Hc+TIrmYE0EYPpB6yJW9RrGoNDAR/ul4P9n4/cV6wkHOOpp+5UINrFX0eYKNe0yjUpS0irYTWtEW1NJJDlAERaVH//2Q==');
 
         // Full 76x76m Floor (Courtyard + Ground-Floor Interior Corridors)
@@ -5025,11 +5157,21 @@
           pl.position.set(px, 3.6, pz); level188Group.add(pl);
           spawnRepoProp(level188Group, 'bench.glb', px, 0, pz, 0.95, idx * (Math.PI / 2), { centerXZ: true });
         });
-        loadGlbIntoGroup('crt_pc.glb', level188Group, { x: -31, y: 0.7, z: 0, rotY: Math.PI / 2, targetH: 0.85 });
-        loadGlbIntoGroup('crt_pc.glb', level188Group, { x: 31, y: 0.7, z: 0, rotY: -Math.PI / 2, targetH: 0.85 });
+        const deskMat188 = new THREE.MeshLambertMaterial({ color: 0x475569 });
+        [-31, 31].forEach((dx) => {
+          const dTop = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.08, 1.55), deskMat188);
+          dTop.position.set(dx, 0.66, 0); level188Group.add(dTop);
+          [[-0.42, -0.66], [0.42, -0.66], [-0.42, 0.66], [0.42, 0.66]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.66, 0.08), deskMat188);
+            leg.position.set(dx + lx, 0.33, lz); level188Group.add(leg);
+          });
+          l188Boxes.push({ x: dx, z: 0, halfX: 0.58, halfZ: 0.82, isProp: true });
+        });
+        loadGlbIntoGroup('crt_pc.glb', level188Group, { x: -31, y: 0.7, z: 0, rotY: Math.PI / 2, targetH: 0.85, centerXZ: true });
+        loadGlbIntoGroup('crt_pc.glb', level188Group, { x: 31, y: 0.7, z: 0, rotY: -Math.PI / 2, targetH: 0.85, centerXZ: true });
 
         // Exit Door inside the far Interior Corridor (unlocked from start)
-        const eg = new THREE.Group(); eg.position.set(l188Exit.x, 0, l188Exit.z);
+        const eg = new THREE.Group(); eg.position.set(l188Exit.x, 0, l188Exit.z); eg.rotation.y = l188ExitRotY;
         l188Exit.signMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
         const sign = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.45, 0.4), l188Exit.signMat); sign.position.y = 3.1;
         l188Exit.light = new THREE.PointLight(0x22c55e, 1.9, 14); l188Exit.light.position.set(0, 2.5, 1.2);
@@ -5113,10 +5255,10 @@
         const W974 = 498, H974 = 4.4, C974 = 6.0;
 
         const l974FloorTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#fce7f3'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#fce7f3'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#fbcfe8'; ctx.lineWidth = 4; for (let i = 0; i <= w; i += 64) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
         }, 72, 72, ZULMAT_BIOME_B64.kitty_floor);
         const l974WallTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#f9a8d4'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#f9a8d4'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,0.22)'; for (let x = 0; x < w; x += 64) ctx.fillRect(x, 0, 24, h); ctx.fillStyle = '#fdf2f8'; ctx.fillRect(0, h - 32, w, 32);
         }, 2, 1, ZULMAT_BIOME_B64.kitty_wall);
 
         const fl = new THREE.Mesh(new THREE.PlaneGeometry(W974, W974), new THREE.MeshLambertMaterial({ map: l974FloorTex }));
@@ -5178,9 +5320,18 @@
 
         const l3999FloorTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#090d1f'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(56,189,248,0.28)'; ctx.lineWidth = 2;
+          for (let i = 0; i <= w; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+          }
         }, 22, 22, ZULMAT_BIOME_B64.arcade_floor);
         const l3999WallTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(56,189,248,0.35)'; ctx.lineWidth = 4;
+          for (let y = 64; y < h; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+          ctx.strokeStyle = 'rgba(192,132,252,0.3)';
+          for (let x = 64; x < w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
         }, 2, 1, ZULMAT_BIOME_B64.arcade_wall);
         const l3999CeilTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h);
@@ -5199,7 +5350,7 @@
         for (let k = 1; k < 20; k++) maze[k][10] = 0;
         buildMazeFromGrid(level3999Group, l3999Boxes, maze, C3999, H3999, wallM, trimM, lampM);
 
-        l3999Spawn.set(0, 1.65, 16); l3999Exit.x = 0; l3999Exit.z = -72;
+        l3999Spawn.set(0, 1.65, 16); l3999Exit.x = 0; l3999Exit.z = -75.8;
         [-12, 0, 12].forEach((nx) => {
           const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 144), new THREE.MeshBasicMaterial({ color: nx === 0 ? 0x38bdf8 : 0xe879f9 }));
           strip.rotation.x = -Math.PI / 2; strip.position.set(nx, 0.03, 0); level3999Group.add(strip);
@@ -5232,9 +5383,19 @@
 
         const l33FloorTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+          for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) {
+            ctx.fillStyle = ((x + y) / 64) % 2 === 0 ? '#3b4a5e' : '#293548';
+            ctx.fillRect(x, y, 64, 64);
+            ctx.strokeRect(x, y, 64, 64);
+          }
         }, 44, 44, ZULMAT_BIOME_B64.mall_floor);
         const l33WallTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#475569'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#334155'; ctx.fillRect(0, h - 48, w, 48);
+          ctx.fillStyle = '#2dd4bf'; ctx.fillRect(0, Math.floor(h * 0.48), w, 10);
+          ctx.strokeStyle = 'rgba(15,23,42,0.45)'; ctx.lineWidth = 3;
+          for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
         }, 2, 1, ZULMAT_BIOME_B64.mall_wall);
         const l33CeilTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, w, h);
@@ -5253,7 +5414,7 @@
         for (let k = 1; k < 42; k++) maze[k][21] = 0;
         buildMazeFromGrid(level33Group, l33Boxes, maze, C33, H, wallM, trimM, lampM);
 
-        l33Spawn.set(0, 1.65, 16); l33Exit.x = 0; l33Exit.z = -160;
+        l33Spawn.set(0, 1.65, 16); l33Exit.x = 0; l33Exit.z = -163.8;
         [[-12, -8], [12, -8], [-12, 10], [12, 10], [-64, -56], [64, 56], [-112, 96], [112, -96]].forEach(([sx, sz]) => {
           loadGlbIntoGroup('shelf.glb', level33Group, { x: sx, y: 0, z: sz + 1.8, rotY: 0, targetH: 1.9 });
           loadGlbIntoGroup('vending_machine.glb', level33Group, { x: sx + 3.5, y: 0, z: sz + 1.8, rotY: 0, targetH: 2.1 });
@@ -5283,12 +5444,34 @@
 
         const l36FloorTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+          for (let i = 0; i <= w; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+          }
+          for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) {
+            ctx.fillStyle = ((x + y) / 64) % 2 === 0 ? 'rgba(148,163,184,0.06)' : 'rgba(15,23,42,0.16)';
+            ctx.fillRect(x + 2, y + 2, 60, 60);
+          }
         }, 44, 44, '__ZHD__:hd_052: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');
         const l36WallTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, w, h);
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, '#334155'); g.addColorStop(0.75, '#273548'); g.addColorStop(1, '#1e293b');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(15,23,42,0.55)'; ctx.lineWidth = 4;
+          for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+          ctx.fillStyle = '#1d4ed8'; ctx.fillRect(0, Math.floor(h * 0.44), w, 14);
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(0, h - 34, w, 34);
+          ctx.strokeStyle = 'rgba(148,163,184,0.18)'; ctx.lineWidth = 2;
+          ctx.strokeRect(10, 18, w - 20, h - 64);
         }, 2, 1, '__ZHD__:hd_053:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAAAgUBAwQABv/EAC0QAAEDAgQEBgIDAQAAAAAAAAIAAQMRkQQSUqEhIjEyE0FCUWOSBWIUM4FD/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAEC/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AafwFD4FN8kvxbqHCX4t1pghmwzgohw2d0yxQSefh7ocLHJXh4e6DO2BdT/BdNWCX4t1OSX4t0CcsC9Eox0Dxu69aYS0f+rdef/JAeZ65P8qg8+bPVQLPVXmL18kIi9fJRW3BQubsnIYF6LH+MA8zUyf7VehjCWjf1bqotaUNY/ZlzyhrH7MoYAp2D9WUOAaB+rIMuJkB/WN2Q4eQG9Y3ZWTANOwbMq4hGvaNkGwZg1j9mReMGsfsyARCnYNmRZQ0DZkASTBlfnH7MkWPISd6EN08MAp2DZkqxwNxoLWQIJKV6tdQDNXq11bKzZn4MgjHm6Mim/49xF25hunkUwUbnH7MkuAjbhytZOYwCnYNmREMU1Ose65ym+PdVtKFO8bsueUNY3QBKUvn4e6CN5a/8910so6xugCQdY3QaxKX490Wab491S0oaxuyLxQ1jdARFL7x7pdjXOj1ybrc8oU7xuyXYyQX9Q3UCiXNV+IoY618kUpNXq10AE1erXRTjBEfCmTdNQKX490mwUgt6mumoShTvG7IgGYado2XcukbKhjk/TdTmk/TdAZ5dI2Qjlr2jZATye4boWeRvMN0GpsukbIuXSNlmzSto3U55P03QXEw6RsywYunGjNZaHKT9N1ixOd/MN0C6WlejIA69GVkkZV7hs6AYyr1GzoplhKcODWTIWGnaNkqw7GNOI7rcJSe4boOYx1NdS8g6huq2YfZrKeXS1kQTmGoboWMdQ3UFTSNkLZfMWsgtYx1DdTnHUN1TQdLWU8ulrID8QdTXWXEGPHma6v5dLWWeans1kGMyH3a6ECavVrqTp7NZCNK9GsitsJDw5mutYmOprrDEzezWWsWbS1kHMx+4brqH7hupqod0QL528w3UMRvo3UGSESQW0kfzCzqcsnuG65nRVQA4nTqG6yz52bqO62OXBYcSbcUVjOQq9GUDKVejIDJqqBJqoN8BET+ndbRY6dQ3WDDEyYi/BB//9k=');
         const l36CeilTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4;
+          for (let i = 0; i <= w; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+          }
         }, 44, 44, '__ZHD__:hd_054:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAAAgUBAwQABv/EAC0QAAEDAgQEBgIDAQAAAAAAAAIAAQMRkQQSUqEhIjEyE0FCUWOSBWIUM4FD/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAEC/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AafwFD4FN8kvxbqHCX4t1pghmwzgohw2d0yxQSefh7ocLHJXh4e6DO2BdT/BdNWCX4t1OSX4t0CcsC9Eox0Dxu69aYS0f+rdef/JAeZ65P8qg8+bPVQLPVXmL18kIi9fJRW3BQubsnIYF6LH+MA8zUyf7VehjCWjf1bqotaUNY/ZlzyhrH7MoYAp2D9WUOAaB+rIMuJkB/WN2Q4eQG9Y3ZWTANOwbMq4hGvaNkGwZg1j9mReMGsfsyARCnYNmRZQ0DZkASTBlfnH7MkWPISd6EN08MAp2DZkqxwNxoLWQIJKV6tdQDNXq11bKzZn4MgjHm6Mim/49xF25hunkUwUbnH7MkuAjbhytZOYwCnYNmREMU1Ose65ym+PdVtKFO8bsueUNY3QBKUvn4e6CN5a/8910so6xugCQdY3QaxKX490Wab491S0oaxuyLxQ1jdARFL7x7pdjXOj1ybrc8oU7xuyXYyQX9Q3UCiXNV+IoY618kUpNXq10AE1erXRTjBEfCmTdNQKX490mwUgt6mumoShTvG7IgGYado2XcukbKhjk/TdTmk/TdAZ5dI2Qjlr2jZATye4boWeRvMN0GpsukbIuXSNlmzSto3U55P03QXEw6RsywYunGjNZaHKT9N1ixOd/MN0C6WlejIA69GVkkZV7hs6AYyr1GzoplhKcODWTIWGnaNkqw7GNOI7rcJSe4boOYx1NdS8g6huq2YfZrKeXS1kQTmGoboWMdQ3UFTSNkLZfMWsgtYx1DdTnHUN1TQdLWU8ulrID8QdTXWXEGPHma6v5dLWWeans1kGMyH3a6ECavVrqTp7NZCNK9GsitsJDw5mutYmOprrDEzezWWsWbS1kHMx+4brqH7hupqod0QL528w3UMRvo3UGSESQW0kfzCzqcsnuG65nRVQA4nTqG6yz52bqO62OXBYcSbcUVjOQq9GUDKVejIDJqqBJqoN8BET+ndbRY6dQ3WDDEyYi/BB//9k=');
 
         const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, W), new THREE.MeshLambertMaterial({ map: l36FloorTex }));
@@ -5304,7 +5487,7 @@
         for (let k = 1; k < 42; k++) maze[k][21] = 0;
         buildMazeFromGrid(level36Group, l36Boxes, maze, C36, H, wallM, trimM, lampM);
 
-        l36Spawn.set(0, 1.65, 18); l36Exit.x = 0; l36Exit.z = -160;
+        l36Spawn.set(0, 1.65, 18); l36Exit.x = 0; l36Exit.z = -163.8;
         [[-10, 0], [10, 0], [-10, -14], [10, -14], [-56, 48], [56, -48]].forEach(([px, pz]) => {
           loadGlbIntoGroup('cabinet.glb', level36Group, { x: px + 2.4, y: 0, z: pz, rotY: 0, targetH: 1.05 });
         });
@@ -5333,9 +5516,12 @@
 
         const lShadyWallTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#52525b'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#3f3f46'; ctx.lineWidth = 4;
+          for (let y = 0; y < h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+          for (let x = 0; x < w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
         }, 2, 1, ZULMAT_BIOME_B64.shady_wall);
         const lShadyFloorTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#27272a'; ctx.lineWidth = 3; for (let i = 0; i <= w; i += 64) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
         }, cols, rows, ZULMAT_BIOME_B64.shady_floor);
         const lShadyCeilTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, w, h);
@@ -5386,7 +5572,7 @@
         lShadyExit.signMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
         const s = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.45, 0.35), lShadyExit.signMat); s.position.y = 3.0;
         lShadyExit.light = new THREE.PointLight(0x22c55e, 1.8, 14); lShadyExit.light.position.set(0, 2.4, 1.2);
-        eg.add(s, lShadyExit.light); levelShadyGroup.add(eg);
+        eg.add(s, lShadyExit.light); levelShadyGroup.add(eg); snapExitToWall(eg, lShadyExit, lShadyBoxes);
         loadGlbIntoGroup('door.glb', eg, { x: 0, y: 0, z: 0.1, rotY: 0, targetH: 2.75, flatZ: true });
       }
 
@@ -5543,10 +5729,18 @@
         const rows = maze.length, cols = maze[0].length;
 
         const l15WallTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#e0f2fe'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4;
+          ctx.strokeRect(16, 16, w - 32, h - 32);
+          ctx.fillStyle = '#06b6d4'; ctx.fillRect(0, Math.floor(h * 0.5), w, 10);
         }, 2, 1, ZULMAT_BIOME_B64.scifi_wall);
         const l15FloorTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#0c4a6e'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(103,232,249,0.28)'; ctx.lineWidth = 3;
+          for (let i = 0; i <= w; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+          }
         }, cols, rows, ZULMAT_BIOME_B64.scifi_floor);
         const l15CeilTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, w, h);
@@ -5597,7 +5791,7 @@
         l15Exit.signMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
         const s = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.48, 0.38), l15Exit.signMat); s.position.y = 3.2;
         l15Exit.light = new THREE.PointLight(0x22c55e, 1.9, 16); l15Exit.light.position.set(0, 2.5, 1.2);
-        eg.add(s, l15Exit.light); level15Group.add(eg);
+        eg.add(s, l15Exit.light); level15Group.add(eg); snapExitToWall(eg, l15Exit, l15Boxes);
         loadGlbIntoGroup('metal_door.glb', eg, { x: 0, y: 0, z: 0.1, rotY: 0, targetH: 2.8, flatZ: true });
         loadGlbIntoGroup('exit_sign.glb', eg, { x: 0, y: 2.9, z: 0.28, rotY: 0, targetH: 0.44 });
       }
@@ -5610,9 +5804,17 @@
 
         const l22WallTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(0, h - 56, w, 56);
+          ctx.fillStyle = '#eab308';
+          for (let x = 0; x < w; x += 64) ctx.fillRect(x, h - 68, 32, 12);
         }, 2, 1, '__ZHD__:hd_072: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');
         const l22FloorTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(148,163,184,0.16)'; ctx.lineWidth = 4;
+          for (let i = 0; i <= w; i += 128) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+          }
         }, 22, 22, '__ZHD__:hd_073:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAQIDAAQG/8QAJhAAAgICAgEEAwADAAAAAAAAAAECESExA0ESE1FhcQQiMoGRof/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/APERjeC0ONPo0PovDGUv8GQ0OL4KrjXsNx5V/wDQvy8kkwJyilLpI3pxatD/AJUJSVRwsZSygJenBLNgT9PJKSSOppto55rIHLytU7wJalorzwtYwR440rKFkgJD9hiQWhotH+fohxlosC/48m1+yq9F0rmiXG0otY0NxzqdS/2BeSTX0RaXnVayVcs0tk5Om87ADas4577yzqbzo55u5ZWgJ8lNkmUlL9mTfYCdmiFbQOwKw0VT6ILCspC9gdEXg3G25u9MnFt22uhoyrNgXjyZattrbElJyWPcnKVZQVJUsgUUtHJ+QpunHrZbyymK5YAhyuk3WUTTk4X2VlmQjrxdAJF5G7BWQ1kA3fY3k0nTJxafwDkdRAtGbe30PZGLyPYDW9AUm6FbDBYyvsoa37glJroXTNJ4+CCPrRk8Y+GOnaIyVzbdUFJLtxKKoNv3JW0/6TC5e6AVN+4OSWkGqFbuSv3AtB7+xrJw0NeQGsKdihAMtivIWCiBJLIEvgd5ZqwUTYNfA8qYrVgboWtWN0aMW2A8I4Q0lTQ0IutDvjcmsALVs1UV8HYrg29ATrGQFfF3QPHOiCTEdlJ4QkihG8gC9gA//9k=');
         const l22CeilTex = makeL9Tex((ctx, w, h) => {
           ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
@@ -5631,7 +5833,7 @@
         for (let k = 1; k < 20; k++) { maze[k][10] = 0; }
         buildMazeFromGrid(level22Group, l22Boxes, maze, C22, H22, pilMat, trimM, lampM);
 
-        l22Spawn.set(0, 1.65, 16); l22Exit.x = 0; l22Exit.z = -72; maze[1][10] = 0; maze[2][10] = 0;
+        l22Spawn.set(0, 1.65, 16); l22Exit.x = 0; l22Exit.z = -75.8; maze[1][10] = 0; maze[2][10] = 0;
         [[-12, 10], [12, -10], [-14, -14], [14, 12], [-56, 48], [56, 48], [-56, -48], [56, -48]].forEach(([cx, cz], idx) => {
           loadGlbIntoGroup('car.glb', level22Group, { x: cx, y: 0, z: cz, rotY: idx * 1.4, targetH: 2.45 });
           const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 14), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
@@ -5778,10 +5980,18 @@
         lManilaBoxes.length = 0; lManilaFiles.length = 0;
 
         const lManilaWallTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#a8a06c'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#b5ab72'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = 'rgba(120,105,50,0.18)';
+          for (let x = 0; x < w; x += 32) ctx.fillRect(x, 0, 12, h);
+          ctx.fillStyle = '#5c4d2e'; ctx.fillRect(0, h - 32, w, 32);
         }, 4, 1, '__ZHD__:hd_075:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAgEDAAT/xAAZEAEBAQEBAQAAAAAAAAAAAAAAARECMSH/xAAWAQEBAQAAAAAAAAAAAAAAAAAAAQT/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwD1yFOXcw5GBpTFwpFwBx2HjsAMdjTEwGdiY0sTAZWDY0sCwC5aSBy0gOLHQlRMdn1YuALsLHYAWDY0sGgzsDqNazqK7lpA5aQFhRIUVFx2OigjsVKA31KVGgNZ9GHSK7lpPGfJwDijCVCijF0FRzgSjfVtSgFZ9NLWfSK7mnKyjSUDhaEpSqhaoau/ALU1NTQVE1LQS+B0VZ9VFSUpWUpyitJSlZyrojTV0NdoFrrR1LQLU0dTQXqs7VtoWg//2Q==');
         const lManilaFloorTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#451a03'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#4a2511'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#291206'; ctx.lineWidth = 3;
+          for (let i = 0; i <= w; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+          }
         }, 6, 6, '__ZHD__:hd_076:/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8LDA0MCg8NDA0REA8SFyYZFxUVFy8iJBwmODE7OjcxNjU9RVhLPUFUQjU2TWlOVFteY2RjPEpsdGxgc1hhY1//2wBDARARERcUFy0ZGS1fPzY/X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX1//wAARCABgAGADASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAECAwQG/8QAKBAAAgEEAwABAwQDAAAAAAAAAAERAhIhMUFRYaEDcYETIjLwQpHh/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAED/8QAFREBAQAAAAAAAAAAAAAAAAAAABH/2gAMAwEAAhEDEQA/APIW+FKntFJ8DuMmqf2phNL5yaYnSYmk/wDFEEtdIILQ/kDOPAjwtbHieAItfSj7hYaYFM8FGNVJKpRs6bkTbauAgdPQWvs1jLFa/AqVSxwW1gSbSIEqfR2jpqtyuTRO7egMrOnA7fS11Ghz4KMnT6N0rCTN0pjARjQGLoW2/kiqn+ybumpuFHuCKqYp0pKCKukEPqRzPME1VW430QEJ7TKtXBKT3ILDClVbS/8AhVClYpFVXP2LVXpA48QQ/AuKpn89sCqU2llDh5whJxhRC9B1PlQgFNUxgzqucwuTRtS4j/YqtSmVHM2/ATqjfwN4yK5zwUUqmJt/1BD7QQ/CBDmIHEdDUrhBQm2PI1TjLBb2QJNvgtP8BEOJQT6iob1/FGdUxpFPK3BL0UR2pCIJVS6+AkgL0pjb9Kpualky0lhF01Q9AXAnPgrl18EVTOiK0uceAjP8Bnoo1lin0yY/1MZA0kVTlGb+pnCEq+yozvzoa+pnJjkpII3umNDv7gxCWiK3VXQpkznASBo36TeTOBbAu+VAOptOYnshrwX4KG6vsKeSW8k7CP/Z');
 
         // Outer Level 0 Corridor Floor & Ceiling (±32m)
@@ -5885,10 +6095,10 @@
         const rowsM = mazeM.length, colsM = mazeM[0].length;
 
         const lMirFloorTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#090414'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#090414'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = 'rgba(192,132,252,0.28)'; ctx.lineWidth = 3; for (let i = 0; i <= w; i += 64) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
         }, colsM, rowsM, ZULMAT_BIOME_B64.mirror_floor);
         const lMirGlassTex = makeL9Tex((ctx, w, h) => {
-          ctx.fillStyle = '#c4b5fd'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#a78bfa'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#ede9fe'; ctx.lineWidth = 8; ctx.strokeRect(12, 12, w - 24, h - 24); ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(40, 40, 80, h - 80);
         }, 2, 1, ZULMAT_BIOME_B64.mirror_glass);
 
         const fl = new THREE.Mesh(
@@ -5935,7 +6145,7 @@
           const cell = openMir[i];
           if (Math.hypot(cell.x - sp.x, cell.z - sp.z) < 10) continue;
           if (i % 2 === 0) {
-            loadGlbIntoGroup('mirror_frame.glb', levelMirrorGroup, { x: cell.x, y: 0.2, z: cell.z, rotY: (i % 4) * (Math.PI / 2), targetH: 3.6 }); mirFrameCoords.push([cell.x, cell.z]);
+            loadGlbIntoGroup('mirror_frame.glb', levelMirrorGroup, { x: cell.x, y: 0, z: cell.z, rotY: (i % 4) * (Math.PI / 2), targetH: 3.6 }); mirFrameCoords.push([cell.x, cell.z]);
           }
           const pt = new THREE.PointLight(i % 2 === 0 ? 0xc084fc : 0xe879f9, 1.15, 16);
           pt.position.set(cell.x, 3.8, cell.z);
@@ -5948,7 +6158,7 @@
         lMirrorExit.signMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
         const s = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.35), lMirrorExit.signMat); s.position.y = 3.2;
         lMirrorExit.light = new THREE.PointLight(0x22c55e, 1.9, 14); lMirrorExit.light.position.set(0, 2.4, 1.2);
-        eg.add(s, lMirrorExit.light); levelMirrorGroup.add(eg);
+        eg.add(s, lMirrorExit.light); levelMirrorGroup.add(eg); snapExitToWall(eg, lMirrorExit, lMirrorBoxes);
         loadGlbIntoGroup('double_door.glb', eg, { x: 0, y: 0, z: 0.2, rotY: 0, targetH: 2.9, flatZ: true });
         // Real-Time 3D Player Reflection inside Mirrors (uses selected player skin GLB!)
         window.__zulmatMirrorRef = { group: new THREE.Group(), mixer: null, coords: mirFrameCoords };
@@ -6346,13 +6556,14 @@
           scene.add(monsterGroup);
         }
         entry.group.traverse((obj) => {
+          if (obj.userData && obj.userData._sharedGlb) return;
           if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
           const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
           mats.forEach((m) => {
-            if (!m) return;
+            if (!m || (m.userData && m.userData._sharedGlb)) return;
             ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'bumpMap', 'alphaMap', 'lightMap'].forEach((tk) => {
               const tx = m[tk];
-              if (tx && tx.dispose) tx.dispose();
+              if (tx && !(tx.userData && tx.userData._sharedGlb) && tx.dispose) tx.dispose();
             });
             if (m.dispose) m.dispose();
           });
@@ -6376,6 +6587,8 @@
           entry.built = true;
           const zKey = typeof lvl === 'string' ? 'level' + lvl : 'level' + String(lvl);
           if (typeof loadExtraPropsForLevel === 'function') loadExtraPropsForLevel(lvl);
+          if (typeof window.__zulmatDecorateExtraLevel === 'function') window.__zulmatDecorateExtraLevel(lvl);
+          if (typeof window.__zulmatBuildCrawlVentsForLevel === 'function') window.__zulmatBuildCrawlVentsForLevel(lvl);
           if (typeof spawnZoneBonusItems === 'function') spawnZoneBonusItems(zKey);
           // Inject crouch-under vent tunnels & jump-over ledges into every indoor level!
           if (lvl !== 922 && lvl !== 'run' && lvl !== 7 && lvl !== 'end' && lvl !== 'manila') {
@@ -6419,9 +6632,9 @@
 
       // --- Game State ---
       const DIFFS = {
-        easy: { mSpeed: 2.9, chaseSpeed: 4.5, sight: 11.5, batDrain: 0.85 },
-        normal: { mSpeed: 3.4, chaseSpeed: 5.2, sight: 14.5, batDrain: 1.15 },
-        hard: { mSpeed: 3.9, chaseSpeed: 5.65, sight: 17.5, batDrain: 1.55 }
+        easy: { mSpeed: 2.3, chaseSpeed: 3.55, sight: 10.5, batDrain: 0.85 },
+        normal: { mSpeed: 2.75, chaseSpeed: 4.15, sight: 13.0, batDrain: 1.15 },
+        hard: { mSpeed: 3.15, chaseSpeed: 4.65, sight: 16.0, batDrain: 1.55 }
       };
 
 
@@ -6642,7 +6855,7 @@
 
       // --- LEVEL FUN NEW 3D PROPS (Carousels, FNAF Party Tables, Birthday Cakes) + SPARSE LEVELS DECORATOR ---
       window.__zulmatSpinCarousels = [];
-      (function populateFunAndSparseLevels() {
+      window.__zulmatDecorateExtraLevel = function(targetLvl) {
         if (typeof loadGlbIntoGroup !== 'function') return;
         function isFreeOfBoxes(boxes, x, z, pad) {
           if (!Array.isArray(boxes)) return true;
@@ -6665,13 +6878,13 @@
             if (exitObj && Math.hypot(p.x - exitObj.x, p.z - exitObj.z) < 6.5) continue;
             const sp = specs[placed % specs.length];
             const rotY = ((placed * 1.570796) % (Math.PI * 2));
-            loadGlbIntoGroup(sp.file, grp, { x: p.x, y: sp.y || 0, z: p.z, rotY, targetH: sp.h, centerXZ: true });
+            loadGlbIntoGroup(sp.file, grp, { x: p.x, y: sp.y || 0, z: p.z, rotY, targetH: sp.h, centerXZ: true, checkOverlap: true, overlapRad: 1.05 });
             placed++;
           }
         }
 
         // 1) LEVEL FUN: Spinning Carousels (safe 2.85m/2.75m height so corridor stays passable) + FNAF Tables + Birthday Cakes
-        if (typeof levelFunGroup !== 'undefined' && Array.isArray(lFunOpenCells) && lFunOpenCells.length > 10) {
+        if (targetLvl === 'fun' && typeof levelFunGroup !== 'undefined' && Array.isArray(lFunOpenCells) && lFunOpenCells.length > 10) {
           const funUsed = [];
           function pickFunCell(startIdx, minDist) {
             for (let k = 0; k < lFunOpenCells.length; k++) {
@@ -6694,7 +6907,8 @@
             cg.position.set(p.x, 0, p.z);
             levelFunGroup.add(cg);
             const fname = (ci % 2 === 0) ? 'carousel_spinning.glb' : 'carousels.glb';
-            loadGlbIntoGroup(fname, cg, { x: 0, y: 0, z: 0, rotY: ci * 1.1, targetH: ci % 2 === 0 ? 2.85 : 2.75, centerXZ: true });
+            loadGlbIntoGroup(fname, cg, { x: 0, y: 0, z: 0, rotY: ci * 1.1, targetH: ci % 2 === 0 ? 2.85 : 2.75, centerXZ: true, noCollide: true });
+            lFunBoxes.push({ x: p.x, z: p.z, halfX: 1.35, halfZ: 1.35, isProp: true });
             window.__zulmatSpinCarousels.push({ group: cg, speed: ci % 2 === 0 ? 0.55 : 0.35 });
           }
           for (let ti = 0; ti < 22; ti++) {
@@ -6712,7 +6926,7 @@
         }
 
         // 2) LEVEL 1 (116x112 Warehouse): collision-checked shelves, lockers, cabinets, vending machines
-        if (typeof level1Group !== 'undefined') {
+        if (targetLvl === 1 && typeof level1Group !== 'undefined') {
           const l1Pts = [
             [-14, -10], [14, -10], [-14, -28], [14, -28], [-14, -42], [14, -42],
             [-26, -18], [26, -18], [-26, -38], [26, -38], [0, -20], [0, -40],
@@ -6734,14 +6948,14 @@
         }
 
         // 3) LEVEL 2 (Pipe Dreams)
-        if (typeof level2Group !== 'undefined' && typeof l2OpenCells !== 'undefined') {
+        if (targetLvl === 2 && typeof level2Group !== 'undefined' && typeof l2OpenCells !== 'undefined') {
           scatterOpenCells(level2Group, l2OpenCells, l2Spawn, l2Exit, [
             { file: 'server_rack.glb', h: 2.1 }, { file: 'locker.glb', h: 1.95 }, { file: 'shelf.glb', h: 2.0 }
           ], 26, 7);
         }
 
         // 4) LEVEL 3 (Electrical Station)
-        if (typeof level3Group !== 'undefined' && typeof l3OpenCells !== 'undefined') {
+        if (targetLvl === 3 && typeof level3Group !== 'undefined' && typeof l3OpenCells !== 'undefined') {
           scatterOpenCells(level3Group, l3OpenCells, l3Spawn, l3Exit, [
             { file: 'generator.glb', h: 1.45 }, { file: 'server_rack.glb', h: 2.2 },
             { file: 'locker.glb', h: 2.0 }, { file: 'cabinet.glb', h: 1.3 }
@@ -6749,7 +6963,7 @@
         }
 
         // 5) LEVEL 4 (Abandoned Office)
-        if (typeof level4Group !== 'undefined' && typeof l4OpenCells !== 'undefined') {
+        if (targetLvl === 4 && typeof level4Group !== 'undefined' && typeof l4OpenCells !== 'undefined') {
           scatterOpenCells(level4Group, l4OpenCells, l4Spawn, l4Exit, [
             { file: 'crt_pc.glb', h: 1.05 }, { file: 'vending_machine.glb', h: 2.05 },
             { file: 'cabinet.glb', h: 1.3 }, { file: 'bookshelf.glb', h: 2.15 }
@@ -6757,21 +6971,21 @@
         }
 
         // 6) LEVEL 6 (Lights Out)
-        if (typeof level6Group !== 'undefined' && typeof l6OpenCells !== 'undefined') {
+        if (targetLvl === 6 && typeof level6Group !== 'undefined' && typeof l6OpenCells !== 'undefined') {
           scatterOpenCells(level6Group, l6OpenCells, l6Spawn, l6Exit, [
             { file: 'locker.glb', h: 2.0 }, { file: 'shelf.glb', h: 2.0 }, { file: 'cabinet.glb', h: 1.35 }
           ], 24, 7);
         }
 
         // 7) LEVEL 15 (Futuristic Halls)
-        if (typeof level15Group !== 'undefined' && typeof l15OpenCells !== 'undefined') {
+        if (targetLvl === 15 && typeof level15Group !== 'undefined' && typeof l15OpenCells !== 'undefined') {
           scatterOpenCells(level15Group, l15OpenCells, l15Spawn, l15Exit, [
             { file: 'sci_fi_console.glb', h: 1.5 }, { file: 'server_rack.glb', h: 2.2 }, { file: 'vending_machine.glb', h: 2.1 }
           ], 26, 7);
         }
 
         // 8) LEVEL 22 (Ruins / Parking — collision-checked)
-        if (typeof level22Group !== 'undefined') {
+        if (targetLvl === 22 && typeof level22Group !== 'undefined') {
           const l22Cars = [[-16, 12], [16, 12], [-16, -6], [16, -6], [-16, -24], [16, -24], [-16, -42], [16, -42]];
           l22Cars.forEach((pt, idx) => {
             if (typeof l22Boxes !== 'undefined' && !isFreeOfBoxes(l22Boxes, pt[0], pt[1], 1.5)) return;
@@ -6785,7 +6999,7 @@
         }
 
         // 9) LEVEL 6.1 (36x36 Snackrooms -> strictly inside [-15, 15])
-        if (typeof level61Group !== 'undefined') {
+        if (targetLvl === 61 && typeof level61Group !== 'undefined') {
           [[-9, 8], [9, 8], [-9, -4], [9, -4], [-9, -13], [9, -13]].forEach((pt, idx) => {
             if (typeof l61Boxes !== 'undefined' && !isFreeOfBoxes(l61Boxes, pt[0], pt[1], 1.1)) return;
             loadGlbIntoGroup('fnaf_table.glb', level61Group, { x: pt[0], y: 0, z: pt[1], rotY: 0, targetH: 1.38, centerXZ: true });
@@ -6798,19 +7012,19 @@
         }
 
         // 10) THE END (44x44 Library -> strictly inside [-18, 18])
-        if (typeof levelEndGroup !== 'undefined') {
+        if (targetLvl === 'end' && typeof levelEndGroup !== 'undefined') {
           [[-14, 10], [14, 10], [-14, 0], [14, 0], [-14, -10], [14, -10], [-14, -17], [14, -17]].forEach((pt, idx) => {
             if (typeof lEndBoxes !== 'undefined' && !isFreeOfBoxes(lEndBoxes, pt[0], pt[1], 1.1)) return;
             loadGlbIntoGroup('bookshelf.glb', levelEndGroup, { x: pt[0], y: 0, z: pt[1], rotY: pt[0] < 0 ? 1.57 : -1.57, targetH: 2.6, centerXZ: true });
           });
           [[-6, 4], [6, 4], [-6, -10], [6, -10]].forEach((pt, idx) => {
             if (typeof lEndBoxes !== 'undefined' && !isFreeOfBoxes(lEndBoxes, pt[0], pt[1], 1.0)) return;
-            loadGlbIntoGroup(idx % 2 === 0 ? 'crt_pc.glb' : 'bench.glb', levelEndGroup, { x: pt[0], y: 0, z: pt[1], rotY: idx * 0.8, targetH: idx % 2 === 0 ? 1.0 : 0.88, centerXZ: true });
+            loadGlbIntoGroup(idx % 2 === 0 ? 'crt_pc.glb' : 'bench.glb', levelEndGroup, { x: pt[0], y: 0, z: pt[1], rotY: idx * 0.8, targetH: idx % 2 === 0 ? 1.0 : 0.88, centerXZ: true, checkOverlap: true, overlapRad: 1.0 });
           });
         }
 
         // 11) SHADY GREY
-        if (typeof levelShadyGroup !== 'undefined' && typeof lShadyOpenCells !== 'undefined') {
+        if (targetLvl === 'shady' && typeof levelShadyGroup !== 'undefined' && typeof lShadyOpenCells !== 'undefined') {
           scatterOpenCells(levelShadyGroup, lShadyOpenCells, lShadySpawn, lShadyExit, [
             { file: 'bench.glb', h: 0.92 }, { file: 'streetlamp.glb', h: 3.6 },
             { file: 'cabinet.glb', h: 1.35 }, { file: 'shelf.glb', h: 2.0 }
@@ -6818,7 +7032,7 @@
         }
 
         // 12) LEVEL 5 (Terror Hotel)
-        if (typeof level5Group !== 'undefined' && typeof l5OpenCells !== 'undefined') {
+        if (targetLvl === 5 && typeof level5Group !== 'undefined' && typeof l5OpenCells !== 'undefined') {
           scatterOpenCells(level5Group, l5OpenCells, typeof l5Spawn !== 'undefined' ? l5Spawn : null, typeof l5Exit !== 'undefined' ? l5Exit : null, [
             { file: 'bookshelf.glb', h: 2.25 }, { file: 'cabinet.glb', h: 1.2 },
             { file: 'bench.glb', h: 0.92 }, { file: 'mirror_frame.glb', h: 1.9 },
@@ -6827,7 +7041,7 @@
         }
 
         // 13) LEVEL 8 (Cave System)
-        if (typeof level8Group !== 'undefined' && typeof l8OpenCells !== 'undefined') {
+        if (targetLvl === 8 && typeof level8Group !== 'undefined' && typeof l8OpenCells !== 'undefined') {
           scatterOpenCells(level8Group, l8OpenCells, typeof l8Spawn !== 'undefined' ? l8Spawn : null, typeof l8Exit !== 'undefined' ? l8Exit : null, [
             { file: 'crystal.glb', h: 1.55 }, { file: 'cabinet.glb', h: 1.0 },
             { file: 'locker.glb', h: 1.95 }, { file: 'generator.glb', h: 1.35 }
@@ -6835,7 +7049,7 @@
         }
 
         // 14) LEVEL 33 (Infinite Mall)
-        if (typeof level33Group !== 'undefined') {
+        if (targetLvl === 33 && typeof level33Group !== 'undefined') {
           [[-12, 16], [12, 16], [-12, 0], [12, 0], [-12, -16], [12, -16], [-12, -32], [12, -32], [0, -8], [0, -24]].forEach((pt, idx) => {
             if (typeof l33Boxes !== 'undefined' && !isFreeOfBoxes(l33Boxes, pt[0], pt[1], 1.2)) return;
             const specs = [
@@ -6848,7 +7062,7 @@
         }
 
         // 15) LEVEL 36 (Airport)
-        if (typeof level36Group !== 'undefined') {
+        if (targetLvl === 36 && typeof level36Group !== 'undefined') {
           [[-14, 14], [14, 14], [-14, -4], [14, -4], [-14, -22], [14, -22], [0, 8], [0, -14]].forEach((pt, idx) => {
             if (typeof l36Boxes !== 'undefined' && !isFreeOfBoxes(l36Boxes, pt[0], pt[1], 1.2)) return;
             const specs = [
@@ -6856,12 +7070,12 @@
               { file: 'crt_pc.glb', h: 0.85 }, { file: 'cabinet.glb', h: 1.25 }
             ];
             const sp = specs[idx % specs.length];
-            loadGlbIntoGroup(sp.file, level36Group, { x: pt[0], y: 0, z: pt[1], rotY: (idx % 4) * 1.5708, targetH: sp.h, centerXZ: true });
+            loadGlbIntoGroup(sp.file, level36Group, { x: pt[0], y: 0, z: pt[1], rotY: (idx % 4) * 1.5708, targetH: sp.h, centerXZ: true, checkOverlap: true, overlapRad: 1.0 });
           });
         }
 
         // 16) LEVEL 3999 (True Ending Arcade)
-        if (typeof level3999Group !== 'undefined') {
+        if (targetLvl === 3999 && typeof level3999Group !== 'undefined') {
           [[-10, 12], [10, 12], [-10, 0], [10, 0], [-10, -12], [10, -12], [-10, -24], [10, -24]].forEach((pt, idx) => {
             if (typeof l3999Boxes !== 'undefined' && !isFreeOfBoxes(l3999Boxes, pt[0], pt[1], 1.2)) return;
             const specs = [
@@ -6869,13 +7083,13 @@
               { file: 'fnaf_table.glb', h: 1.3 }, { file: 'bench.glb', h: 0.92 }
             ];
             const sp = specs[idx % specs.length];
-            loadGlbIntoGroup(sp.file, level3999Group, { x: pt[0], y: 0, z: pt[1], rotY: pt[0] < 0 ? 1.57 : -1.57, targetH: sp.h, centerXZ: true });
+            loadGlbIntoGroup(sp.file, level3999Group, { x: pt[0], y: 0, z: pt[1], rotY: pt[0] < 0 ? 1.57 : -1.57, targetH: sp.h, centerXZ: true, checkOverlap: true });
           });
         }
-      })();
+      };
 
       // --- CROUCH-ONLY CRAWL VENT TUNNELS + SECRET VENT ROOMS + NARROW CORRIDORS (8 LEVELS) ---
-      (function buildAllCrawlVentRooms() {
+      window.__zulmatBuildCrawlVentsForLevel = function(targetLvl) {
         const ventMetalMat = new THREE.MeshStandardMaterial({ color: 0x525b66, roughness: 0.42, metalness: 0.72 });
         const ventDarkMat = new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.55, metalness: 0.65 });
         const ventGrilleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.48, metalness: 0.78 });
@@ -7001,68 +7215,68 @@
 
         // Place Crawl Vent Secret Rooms + Narrow Corridors in 8 distinct levels:
         // 1) Level 1 (Habitable Zone): 2 crouch vent rooms + 2 narrow service corridors
-        if (typeof level1Group !== 'undefined' && typeof l1Boxes !== 'undefined') {
+        if (targetLvl === 1 && typeof level1Group !== 'undefined' && typeof l1Boxes !== 'undefined') {
           addCrawlVentRoom(level1Group, l1Boxes, 'level1', -20, -16, -1, false, 'server_rack.glb');
           addCrawlVentRoom(level1Group, l1Boxes, 'level1', 20, -34, -1, true, 'crt_pc.glb');
           addNarrowCorridor(level1Group, l1Boxes, -8, -22, 8.5, false);
           addNarrowCorridor(level1Group, l1Boxes, 8, -36, 8.5, false);
         }
         // 2) Level 2 (Pipe Dreams): crouch vent room near mid-labyrinth
-        if (typeof level2Group !== 'undefined' && typeof l2Boxes !== 'undefined' && typeof l2OpenCells !== 'undefined' && l2OpenCells.length > 20) {
+        if (targetLvl === 2 && typeof level2Group !== 'undefined' && typeof l2Boxes !== 'undefined' && typeof l2OpenCells !== 'undefined' && l2OpenCells.length > 20) {
           const c2 = l2OpenCells[Math.floor(l2OpenCells.length * 0.12)];
           if (c2) addCrawlVentRoom(level2Group, l2Boxes, 'level2', c2.x, c2.z, -1, false, 'server_rack.glb');
         }
         // 3) Level 3 (Electrical Station): crouch vent safe room
-        if (typeof level3Group !== 'undefined' && typeof l3Boxes !== 'undefined' && typeof l3OpenCells !== 'undefined' && l3OpenCells.length > 20) {
+        if (targetLvl === 3 && typeof level3Group !== 'undefined' && typeof l3Boxes !== 'undefined' && typeof l3OpenCells !== 'undefined' && l3OpenCells.length > 20) {
           const c3 = l3OpenCells[Math.floor(l3OpenCells.length * 0.14)];
           if (c3) addCrawlVentRoom(level3Group, l3Boxes, 'level3', c3.x, c3.z, -1, false, 'generator.glb');
         }
         // 4) Level 4 (Abandoned Office): archive crouch vent room
-        if (typeof level4Group !== 'undefined' && typeof l4Boxes !== 'undefined' && typeof l4OpenCells !== 'undefined' && l4OpenCells.length > 20) {
+        if (targetLvl === 4 && typeof level4Group !== 'undefined' && typeof l4Boxes !== 'undefined' && typeof l4OpenCells !== 'undefined' && l4OpenCells.length > 20) {
           const c4 = l4OpenCells[Math.floor(l4OpenCells.length * 0.16)];
           if (c4) addCrawlVentRoom(level4Group, l4Boxes, 'level4', c4.x, c4.z, -1, true, 'crt_pc.glb');
         }
         // 5) Level 6 (Lights Out): dark crouch vent safe room with red emergency LED
-        if (typeof level6Group !== 'undefined' && typeof l6Boxes !== 'undefined' && typeof l6OpenCells !== 'undefined' && l6OpenCells.length > 20) {
+        if (targetLvl === 6 && typeof level6Group !== 'undefined' && typeof l6Boxes !== 'undefined' && typeof l6OpenCells !== 'undefined' && l6OpenCells.length > 20) {
           const c6 = l6OpenCells[Math.floor(l6OpenCells.length * 0.15)];
           if (c6) addCrawlVentRoom(level6Group, l6Boxes, 'level6', c6.x, c6.z, -1, false, 'locker.glb');
         }
         // 6) Level 15 (Futuristic Halls): cyan sci-fi vent tunnel + server room
-        if (typeof level15Group !== 'undefined' && typeof l15Boxes !== 'undefined' && typeof l15OpenCells !== 'undefined' && l15OpenCells.length > 20) {
+        if (targetLvl === 15 && typeof level15Group !== 'undefined' && typeof l15Boxes !== 'undefined' && typeof l15OpenCells !== 'undefined' && l15OpenCells.length > 20) {
           const c15 = l15OpenCells[Math.floor(l15OpenCells.length * 0.18)];
           if (c15) addCrawlVentRoom(level15Group, l15Boxes, 'level15', c15.x, c15.z, -1, true, 'sci_fi_console.glb');
         }
         // 7) Level 22 (Ruins/Parking): concrete narrow corridor + maintenance vent room
-        if (typeof level22Group !== 'undefined' && typeof l22Boxes !== 'undefined') {
+        if (targetLvl === 22 && typeof level22Group !== 'undefined' && typeof l22Boxes !== 'undefined') {
           addCrawlVentRoom(level22Group, l22Boxes, 'level22', -26, -12, -1, false, 'cabinet.glb');
           addNarrowCorridor(level22Group, l22Boxes, 12, -16, 9.0, false);
         }
         // 8) Level Fun: backstage party vent safe room!
-        if (typeof levelFunGroup !== 'undefined' && typeof lFunBoxes !== 'undefined' && typeof lFunOpenCells !== 'undefined' && lFunOpenCells.length > 20) {
+        if (targetLvl === 'fun' && typeof levelFunGroup !== 'undefined' && typeof lFunBoxes !== 'undefined' && typeof lFunOpenCells !== 'undefined' && lFunOpenCells.length > 20) {
           const cF = lFunOpenCells[Math.floor(lFunOpenCells.length * 0.10)];
           if (cF) addCrawlVentRoom(levelFunGroup, lFunBoxes, 'levelfun', cF.x, cF.z, -1, true, 'arcade_machine.glb');
         }
         // 9-14) Additional Crawl Vent Secret Rooms in Level 0, 5, 8, 33, 36, Shady Grey
-        if (typeof level0Group !== 'undefined' && typeof openCells !== 'undefined' && openCells.length > 30) {
+        if (targetLvl === 0 && typeof level0Group !== 'undefined' && typeof openCells !== 'undefined' && openCells.length > 30) {
           const c0 = openCells[Math.floor(openCells.length * 0.16)];
           if (c0) addCrawlVentRoom(level0Group, wallBoxes, 'level0', c0.x, c0.z, -1, false, 'crt_pc.glb');
         }
-        if (typeof level5Group !== 'undefined' && typeof l5Boxes !== 'undefined' && typeof l5OpenCells !== 'undefined' && l5OpenCells.length > 20) {
+        if (targetLvl === 5 && typeof level5Group !== 'undefined' && typeof l5Boxes !== 'undefined' && typeof l5OpenCells !== 'undefined' && l5OpenCells.length > 20) {
           const c5 = l5OpenCells[Math.floor(l5OpenCells.length * 0.14)];
           if (c5) addCrawlVentRoom(level5Group, l5Boxes, 'level5', c5.x, c5.z, -1, false, 'bookshelf.glb');
         }
-        if (typeof level8Group !== 'undefined' && typeof l8Boxes !== 'undefined' && typeof l8OpenCells !== 'undefined' && l8OpenCells.length > 20) {
+        if (targetLvl === 8 && typeof level8Group !== 'undefined' && typeof l8Boxes !== 'undefined' && typeof l8OpenCells !== 'undefined' && l8OpenCells.length > 20) {
           const c8 = l8OpenCells[Math.floor(l8OpenCells.length * 0.15)];
           if (c8) addCrawlVentRoom(level8Group, l8Boxes, 'level8', c8.x, c8.z, -1, true, 'generator.glb');
         }
-        if (typeof levelShadyGroup !== 'undefined' && typeof lShadyBoxes !== 'undefined' && typeof lShadyOpenCells !== 'undefined' && lShadyOpenCells.length > 20) {
+        if (targetLvl === 'shady' && typeof levelShadyGroup !== 'undefined' && typeof lShadyBoxes !== 'undefined' && typeof lShadyOpenCells !== 'undefined' && lShadyOpenCells.length > 20) {
           const cS = lShadyOpenCells[Math.floor(lShadyOpenCells.length * 0.14)];
           if (cS) addCrawlVentRoom(levelShadyGroup, lShadyBoxes, 'levelshady', cS.x, cS.z, -1, false, 'cabinet.glb');
         }
-        if (typeof level33Group !== 'undefined' && typeof l33Boxes !== 'undefined') {
+        if (targetLvl === 33 && typeof level33Group !== 'undefined' && typeof l33Boxes !== 'undefined') {
           addCrawlVentRoom(level33Group, l33Boxes, 'level33', -18, -18, -1, true, 'arcade_machine.glb');
         }
-        if (typeof level36Group !== 'undefined' && typeof l36Boxes !== 'undefined') {
+        if (targetLvl === 36 && typeof level36Group !== 'undefined' && typeof l36Boxes !== 'undefined') {
           addCrawlVentRoom(level36Group, l36Boxes, 'level36', 18, -16, -1, true, 'crt_pc.glb');
         }
 
@@ -7105,19 +7319,20 @@
           grp.add(pg);
         }
 
-        if (typeof level1Group !== 'undefined' && typeof l1Boxes !== 'undefined') {
+        if (targetLvl === 1 && typeof level1Group !== 'undefined' && typeof l1Boxes !== 'undefined') {
           [[-18, 8], [18, 8], [-18, -24], [18, -24], [44, 6], [54, -14]].forEach(([x, z], i) => addCrateCluster(level1Group, l1Boxes, x, z, i % 2 === 0));
           addFloorPitWithPlank(level1Group, 0, -28);
           addFloorPitWithPlank(level1Group, 48, 4);
         }
         [
-          [typeof level2Group !== 'undefined' ? level2Group : null, typeof l2Boxes !== 'undefined' ? l2Boxes : null, typeof l2OpenCells !== 'undefined' ? l2OpenCells : null, typeof l2Spawn !== 'undefined' ? l2Spawn : null],
-          [typeof level3Group !== 'undefined' ? level3Group : null, typeof l3Boxes !== 'undefined' ? l3Boxes : null, typeof l3OpenCells !== 'undefined' ? l3OpenCells : null, typeof l3Spawn !== 'undefined' ? l3Spawn : null],
-          [typeof level4Group !== 'undefined' ? level4Group : null, typeof l4Boxes !== 'undefined' ? l4Boxes : null, typeof l4OpenCells !== 'undefined' ? l4OpenCells : null, typeof l4Spawn !== 'undefined' ? l4Spawn : null],
-          [typeof level5Group !== 'undefined' ? level5Group : null, typeof l5Boxes !== 'undefined' ? l5Boxes : null, typeof l5OpenCells !== 'undefined' ? l5OpenCells : null, typeof l5Spawn !== 'undefined' ? l5Spawn : null],
-          [typeof level6Group !== 'undefined' ? level6Group : null, typeof l6Boxes !== 'undefined' ? l6Boxes : null, typeof l6OpenCells !== 'undefined' ? l6OpenCells : null, typeof l6Spawn !== 'undefined' ? l6Spawn : null],
-          [typeof level15Group !== 'undefined' ? level15Group : null, typeof l15Boxes !== 'undefined' ? l15Boxes : null, typeof l15OpenCells !== 'undefined' ? l15OpenCells : null, typeof l15Spawn !== 'undefined' ? l15Spawn : null],
-        ].forEach(([grp, boxes, cells, spw]) => {
+          [2, typeof level2Group !== 'undefined' ? level2Group : null, typeof l2Boxes !== 'undefined' ? l2Boxes : null, typeof l2OpenCells !== 'undefined' ? l2OpenCells : null, typeof l2Spawn !== 'undefined' ? l2Spawn : null],
+          [3, typeof level3Group !== 'undefined' ? level3Group : null, typeof l3Boxes !== 'undefined' ? l3Boxes : null, typeof l3OpenCells !== 'undefined' ? l3OpenCells : null, typeof l3Spawn !== 'undefined' ? l3Spawn : null],
+          [4, typeof level4Group !== 'undefined' ? level4Group : null, typeof l4Boxes !== 'undefined' ? l4Boxes : null, typeof l4OpenCells !== 'undefined' ? l4OpenCells : null, typeof l4Spawn !== 'undefined' ? l4Spawn : null],
+          [5, typeof level5Group !== 'undefined' ? level5Group : null, typeof l5Boxes !== 'undefined' ? l5Boxes : null, typeof l5OpenCells !== 'undefined' ? l5OpenCells : null, typeof l5Spawn !== 'undefined' ? l5Spawn : null],
+          [6, typeof level6Group !== 'undefined' ? level6Group : null, typeof l6Boxes !== 'undefined' ? l6Boxes : null, typeof l6OpenCells !== 'undefined' ? l6OpenCells : null, typeof l6Spawn !== 'undefined' ? l6Spawn : null],
+          [15, typeof level15Group !== 'undefined' ? level15Group : null, typeof l15Boxes !== 'undefined' ? l15Boxes : null, typeof l15OpenCells !== 'undefined' ? l15OpenCells : null, typeof l15Spawn !== 'undefined' ? l15Spawn : null],
+        ].forEach(([lid, grp, boxes, cells, spw]) => {
+          if (targetLvl !== lid) return;
           if (!grp || !boxes || !Array.isArray(cells) || cells.length < 16) return;
           for (let ci = 0; ci < 8; ci++) {
             const c = cells[Math.floor((cells.length * (0.08 + ci * 0.11))) % cells.length];
@@ -7128,51 +7343,52 @@
           const pc = cells[Math.floor(cells.length * 0.42)];
           if (pc && (!spw || Math.hypot(pc.x - spw.x, pc.z - spw.z) > 9.0)) addFloorPitWithPlank(grp, pc.x, pc.z);
         });
-        if (typeof level188Group !== 'undefined') {
+        if (targetLvl === 188 && typeof level188Group !== 'undefined') {
           [[-10, 10], [10, 10], [-10, -10], [10, -10]].forEach(([x, z], i) => {
             loadGlbIntoGroup(i % 2 === 0 ? 'bench.glb' : 'vending_machine.glb', level188Group, { x, y: 0, z, rotY: i * 1.57, targetH: i % 2 === 0 ? 0.95 : 2.1, centerXZ: true });
           });
         }
-        if (typeof level974Group !== 'undefined') {
+        if (targetLvl === 974 && typeof level974Group !== 'undefined') {
           [[-6, 6], [6, 6], [-6, -6], [6, -6]].forEach(([x, z], i) => {
             loadGlbIntoGroup(i % 2 === 0 ? 'fnaf_table.glb' : 'bookshelf.glb', level974Group, { x, y: 0, z, rotY: i * 1.57, targetH: i % 2 === 0 ? 1.25 : 2.2, centerXZ: true });
           });
         }
-        if (typeof levelManilaGroup !== 'undefined') {
+        if (targetLvl === 'manila' && typeof levelManilaGroup !== 'undefined') {
           [[-7, 5], [7, 5], [-7, -5], [7, -5]].forEach(([x, z], i) => {
             loadGlbIntoGroup(i % 2 === 0 ? 'bookshelf.glb' : 'crt_pc.glb', levelManilaGroup, { x, y: 0, z, rotY: i * 1.57, targetH: i % 2 === 0 ? 2.3 : 0.9, centerXZ: true });
           });
         }
-        if (typeof level14Group !== 'undefined') {
+        if (targetLvl === 14 && typeof level14Group !== 'undefined') {
           [[-12, 8], [12, 8], [-12, -12], [12, -12]].forEach(([x, z], i) => {
             loadGlbIntoGroup(i % 2 === 0 ? 'bench.glb' : 'crystal.glb', level14Group, { x, y: 0, z, rotY: i * 1.1, targetH: i % 2 === 0 ? 0.95 : 1.8, centerXZ: true });
           });
         }
         // Findable EMP & Radar devices in Story levels (never free — must be explored & collected!)
         if (typeof spawnBonusItem === 'function') {
-          if (typeof level0Group !== 'undefined' && typeof openCells !== 'undefined' && openCells.length > 40) {
+          if (targetLvl === 0 && typeof level0Group !== 'undefined' && typeof openCells !== 'undefined' && openCells.length > 40) {
             const r0 = openCells[Math.floor(openCells.length * 0.28)];
             const e0 = openCells[Math.floor(openCells.length * 0.62)];
             if (r0) spawnBonusItem(level0Group, 'level0', r0.x, 0, r0.z, 'radar');
             if (e0) spawnBonusItem(level0Group, 'level0', e0.x, 0, e0.z, 'emp');
           }
-          if (typeof level1Group !== 'undefined') spawnBonusItem(level1Group, 'level1', 46, 0, -14, 'emp');
-          if (typeof level2Group !== 'undefined' && typeof l2OpenCells !== 'undefined' && l2OpenCells.length > 20) {
+          if (targetLvl === 1 && typeof level1Group !== 'undefined') spawnBonusItem(level1Group, 'level1', 46, 0, -14, 'emp');
+          if (targetLvl === 2 && typeof level2Group !== 'undefined' && typeof l2OpenCells !== 'undefined' && l2OpenCells.length > 20) {
             const e2 = l2OpenCells[Math.floor(l2OpenCells.length * 0.35)];
             if (e2) spawnBonusItem(level2Group, 'level2', e2.x, 0, e2.z, 'emp');
           }
-          if (typeof level3Group !== 'undefined' && typeof l3OpenCells !== 'undefined' && l3OpenCells.length > 20) {
+          if (targetLvl === 3 && typeof level3Group !== 'undefined' && typeof l3OpenCells !== 'undefined' && l3OpenCells.length > 20) {
             const e3 = l3OpenCells[Math.floor(l3OpenCells.length * 0.42)];
             if (e3) spawnBonusItem(level3Group, 'level3', e3.x, 0, e3.z, 'emp');
           }
-          if (typeof level5Group !== 'undefined' && typeof l5OpenCells !== 'undefined' && l5OpenCells.length > 20) {
+          if (targetLvl === 5 && typeof level5Group !== 'undefined' && typeof l5OpenCells !== 'undefined' && l5OpenCells.length > 20) {
             const e5 = l5OpenCells[Math.floor(l5OpenCells.length * 0.38)];
             if (e5) spawnBonusItem(level5Group, 'level5', e5.x, 0, e5.z, 'emp');
           }
         }
-        if (typeof level46Group !== 'undefined') {
+        if (targetLvl === 46 && typeof level46Group !== 'undefined') {
           [[-10, 10], [10, 10], [-10, -14], [10, -14]].forEach(([x, z], i) => {
-            loadGlbIntoGroup(i % 2 === 0 ? 'cabinet.glb' : 'generator.glb', level46Group, { x, y: 0, z, rotY: i * 1.4, targetH: i % 2 === 0 ? 1.2 : 1.4, centerXZ: true });
+            loadGlbIntoGroup(i % 2 === 0 ? 'cabinet.glb' : 'generator.glb', level46Group, { x, y: 0, z, rotY: i * 1.4, targetH: i % 2 === 0 ? 1.2 : 1.4, centerXZ: true, checkOverlap: true });
           });
         }
-      })();
+      };
+      if (typeof window.__zulmatBuildCrawlVentsForLevel === 'function') window.__zulmatBuildCrawlVentsForLevel(0);

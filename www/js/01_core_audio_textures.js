@@ -14,6 +14,166 @@
       }
 
       var REPO_GLB_BASE = 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/models/';
+      (function initPubgAssetPatcher() {
+        window.__zulmatGlbBlobUrls = window.__zulmatGlbBlobUrls || {};
+        window.__zulmatLocalModels = window.__zulmatLocalModels || [];
+        const LOCAL_SET = new Set(window.__zulmatLocalModels);
+        const REMOTE_GLBS = [
+          'city_buildings.glb', 'level_37_flooded_tiled_complex.glb', 'airplane.glb', 'car.glb',
+          'old_lighthouse.glb', 'carousel_spinning.glb', 'carousels.glb', 'autumn_maple.glb',
+          'arcade_machine.glb', 'hotel_bed.glb', 'hospital_bed.glb', 'fnaf_table.glb',
+          'fnaf_party_tables.glb', 'server_rack.glb', 'sci_fi_console.glb', 'mirror_frame.glb',
+          'shopping_cart.glb', 'sink_cabinet.glb', 'streetlamp.glb', 'generator.glb',
+          'crystal.glb', 'birthday_cake.glb', 'backrooms_another_level.glb',
+          'the_human_deer.glb', 'skinstealer.glb', 'butler.glb'
+        ];
+        if (typeof THREE !== 'undefined' && THREE.GLTFLoader && !THREE.GLTFLoader.prototype._zulmatPatched) {
+          THREE.GLTFLoader.prototype._zulmatPatched = true;
+          const _origLoad = THREE.GLTFLoader.prototype.load;
+          THREE.GLTFLoader.prototype.load = function(url, onLoad, onProg, onErr) {
+            let u = url;
+            const fname = (typeof u === 'string' && u.indexOf('.glb') !== -1) ? u.split('/').pop().split('?')[0] : '';
+            if (fname) {
+              if (window.__zulmatGlbBlobUrls && window.__zulmatGlbBlobUrls[fname]) u = window.__zulmatGlbBlobUrls[fname];
+              else if (LOCAL_SET.has(fname)) u = './models/' + fname;
+            }
+            return _origLoad.call(this, u, onLoad, onProg, onErr);
+          };
+        }
+        const ov = (typeof document !== 'undefined') ? document.getElementById('zulmat-patch-overlay') : null;
+        if (!ov || typeof indexedDB === 'undefined') { if (ov) ov.remove(); return; }
+        const elSt = document.getElementById('patch-status');
+        const elPct = document.getElementById('patch-pct');
+        const elBar = document.getElementById('patch-bar-fill');
+        const elMb = document.getElementById('patch-mb');
+        const elFile = document.getElementById('patch-file');
+        const elActs = document.getElementById('patch-actions');
+        const btnRetry = document.getElementById('btn-patch-retry');
+        const btnSkip = document.getElementById('btn-patch-skip');
+        const finishPatch = () => {
+          ov.classList.add('done');
+          setTimeout(() => {
+            try { ov.style.display = 'none'; } catch (_) {}
+            if (window.__zulmatCheckLoginGate) window.__zulmatCheckLoginGate();
+          }, 480);
+        };
+        if (btnSkip) btnSkip.onclick = finishPatch;
+        function openDb() {
+          return new Promise((res, rej) => {
+            const req = indexedDB.open('zulmat_patch_db', 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('files')) db.createObjectStore('files');
+            };
+            req.onsuccess = (e) => res(e.target.result);
+            req.onerror = () => rej();
+          });
+        }
+        function dbGet(db, key) {
+          return new Promise((res) => {
+            try {
+              const tx = db.transaction('files', 'readonly').objectStore('files').get(key);
+              tx.onsuccess = () => res(tx.result || null);
+              tx.onerror = () => res(null);
+            } catch (_) { res(null); }
+          });
+        }
+        function dbPut(db, key, val) {
+          return new Promise((res) => {
+            try {
+              const tx = db.transaction('files', 'readwrite');
+              tx.objectStore('files').put(val, key);
+              tx.oncomplete = () => res(true);
+              tx.onerror = () => res(false);
+            } catch (_) { res(false); }
+          });
+        }
+        async function runPatcher() {
+          if (elActs) elActs.classList.add('hidden');
+          let db = null;
+          try { db = await openDb(); } catch (_) {}
+          let remoteVer = '1';
+          try {
+            const r = await fetch('https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/live_config.json?t=' + Date.now(), { cache: 'no-store' });
+            if (r.ok) { const cfg = await r.json(); if (cfg && cfg.assetVersion) remoteVer = String(cfg.assetVersion); }
+          } catch (_) {}
+          const savedVer = db ? await dbGet(db, '__asset_ver__') : null;
+          const needRefreshAll = (savedVer && savedVer !== remoteVer);
+          const toDownload = [];
+          for (let i = 0; i < REMOTE_GLBS.length; i++) {
+            const fn = REMOTE_GLBS[i];
+            if (LOCAL_SET.has(fn)) continue;
+            const cached = (!needRefreshAll && db) ? await dbGet(db, fn) : null;
+            if (cached && cached.byteLength > 256) {
+              window.__zulmatGlbBlobUrls[fn] = URL.createObjectURL(new Blob([cached], { type: 'model/gltf-binary' }));
+            } else {
+              toDownload.push(fn);
+            }
+          }
+          if (!toDownload.length) {
+            if (elSt) elSt.textContent = 'Barcha resurslar tayyor!';
+            if (elPct) elPct.textContent = '100%';
+            if (elBar) elBar.style.width = '100%';
+            if (elMb) elMb.textContent = 'Keshdan yuklandi • 0.0 MB qoldi';
+            if (elFile) elFile.textContent = 'Tayyor';
+            setTimeout(finishPatch, 260);
+            return;
+          }
+          let doneCount = 0;
+          let loadedBytes = 0;
+          const estTotalBytes = toDownload.length * 1.35 * 1024 * 1024;
+          let failed = 0;
+          const updateUi = (curName) => {
+            const pct = Math.min(99, Math.round((doneCount / toDownload.length) * 100));
+            const mbDone = (loadedBytes / (1024 * 1024)).toFixed(1);
+            const mbTotal = Math.max(loadedBytes / (1024 * 1024), estTotalBytes / (1024 * 1024)).toFixed(1);
+            const mbLeft = Math.max(0, (parseFloat(mbTotal) - parseFloat(mbDone))).toFixed(1);
+            if (elSt) elSt.textContent = 'Resurslar yuklanmoqda (' + doneCount + '/' + toDownload.length + ')';
+            if (elPct) elPct.textContent = pct + '%';
+            if (elBar) elBar.style.width = pct + '%';
+            if (elMb) elMb.textContent = 'Yuklandi: ' + mbDone + ' MB / ~' + mbTotal + ' MB • Qoldi: ' + mbLeft + ' MB';
+            if (elFile && curName) elFile.textContent = curName;
+          };
+          updateUi(toDownload[0]);
+          for (let i = 0; i < toDownload.length; i++) {
+            const fn = toDownload[i];
+            updateUi(fn);
+            let buf = null;
+            const urls = [
+              'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/models/' + fn,
+              'https://revilend.github.io/backrooms-game/models/' + fn
+            ];
+            for (let uIdx = 0; uIdx < urls.length; uIdx++) {
+              try {
+                const resp = await fetch(urls[uIdx]);
+                if (resp.ok) { buf = await resp.arrayBuffer(); break; }
+              } catch (_) {}
+            }
+            if (buf && buf.byteLength > 256) {
+              loadedBytes += buf.byteLength;
+              if (db) await dbPut(db, fn, buf);
+              window.__zulmatGlbBlobUrls[fn] = URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
+            } else {
+              failed++;
+            }
+            doneCount++;
+            updateUi(fn);
+          }
+          if (db && failed === 0) await dbPut(db, '__asset_ver__', remoteVer);
+          if (failed > 0 && failed === toDownload.length) {
+            if (elSt) elSt.textContent = 'Internet aloqasi yo\'q yoki yuklab bo\'lmadi';
+            if (elActs) elActs.classList.remove('hidden');
+            return;
+          }
+          if (elSt) elSt.textContent = 'Tayyor!';
+          if (elPct) elPct.textContent = '100%';
+          if (elBar) elBar.style.width = '100%';
+          if (elMb) elMb.textContent = 'Yuklandi: ' + (loadedBytes / (1024 * 1024)).toFixed(1) + ' MB • Qoldi: 0.0 MB';
+          setTimeout(finishPatch, 350);
+        }
+        if (btnRetry) btnRetry.onclick = runPatcher;
+        runPatcher();
+      })();
       var REPO_VIDEO_BASE = 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/video/';
       window.__zulmatPlayStoryVideo = function(filename, onDone) {
         const ov = document.getElementById('story-video-overlay');
@@ -1661,7 +1821,7 @@
       renderer.shadowMap.type = _isMobGpu ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
       const dirLight = new THREE.DirectionalLight(0xfffbe6, 0.24);
       dirLight.position.set(10, 18, 7);
-      dirLight.castShadow = true;
+      dirLight.castShadow = false;
       dirLight.shadow.mapSize.set(_isMobGpu ? 512 : 1024, _isMobGpu ? 512 : 1024);
       dirLight.shadow.camera.near = 2;
       dirLight.shadow.camera.far = 42;

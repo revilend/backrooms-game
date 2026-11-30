@@ -308,30 +308,56 @@
       // 1) Level 0: BACTERIA (Kane Pixels Wire-Limb Tall Shadow Stalker)
       (function buildBacteria() {
         const g = new THREE.Group();
-        const wireM = new THREE.MeshBasicMaterial({ color: 0x060608 });
-        const eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff });
-        const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 1.45, 7), wireM);
-        spine.position.y = 1.75; g.add(spine);
-        const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.09, 0.14), wireM);
-        shoulders.position.y = 2.38; g.add(shoulders);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.24), wireM);
-        head.position.set(0, 2.68, 0.06); head.rotation.z = 0.12; g.add(head);
-        [-0.06, 0.06].forEach((ex) => {
-          const e = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeW);
-          e.position.set(ex, 2.71, 0.19); g.add(e);
+        const wireM = new THREE.MeshLambertMaterial({ color: 0x0b0c10 });
+        const ribM = new THREE.MeshLambertMaterial({ color: 0x16181f });
+        const eyeW = new THREE.MeshBasicMaterial({ color: 0xfef2f2 });
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.20), wireM);
+        pelvis.position.set(0, 1.15, 0); g.add(pelvis);
+        const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.10, 1.38, 8), wireM);
+        spine.position.set(0, 1.82, -0.02); spine.rotation.x = 0.08; g.add(spine);
+        for (let ri = 0; ri < 4; ri++) {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.54 - ri * 0.04, 0.06, 0.24), ribM);
+          rib.position.set(0, 1.65 + ri * 0.19, 0.02); g.add(rib);
+        }
+        const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.12, 0.20), wireM);
+        shoulders.position.set(0, 2.42, 0.02); g.add(shoulders);
+        [[-0.24, 0.35], [0.24, -0.35], [-0.14, 0.18], [0.14, -0.18]].forEach(([tx, tz], ti) => {
+          const tendril = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.038, 0.72 + (ti % 2) * 0.25, 6), wireM);
+          tendril.position.set(tx, 2.65, -0.14); tendril.rotation.z = tz; tendril.rotation.x = -0.35; g.add(tendril);
+        });
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.24, 6), wireM);
+        neck.position.set(0, 2.52, 0.06); neck.rotation.x = 0.25; g.add(neck);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.28), wireM);
+        head.position.set(0, 2.74, 0.12); head.rotation.z = 0.14; g.add(head);
+        [-0.07, 0.07].forEach((ex) => {
+          const e = new THREE.Mesh(new THREE.SphereGeometry(0.036, 7, 7), eyeW);
+          e.position.set(ex, 2.78, 0.27); g.add(e);
         });
         const legL = new THREE.Group(); legL.position.set(-0.22, 1.15, 0);
-        const legLM = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 1.15, 6), wireM);
-        legLM.position.y = -0.575; legL.add(legLM); g.add(legL);
+        const legLM = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.044, 1.15, 7), wireM);
+        legLM.position.y = -0.575;
+        const footL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.28), wireM);
+        footL.position.set(0, -1.11, 0.08);
+        legL.add(legLM, footL); g.add(legL);
         const legR = new THREE.Group(); legR.position.set(0.22, 1.15, 0);
-        const legRM = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 1.15, 6), wireM);
-        legRM.position.y = -0.575; legR.add(legRM); g.add(legR);
-        const armL = new THREE.Group(); armL.position.set(-0.38, 2.35, 0);
-        const armLM = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.025, 1.45, 6), wireM);
-        armLM.position.y = -0.725; armL.rotation.z = -0.18; armL.add(armLM); g.add(armL);
-        const armR = new THREE.Group(); armR.position.set(0.38, 2.35, 0);
-        const armRM = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.025, 1.45, 6), wireM);
-        armRM.position.y = -0.725; armR.rotation.z = 0.18; armR.add(armRM); g.add(armR);
+        const legRM = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.044, 1.15, 7), wireM);
+        legRM.position.y = -0.575;
+        const footR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.28), wireM);
+        footR.position.set(0, -1.11, 0.08);
+        legR.add(legRM, footR); g.add(legR);
+        function makeClawArm(sx, rz) {
+          const ag = new THREE.Group(); ag.position.set(sx, 2.38, 0.02);
+          const am = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.032, 1.48, 7), wireM);
+          am.position.y = -0.74; ag.add(am);
+          [-0.04, 0, 0.04].forEach((cx) => {
+            const cl = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.24, 5), ribM);
+            cl.position.set(cx, -1.56, 0.03); cl.rotation.x = Math.PI; ag.add(cl);
+          });
+          ag.rotation.z = rz; return ag;
+        }
+        const armL = makeClawArm(-0.42, -0.18);
+        const armR = makeClawArm(0.42, 0.18);
+        g.add(armL, armR);
         g.userData.limbs = { legL, legR, armL, armR };
         g.visible = false; monsterGroup.add(g); monsterVariants.bacteria = g;
       })();
@@ -775,12 +801,12 @@
           if (item.walkAct && item.runAct && item.walkAct !== item.runAct) {
             const wantRun = Boolean(isChasing);
             if (wantRun && item.current !== 'run') {
-              item.walkAct.fadeOut(0.18);
-              item.runAct.reset().fadeIn(0.18).play();
+              if (item.walkAct && typeof item.walkAct.fadeOut === 'function') item.walkAct.fadeOut(0.18);
+              if (item.runAct && typeof item.runAct.fadeIn === 'function') item.runAct.reset().fadeIn(0.18).play(); else if (item.runAct && item.runAct.play) item.runAct.play();
               item.current = 'run';
             } else if (!wantRun && item.current !== 'walk') {
-              item.runAct.fadeOut(0.18);
-              item.walkAct.reset().fadeIn(0.18).play();
+              if (item.runAct && typeof item.runAct.fadeOut === 'function') item.runAct.fadeOut(0.18);
+              if (item.walkAct && typeof item.walkAct.fadeIn === 'function') item.walkAct.reset().fadeIn(0.18).play(); else if (item.walkAct && item.walkAct.play) item.walkAct.play();
               item.current = 'walk';
             }
           }
@@ -834,6 +860,18 @@
             });
           }
           parentGroup.add(obj);
+          const _nonSolidRepo = /door|exit_sign|streetlamp|mirror|almond_water|birthday_cake|grass|wheat|battery|key|cassette|flashlight|radar|lantern|camera/i.test(fileName);
+          if (!opts.noCollide && !opts.ceiling && !_nonSolidRepo && (y || 0) <= 0.18) {
+            const _tb = opts.boxes || (window.__zulmatGetBoxesForGroup ? window.__zulmatGetBoxesForGroup(parentGroup) : null);
+            if (_tb && Array.isArray(_tb)) {
+              const _csz = new THREE.Vector3();
+              box2.getSize(_csz);
+              const _rot90 = rotY && Math.abs(Math.sin(rotY)) > 0.7;
+              const _hx = Math.min(1.8, Math.max(0.32, (_rot90 ? _csz.z : _csz.x) * 0.44));
+              const _hz = Math.min(1.8, Math.max(0.32, (_rot90 ? _csz.x : _csz.z) * 0.44));
+              _tb.push({ x: x || 0, z: z || 0, halfX: _hx, halfZ: _hz, isProp: true });
+            }
+          }
         };
         if (repoGlbCache[fileName]) {
           applyInstance(repoGlbCache[fileName]);
