@@ -1076,73 +1076,95 @@
       border-radius: 6px !important;
     }
 
-    /* --- REVILEND STUDIO Splash & Loading Screen --- */
+    /* --- REVILEND STUDIO Brand Splash Screen --- */
     #revilend-splash {
       position: fixed;
       inset: 0;
-      z-index: 9500;
-      background: radial-gradient(circle at 50% 48%, #0d1018 0%, #030407 78%);
+      z-index: 10500;
+      background: #040507;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
-      transition: opacity 0.65s ease;
+      gap: 22px;
+      overflow: hidden;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #revilend-splash.fade-out {
       opacity: 0;
       pointer-events: none;
     }
+    .splash-glow {
+      position: absolute;
+      width: 420px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(250, 204, 21, 0.08) 0%, rgba(255, 255, 255, 0.03) 45%, transparent 75%);
+      filter: blur(28px);
+      pointer-events: none;
+    }
     .splash-logo-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      animation: splashFadeIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes splashFadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .splash-emblem {
+      width: 72px;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .splash-svg { width: 100%; height: 100%; }
+    .rev-frame {
+      stroke-dasharray: 240;
+      stroke-dashoffset: 240;
+      animation: revDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes revDraw { to { stroke-dashoffset: 0; } }
+    .rev-bar {
+      transform-origin: left center;
+      transform: scaleX(0);
+      animation: revBarIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+    }
+    @keyframes revBarIn { to { transform: scaleX(1); } }
+    .splash-studio {
+      margin-top: 2px;
+      font-size: clamp(22px, 4.4vw, 32px);
+      font-weight: 800;
+      letter-spacing: 0.38em;
+      padding-left: 0.38em;
+      color: #f8fafc;
+    }
+    .splash-presents {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.52em;
+      padding-left: 0.52em;
+      color: rgba(250, 204, 21, 0.78);
+      text-transform: uppercase;
+    }
+    .splash-loader {
+      position: relative;
+      z-index: 2;
+      width: min(190px, 52vw);
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      animation: splashFadeIn 0.9s ease forwards;
-    }
-    @keyframes splashFadeIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .splash-emblem {
-      width: 56px;
-      height: 56px;
-      border-radius: 14px;
-      border: 1.5px solid rgba(250, 204, 21, 0.72);
-      background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(15, 23, 42, 0.9));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      font-weight: 900;
-      color: #fde047;
-      box-shadow: 0 0 32px rgba(250, 204, 21, 0.25);
-    }
-    .splash-studio {
-      font-size: clamp(22px, 4.5vw, 34px);
-      font-weight: 900;
-      letter-spacing: 0.28em;
-      color: #f8fafc;
-      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.9), 0 0 20px rgba(250, 204, 21, 0.22);
-    }
-    .splash-presents {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.34em;
-      color: rgba(253, 224, 71, 0.78);
-      text-transform: uppercase;
-    }
-    .splash-loader {
-      width: min(280px, 72vw);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 7px;
-      margin-top: 14px;
+      margin-top: 4px;
     }
     .splash-bar-track {
       width: 100%;
-      height: 5px;
+      height: 2px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.10);
       overflow: hidden;
@@ -1151,15 +1173,14 @@
       width: 8%;
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #eab308, #fef08a);
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+      background: #f8fafc;
       transition: width 0.25s ease;
     }
     .splash-status {
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
-      color: rgba(148, 163, 184, 0.85);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      color: rgba(148, 163, 184, 0.65);
       text-transform: uppercase;
     }
 
@@ -1621,3 +1642,112 @@
 .d9-tool-btn.hidden { display: none !important; }
 
     .inv-slot.selected { border-color: #fde047 !important; box-shadow: 0 0 14px rgba(250, 204, 21, 0.55) !important; transform: translateY(-3px) scale(1.06); }
+
+
+#zulmat-patch-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: #05070c; color: #f8fafc;
+  font-family: system-ui, -apple-system, sans-serif;
+  transition: opacity 0.45s ease;
+}
+#zulmat-patch-overlay.done { opacity: 0; pointer-events: none; }
+#zulmat-patch-overlay .patch-bg {
+  position: absolute; inset: 0;
+  background: url('../assets/menu_bg_2.jpg') center/cover no-repeat;
+  filter: brightness(0.55) contrast(1.08);
+}
+#zulmat-patch-overlay .patch-vignette {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(4,6,12,0.75) 0%, rgba(4,6,12,0.22) 45%, rgba(4,6,12,0.92) 100%);
+}
+#zulmat-patch-overlay .patch-top {
+  position: relative; z-index: 2; padding: 24px 28px; text-align: center;
+}
+#zulmat-patch-overlay .patch-logo {
+  font-size: clamp(28px, 5vw, 44px); font-weight: 900; letter-spacing: 0.22em;
+  color: #fde68a; text-shadow: 0 2px 18px rgba(245,158,11,0.45);
+}
+#zulmat-patch-overlay .patch-sub {
+  margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #cbd5e1;
+}
+#zulmat-patch-overlay .patch-bottom {
+  position: relative; z-index: 2; width: min(760px, 90vw); margin: 0 auto 24px;
+  background: rgba(8,11,18,0.78); border: 1px solid rgba(250,204,21,0.28);
+  border-radius: 14px; padding: 14px 18px; backdrop-filter: blur(8px);
+}
+#zulmat-patch-overlay .patch-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; font-weight: 800; color: #fef3c7; margin-bottom: 8px;
+}
+#zulmat-patch-overlay #patch-pct { color: #facc15; font-size: 15px; }
+#zulmat-patch-overlay .patch-track {
+  width: 100%; height: 10px; border-radius: 999px; overflow: hidden;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.12);
+}
+#zulmat-patch-overlay .patch-fill {
+  width: 0%; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #d97706, #facc15, #fef08a);
+  box-shadow: 0 0 12px rgba(250,204,21,0.65);
+  transition: width 0.18s ease;
+}
+#zulmat-patch-overlay .patch-meta {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 8px; font-size: 11px; font-weight: 600; color: #94a3b8;
+}
+#zulmat-patch-overlay .patch-btn {
+  padding: 7px 14px; border-radius: 8px; border: 1px solid #facc15;
+  background: rgba(234,179,8,0.22); color: #fef08a; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+#zulmat-patch-overlay .patch-btn-sec {
+  border-color: rgba(148,163,184,0.45); background: rgba(30,41,59,0.75); color: #e2e8f0;
+}
+
+
+#zulmat-login-gate {
+  position: fixed; inset: 0; z-index: 9990;
+  display: flex; align-items: center; justify-content: center;
+  background: #05070c; color: #f8fafc;
+  font-family: system-ui, -apple-system, sans-serif;
+  transition: opacity 0.4s ease;
+}
+#zulmat-login-gate.hidden { display: none; }
+#zulmat-login-gate .patch-bg {
+  position: absolute; inset: 0;
+  background: url('../assets/menu_bg_2.jpg') center/cover no-repeat;
+  filter: brightness(0.46) contrast(1.08);
+}
+#zulmat-login-gate .patch-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(6,9,16,0.35) 0%, rgba(3,5,10,0.92) 85%);
+}
+.login-gate-card {
+  position: relative; z-index: 2; width: min(350px, 88vw);
+  padding: 22px 22px 18px; border-radius: 18px;
+  background: rgba(10, 14, 24, 0.82);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.login-gate-title {
+  font-size: 28px; font-weight: 900; letter-spacing: 0.24em; padding-left: 0.24em;
+  color: #fde68a; text-shadow: 0 2px 18px rgba(245, 158, 11, 0.4);
+}
+.login-gate-sub {
+  margin-top: 4px; margin-bottom: 16px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.18em; color: #94a3b8;
+}
+.login-gate-btns { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.gate-btn {
+  width: 100%; padding: 11px 14px; border-radius: 11px;
+  font-size: 12.5px; font-weight: 800; letter-spacing: 0.04em; cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.22); color: #f8fafc;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.gate-btn:active { transform: scale(0.98); }
+.gate-google { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.34); }
+.gate-tg { background: rgba(14,165,233,0.24); border-color: rgba(56,189,248,0.52); color: #e0f2fe; }
+.gate-fb { background: rgba(59,130,246,0.22); border-color: rgba(96,165,250,0.45); color: #dbeafe; }
+.gate-guest { background: rgba(250,204,21,0.16); border-color: rgba(250,204,21,0.45); color: #fef08a; }
+.gate-sep { font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.14em; text-transform: uppercase; margin: 2px 0; }
