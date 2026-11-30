@@ -71,8 +71,9 @@ jobs:
           for p in targets:
               if not os.path.exists(p): continue
               txt = open(p, "r", encoding="utf-8").read()
-              txt = txt.replace("https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/", "./")
-              txt = txt.replace("https://raw.githubusercontent.com/revilend/backrooms-game/main/", "./")
+              for sub in ("models/", "audio/", "video/"):
+                  txt = txt.replace("https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/" + sub, "./" + sub)
+                  txt = txt.replace("https://raw.githubusercontent.com/revilend/backrooms-game/main/" + sub, "./" + sub)
               txt = txt.replace("https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js", "./vendor/three.min.js")
               txt = txt.replace("https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js", "./vendor/GLTFLoader.js")
               txt = txt.replace("https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js", "./vendor/DRACOLoader.js")
@@ -87,6 +88,7 @@ jobs:
         run: |
           npm install
           npx cap add android
+          if [ -f "google-services.json" ]; then cp google-services.json android/app/google-services.json; fi
 
       - name: Configure AndroidManifest (Landscape Lock + Mic/Internet for Co-op)
         run: |
@@ -104,8 +106,16 @@ jobs:
                   xml = xml.replace("<application", perm + "\n    <application", 1)
           if 'android:usesCleartextTraffic' not in xml:
               xml = xml.replace('<application', '<application\n        android:usesCleartextTraffic="true"', 1)
+          import os
+          os.makedirs("android/app/src/main/res/xml", exist_ok=True)
+          with open("android/app/src/main/res/xml/game_mode_config.xml", "w", encoding="utf-8") as gf:
+              gf.write('<?xml version="1.0" encoding="utf-8"?>\n<game-mode-config xmlns:android="http://schemas.android.com/apk/res/android" android:supportsPerformanceGameMode="true" android:supportsBatteryGameMode="true" />\n')
+          if 'glEsVersion' not in xml:
+              xml = xml.replace("<application", '<uses-feature android:glEsVersion="0x00030000" android:required="true" />\n    <application', 1)
           if 'android:appCategory="game"' not in xml:
-              xml = xml.replace('<application', '<application\n        android:isGame="true"\n        android:appCategory="game"', 1)
+              xml = xml.replace('<application', '<application\n        android:isGame="true"\n        android:appCategory="game"\n        android:hardwareAccelerated="true"\n        android:largeHeap="true"', 1)
+          if 'android.game_mode_config' not in xml:
+              xml = xml.replace('</application>', '        <meta-data android:name="android.game_mode_config" android:resource="@xml/game_mode_config" />\n        <meta-data android:name="com.xiaomi.gamecenter.isGame" android:value="true" />\n    </application>', 1)
           if 'android:screenOrientation' not in xml:
               xml = xml.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"', 1)
           with open(p, "w", encoding="utf-8") as f:
