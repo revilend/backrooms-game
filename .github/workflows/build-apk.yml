@@ -79,7 +79,9 @@ jobs:
               txt = txt.replace("https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js", "./vendor/DRACOLoader.js")
               txt = txt.replace("https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/draco/gltf/", "./vendor/draco/")
               txt = txt.replace("https://www.gstatic.com/draco/versioned/decoders/1.5.6/", "./vendor/draco/")
-              open(p, "w", encoding="utf-8").write(txt)
+              if "androidx.browser:browser" not in txt:
+              txt = txt.replace("dependencies {", "dependencies {\n    implementation 'androidx.browser:browser:1.8.0'", 1)
+          open(p, "w", encoding="utf-8").write(txt)
               print("Rewrote offline paths:", p)
           PYREWRITE
           ls -lh www/vendor www/vendor/draco
@@ -116,8 +118,21 @@ jobs:
               xml = xml.replace('<application', '<application\n        android:isGame="true"\n        android:appCategory="game"\n        android:hardwareAccelerated="true"\n        android:largeHeap="true"', 1)
           if 'android.game_mode_config' not in xml:
               xml = xml.replace('</application>', '        <meta-data android:name="android.game_mode_config" android:resource="@xml/game_mode_config" />\n        <meta-data android:name="com.xiaomi.gamecenter.isGame" android:value="true" />\n    </application>', 1)
+          import re as _re
+          if 'android:configChanges=' in xml:
+              xml = _re.sub(r'android:configChanges="[^"]*"', 'android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|density|navigation"', xml, count=1)
+          else:
+              xml = xml.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|density|navigation"', 1)
+          if 'android:alwaysRetainTaskState' not in xml:
+              xml = xml.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:alwaysRetainTaskState="true"', 1)
+          if 'android:launchMode=' in xml:
+              xml = _re.sub(r'android:launchMode="[^"]*"', 'android:launchMode="singleTask"', xml, count=1)
+          else:
+              xml = xml.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:launchMode="singleTask"', 1)
           if 'android:screenOrientation' not in xml:
               xml = xml.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"', 1)
+          if 'android:scheme="zulmat"' not in xml:
+              xml = xml.replace('</activity>', '            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="zulmat" android:host="auth" />\n            </intent-filter>\n        </activity>', 1)
           with open(p, "w", encoding="utf-8") as f:
               f.write(xml)
           PYEOF
@@ -144,6 +159,17 @@ jobs:
                       "  private int lanSeq = 0;\n"
                       "  public class ZulmatLanBridge {\n"
                       "    @android.webkit.JavascriptInterface\n"
+                      "    @android.webkit.JavascriptInterface\n"
+                      "    public void openInApp(final String url) {\n"
+                      "      runOnUiThread(() -> {\n"
+                      "        try {\n"
+                      "          androidx.browser.customtabs.CustomTabsIntent cti = new androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).build();\n"
+                      "          cti.launchUrl(MainActivity.this, android.net.Uri.parse(url));\n"
+                      "        } catch (Exception e) {\n"
+                      "          try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception ignored) {}\n"
+                      "        }\n"
+                      "      });\n"
+                      "    }\n"
                       "    public String getLocalIp() {\n"
                       "      try {\n"
                       "        java.util.Enumeration<java.net.NetworkInterface> nis = java.net.NetworkInterface.getNetworkInterfaces();\n"
@@ -233,9 +259,12 @@ jobs:
                       "    try { s.close(); } catch (Exception e) {}\n"
                       "    runOnUiThread(() -> { try { getBridge().getWebView().evaluateJavascript(\"window.__zulmatLanOnClose && window.__zulmatLanOnClose(\" + org.json.JSONObject.quote(pid) + \")\", null); } catch (Exception e) {} });\n"
                       "  }\n"
+                      "  private boolean zulmatInitDone = false;\n"
                       "  @Override\n"
                       "  public void onStart() {\n"
                       "    super.onStart();\n"
+                      "    if (zulmatInitDone) return;\n"
+                      "    zulmatInitDone = true;\n"
                       "    try {\n"
                       "      android.webkit.WebView wv = getBridge().getWebView();\n"
                       "      wv.getSettings().setMediaPlaybackRequiresUserGesture(false);\n"
@@ -243,6 +272,10 @@ jobs:
                       "      if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 101); }\n"
                       "      wv.setWebChromeClient(new android.webkit.WebChromeClient() { @Override public void onPermissionRequest(final android.webkit.PermissionRequest req) { runOnUiThread(() -> req.grant(req.getResources())); } });\n"
                       "    } catch (Exception e) {}\n"
+                      "  }\n"
+                      "  @Override\n"
+                      "  public void onBackPressed() {\n"
+                      "    moveTaskToBack(true);\n"
                       "  }\n"
                       "  @Override\n"
                       "  public void onWindowFocusChanged(boolean hasFocus) {\n"
