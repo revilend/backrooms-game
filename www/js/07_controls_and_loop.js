@@ -447,7 +447,13 @@
             camera.position.set(0.25, 1.05, 5.65);
             camera.rotation.order = 'YXZ';
             camera.lookAt(0.75, 0.86, 3.05);
-            renderer.render(scene, camera);
+            if (state.started && state.zone === 'level0' && typeof level0Group !== 'undefined' && level0Group && !level0Group.visible) level0Group.visible = true;
+        if (!Number.isFinite(camera.position.x) || !Number.isFinite(camera.position.y) || !Number.isFinite(camera.position.z)) {
+          if (typeof spawnPos !== 'undefined') { state.pos.copy(spawnPos); camera.position.copy(spawnPos); }
+          else { state.pos.set(0, 1.65, 0); camera.position.set(0, 1.65, 0); }
+        }
+        if (!Number.isFinite(camera.rotation.x) || !Number.isFinite(camera.rotation.y)) { state.yaw = 0; state.pitch = 0; camera.rotation.set(0, 0, 0); }
+        renderer.render(scene, camera);
           } else {
             // Crisp static metro_bg.jpg wallpaper is shown on #start-overlay; skip 3D scene render for 60 FPS & zero pixelation
             if (typeof metroLobbyGroup !== 'undefined') metroLobbyGroup.visible = false;

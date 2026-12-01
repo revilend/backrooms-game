@@ -1604,7 +1604,9 @@
         }));
       }
       function _resetGameNow(lvl) {
+        if (lvl === '0') lvl = 0;
         if (lvl !== undefined) state.currentLevel = lvl;
+        if (state.currentLevel === '0') state.currentLevel = 0;
         setTimeout(() => Sound.playZoneBgm(state.zone), 60);
         const cur = state.currentLevel;
         ensureLevelBuilt(cur);
@@ -1922,6 +1924,7 @@
           if (l37Exit.portalMat) l37Exit.portalMat.color.setHex(0xef4444);
         } else {
           state.pos.copy(spawnPos);
+          if (!Number.isFinite(state.pos.x) || !Number.isFinite(state.pos.y) || !Number.isFinite(state.pos.z)) state.pos.set(0, 1.65, 0);
           state.yaw = -Math.PI / 2;
           // Generate fresh 4-digit security PIN for Level 0 Exit Keypad!
           state.l0Pin = String(1000 + Math.floor(Math.random() * 8999));
