@@ -580,7 +580,7 @@
       });
       wallInst.instanceMatrix.needsUpdate = true;
       wallInst.frustumCulled = false;
-      level0Group.add(wallInst);
+      level0Group.add(window.__zulmatBakeInstanced ? window.__zulmatBakeInstanced(wallInst) : wallInst);
       // --- LEVEL 0 DISTINCT ARCHITECTURAL ZONES (Office Wing, High-Ceiling Atrium, Glass Partitions) ---
       (function buildLevel0DistinctZones() {
         // Zone B: Red-Carpeted Sunken Office Wing (r: 3..15, c: 36..48)

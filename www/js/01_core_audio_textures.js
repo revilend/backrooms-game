@@ -1912,3 +1912,62 @@
       // Root zone groups: Level 0 Backrooms vs Abandoned Metro Station Safe Lobby
       const level0Group = new THREE.Group();
       scene.add(level0Group);
+
+      window.__zulmatBakeInstanced = function(inst) {
+        try {
+          if (!inst || !inst.isInstancedMesh || !inst.geometry || inst.count <= 0) return inst;
+          const src = inst.geometry;
+          const posAttr = src.attributes.position;
+          const normAttr = src.attributes.normal;
+          const uvAttr = src.attributes.uv;
+          const idxAttr = src.index;
+          const vCount = posAttr.count;
+          const iCount = idxAttr ? idxAttr.count : 0;
+          const n = inst.count;
+          const totalV = vCount * n;
+          const outPos = new Float32Array(totalV * 3);
+          const outNorm = normAttr ? new Float32Array(totalV * 3) : null;
+          const outUv = uvAttr ? new Float32Array(totalV * 2) : null;
+          const outIdx = iCount ? new Uint32Array(iCount * n) : null;
+          const m = new THREE.Matrix4();
+          const nm = new THREE.Matrix3();
+          const v = new THREE.Vector3();
+          const nv = new THREE.Vector3();
+          for (let i = 0; i < n; i++) {
+            inst.getMatrixAt(i, m);
+            nm.getNormalMatrix(m);
+            const vOff = i * vCount;
+            for (let j = 0; j < vCount; j++) {
+              v.fromBufferAttribute(posAttr, j).applyMatrix4(m);
+              const k3 = (vOff + j) * 3;
+              outPos[k3] = v.x; outPos[k3 + 1] = v.y; outPos[k3 + 2] = v.z;
+              if (outNorm) {
+                nv.fromBufferAttribute(normAttr, j).applyMatrix3(nm).normalize();
+                outNorm[k3] = nv.x; outNorm[k3 + 1] = nv.y; outNorm[k3 + 2] = nv.z;
+              }
+              if (outUv) {
+                const k2 = (vOff + j) * 2;
+                outUv[k2] = uvAttr.getX(j); outUv[k2 + 1] = uvAttr.getY(j);
+              }
+            }
+            if (outIdx) {
+              const iOff = i * iCount;
+              for (let j = 0; j < iCount; j++) outIdx[iOff + j] = idxAttr.getX(j) + vOff;
+            }
+          }
+          const mg = new THREE.BufferGeometry();
+          mg.setAttribute('position', new THREE.BufferAttribute(outPos, 3));
+          if (outNorm) mg.setAttribute('normal', new THREE.BufferAttribute(outNorm, 3));
+          if (outUv) mg.setAttribute('uv', new THREE.BufferAttribute(outUv, 2));
+          if (outIdx) mg.setIndex(new THREE.BufferAttribute(outIdx, 1));
+          mg.computeBoundingSphere();
+          const mesh = new THREE.Mesh(mg, inst.material);
+          mesh.frustumCulled = false;
+          mesh.castShadow = inst.castShadow;
+          mesh.receiveShadow = inst.receiveShadow;
+          return mesh;
+        } catch (e) {
+          console.error('BakeInstanced err', e);
+          return inst;
+        }
+      };

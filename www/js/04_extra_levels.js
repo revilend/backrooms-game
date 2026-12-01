@@ -1460,7 +1460,7 @@
           wInst.setMatrixAt(idx, dObj.matrix);
         });
         wInst.instanceMatrix.needsUpdate = true;
-        level2Group.add(wInst);
+        level2Group.add(window.__zulmatBakeInstanced ? window.__zulmatBakeInstanced(wInst) : wInst);
 
         // Overhead steam pipes spanning BOTH axes of the labyrinth ceiling + dense wall-mounted 3-tier Pipe Dreams stacks!
         for (let i = -72; i <= 72; i += 10) {
@@ -1790,7 +1790,7 @@
           wInst.setMatrixAt(idx, dObj.matrix);
         });
         wInst.instanceMatrix.needsUpdate = true;
-        levelFunGroup.add(wInst);
+        levelFunGroup.add(window.__zulmatBakeInstanced ? window.__zulmatBakeInstanced(wInst) : wInst);
 
         const spF = cellToW(1, 1);
         lFunSpawn.set(spF.x, 1.65, spF.z);
@@ -3788,7 +3788,7 @@
         wInst.frustumCulled = false;
         const dmy = new THREE.Object3D();
         wallCoords.forEach((p, i) => { dmy.position.set(p.x, H / 2, p.z); dmy.updateMatrix(); wInst.setMatrixAt(i, dmy.matrix); });
-        level3Group.add(wInst);
+        level3Group.add(window.__zulmatBakeInstanced ? window.__zulmatBakeInstanced(wInst) : wInst);
 
         l3Spawn.set(l3OpenCells[0].x, 1.65, l3OpenCells[0].z);
         const exP = pickRandomFarExitCell(l3OpenCells, l3Spawn);
@@ -3932,7 +3932,7 @@
         }
         const dmy = new THREE.Object3D();
         wallCoords.forEach((p, i) => { dmy.position.set(p.x, H / 2, p.z); dmy.updateMatrix(); wInst.setMatrixAt(i, dmy.matrix); });
-        level4Group.add(wInst);
+        level4Group.add(window.__zulmatBakeInstanced ? window.__zulmatBakeInstanced(wInst) : wInst);
 
         l4Spawn.set(l4OpenCells[0].x, 1.65, l4OpenCells[0].z);
         const exP = pickRandomFarExitCell(l4OpenCells, l4Spawn);
@@ -4293,7 +4293,7 @@
             wInst.setMatrixAt(i, dm.matrix);
           });
           wInst.instanceMatrix.needsUpdate = true;
-          level5Group.add(wInst);
+          level5Group.add(window.__zulmatBakeInstanced ? window.__zulmatBakeInstanced(wInst) : wInst);
         }
         if (sconceInstances.length > 0) {
           const sInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 8, 8), lampGlow, sconceInstances.length);
