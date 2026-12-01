@@ -568,6 +568,8 @@
 
       // Single-draw-call InstancedMesh for all walls in the 164m x 164m Level 0 Mega Map!
       const wallInst = new THREE.InstancedMesh(wallGeo, wallMat, wallCoords.length);
+      wallInst.frustumCulled = false;
+      wallInst.frustumCulled = false;
       const dummy = new THREE.Object3D();
       wallCoords.forEach((p, idx) => {
         dummy.position.set(p.x, WALL_H / 2, p.z);
@@ -1170,6 +1172,8 @@
       const lampGeo = new THREE.BoxGeometry(1.6, 0.08, 0.72);
       const lampMatOn = new THREE.MeshBasicMaterial({ color: 0xfffef5 });
       const lampInst = new THREE.InstancedMesh(lampGeo, lampMatOn, lampCoords.length);
+      lampInst.frustumCulled = false;
+      lampInst.frustumCulled = false;
       lampCoords.forEach((p, idx) => {
         dummy.position.set(p.x, WALL_H - 0.05, p.z);
         dummy.updateMatrix();

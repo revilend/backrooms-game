@@ -1452,6 +1452,8 @@
           }
         }
         const wInst = new THREE.InstancedMesh(new THREE.BoxGeometry(C, H, C), wMat, wallPts.length);
+        wInst.frustumCulled = false;
+        wInst.frustumCulled = false;
         const dObj = new THREE.Object3D();
         wallPts.forEach((p, idx) => {
           dObj.position.set(p.x, H / 2, p.z); dObj.updateMatrix();
@@ -1484,6 +1486,8 @@
         const tierYs = [1.15, 1.95, 2.75];
         const wpGeo = new THREE.CylinderGeometry(0.22, 0.22, C, 8);
         const wpInst = new THREE.InstancedMesh(wpGeo, pipeMat, wallPipePos.length * tierYs.length);
+        wpInst.frustumCulled = false;
+        wpInst.frustumCulled = false;
         let wpIdx = 0;
         wallPipePos.forEach((wp) => {
           tierYs.forEach((ty) => {
@@ -1778,6 +1782,8 @@
           }
         }
         const wInst = new THREE.InstancedMesh(new THREE.BoxGeometry(C, H, C), new THREE.MeshLambertMaterial({ map: funWallTex }), wallPts.length);
+        wInst.frustumCulled = false;
+        wInst.frustumCulled = false;
         const dObj = new THREE.Object3D();
         wallPts.forEach((p, idx) => {
           dObj.position.set(p.x, H / 2, p.z); dObj.updateMatrix();
@@ -2169,6 +2175,8 @@
         picketGeo.translate(0, 0, -0.04);
 
         const picketInst = new THREE.InstancedMesh(picketGeo, fenceMat, picketPositions.length);
+        picketInst.frustumCulled = false;
+        picketInst.frustumCulled = false;
         const pd = new THREE.Object3D();
         picketPositions.forEach((p, i) => {
           pd.position.set(p.x, p.y - 0.15, p.z);
@@ -2182,6 +2190,8 @@
         // Horizontal Fence Rails (upper & lower rails)
         const railGeo = new THREE.BoxGeometry(0.08, 0.12, 1.0);
         const railInst = new THREE.InstancedMesh(railGeo, fenceMat, railPositions.length * 2);
+        railInst.frustumCulled = false;
+        railInst.frustumCulled = false;
         let rIdx = 0;
         railPositions.forEach((rp) => {
           [0.45, 1.15].forEach((ry) => {
@@ -2621,15 +2631,23 @@
         const stepLen = L922_R_OUT - L922_R_IN + 0.35;
         const stepGeo = new THREE.BoxGeometry(stepLen, 0.28, 1.58);
         const stepInst = new THREE.InstancedMesh(stepGeo, concMat, totalSteps);
+        stepInst.frustumCulled = false;
+        stepInst.frustumCulled = false;
 
         const curbGeo = new THREE.BoxGeometry(0.24, 0.56, 1.05);
         const curbInst = new THREE.InstancedMesh(curbGeo, darkConcMat, totalSteps);
+        curbInst.frustumCulled = false;
+        curbInst.frustumCulled = false;
 
         const postGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.52, 6);
         const postInst = new THREE.InstancedMesh(postGeo, railMetalMat, totalSteps);
+        postInst.frustumCulled = false;
+        postInst.frustumCulled = false;
 
         const railGeo = new THREE.BoxGeometry(0.06, 0.06, 1.18);
         const railInst = new THREE.InstancedMesh(railGeo, railMetalMat, totalSteps);
+        railInst.frustumCulled = false;
+        railInst.frustumCulled = false;
 
         const dummy = new THREE.Object3D();
         const rMid = (L922_R_IN + L922_R_OUT) * 0.5;
@@ -3050,6 +3068,8 @@
         }
         if (gPts.length > 0) {
           const gInst = new THREE.InstancedMesh(gBladeGeo, gBladeMat, gPts.length);
+          gInst.frustumCulled = false;
+          gInst.frustumCulled = false;
           const gDummy = new THREE.Object3D();
           gPts.forEach(([gx, gz, gi], idx) => {
             gDummy.position.set(gx, 0.24, gz);
@@ -3190,6 +3210,8 @@
         const wheatGeo = new THREE.ConeGeometry(1.05, 2.15, 5);
         const wheatMat = new THREE.MeshLambertMaterial({ map: l10WheatTex, color: 0xf59e0b });
         l10WheatInst = new THREE.InstancedMesh(wheatGeo, wheatMat, 2800);
+        l10WheatInst.frustumCulled = false;
+        l10WheatInst.frustumCulled = false;
         const wd = new THREE.Object3D();
         let wCount = 0;
         const roadLines10 = [0, -85, 85, -165, 165];
@@ -3763,6 +3785,7 @@
           new THREE.MeshLambertMaterial({ map: l3WaTex }),
           wallCoords.length
         );
+        wInst.frustumCulled = false;
         const dmy = new THREE.Object3D();
         wallCoords.forEach((p, i) => { dmy.position.set(p.x, H / 2, p.z); dmy.updateMatrix(); wInst.setMatrixAt(i, dmy.matrix); });
         level3Group.add(wInst);
@@ -3903,6 +3926,7 @@
           new THREE.MeshLambertMaterial({ map: l4WaTex }),
           wallCoords.length
         );
+        wInst.frustumCulled = false;
         if (typeof loadGlbIntoGroup === 'function') {
           loadGlbIntoGroup('level_4_office.glb', level4Group, { x: l4OpenCells[0] ? l4OpenCells[0].x - 16 : -20, y: 0, z: l4OpenCells[0] ? l4OpenCells[0].z : 0, rotY: 0, targetH: 4.2 });
         }
@@ -4261,6 +4285,8 @@
         if (wallInstances.length > 0) {
           const unitBox = new THREE.BoxGeometry(1, 1, 1);
           const wInst = new THREE.InstancedMesh(unitBox, wallMat, wallInstances.length);
+          wInst.frustumCulled = false;
+          wInst.frustumCulled = false;
           const dm = new THREE.Object3D();
           wallInstances.forEach((w, i) => {
             dm.position.set(w.x, w.y, w.z); dm.scale.set(w.w, w.h, w.d); dm.updateMatrix();
@@ -4271,6 +4297,8 @@
         }
         if (sconceInstances.length > 0) {
           const sInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 8, 8), lampGlow, sconceInstances.length);
+          sInst.frustumCulled = false;
+          sInst.frustumCulled = false;
           const dm = new THREE.Object3D();
           sconceInstances.forEach((s, i) => { dm.position.set(s.x, s.y, s.z); dm.scale.setScalar(1); dm.updateMatrix(); sInst.setMatrixAt(i, dm.matrix); });
           sInst.instanceMatrix.needsUpdate = true;
@@ -4763,6 +4791,8 @@
           }
         }
         const inst6 = new THREE.InstancedMesh(wGeo, darkMat, wPos6.length);
+        inst6.frustumCulled = false;
+        inst6.frustumCulled = false;
         const dm6 = new THREE.Object3D();
         wPos6.forEach((p, idx) => { dm6.position.set(p.x, H6 / 2, p.z); dm6.updateMatrix(); inst6.setMatrixAt(idx, dm6.matrix); });
         inst6.instanceMatrix.needsUpdate = true; level6Group.add(inst6);
@@ -4970,6 +5000,8 @@
           }
         }
         const inst8 = new THREE.InstancedMesh(wGeo, rockMat, wPos8.length);
+        inst8.frustumCulled = false;
+        inst8.frustumCulled = false;
         const dm8 = new THREE.Object3D();
         wPos8.forEach((p, idx) => {
           dm8.position.set(p.x, H8 * 0.48, p.z);
@@ -4984,6 +5016,8 @@
         if (stalCount > 0) {
           const stGeo = new THREE.ConeGeometry(0.42, 1.55, 6);
           const stInst = new THREE.InstancedMesh(stGeo, rockMat, stalCount);
+          stInst.frustumCulled = false;
+          stInst.frustumCulled = false;
           for (let si = 0; si < stalCount; si++) {
             const oc = l8OpenCells[(si * 4) % l8OpenCells.length];
             dm8.position.set(oc.x + ((si % 3) - 1) * 1.1, H8 - 0.65, oc.z + (((si + 1) % 3) - 1) * 1.1);
@@ -5225,7 +5259,11 @@
         }
         if (wallCoords.length > 0) {
           const wInst = new THREE.InstancedMesh(new THREE.BoxGeometry(cellSize, wallH, cellSize), wallMat, wallCoords.length);
+          wInst.frustumCulled = false;
+          wInst.frustumCulled = false;
           const tInst = new THREE.InstancedMesh(new THREE.BoxGeometry(cellSize + 0.05, 0.18, cellSize + 0.05), trimMat, wallCoords.length);
+          tInst.frustumCulled = false;
+          tInst.frustumCulled = false;
           const dm = new THREE.Object3D();
           wallCoords.forEach(([wx, wz], idx) => {
             dm.position.set(wx, wallH / 2, wz); dm.updateMatrix(); wInst.setMatrixAt(idx, dm.matrix);
@@ -5241,6 +5279,8 @@
           }
           if (lamps.length > 0) {
             const lInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 0.08, 1.6), lampMat, lamps.length);
+            lInst.frustumCulled = false;
+            lInst.frustumCulled = false;
             const dm = new THREE.Object3D();
             lamps.forEach(([lx, lz], idx) => { dm.position.set(lx, wallH - 0.05, lz); dm.updateMatrix(); lInst.setMatrixAt(idx, dm.matrix); });
             lInst.instanceMatrix.needsUpdate = true; grp.add(lInst);
@@ -5545,6 +5585,8 @@
           }
         }
         const instS = new THREE.InstancedMesh(wGeo, greyMat, wPosS.length);
+        instS.frustumCulled = false;
+        instS.frustumCulled = false;
         const dmS = new THREE.Object3D();
         wPosS.forEach((p, idx) => { dmS.position.set(p.x, H / 2, p.z); dmS.updateMatrix(); instS.setMatrixAt(idx, dmS.matrix); });
         instS.instanceMatrix.needsUpdate = true; levelShadyGroup.add(instS);
@@ -5759,6 +5801,8 @@
           else l15OpenCells.push({ x, z });
         }
         const inst = new THREE.InstancedMesh(wGeo, sciMat, wPos.length), dm = new THREE.Object3D();
+        inst.frustumCulled = false;
+        inst.frustumCulled = false;
         wPos.forEach((p, idx) => { dm.position.set(p.x, H / 2, p.z); dm.updateMatrix(); inst.setMatrixAt(idx, dm.matrix); });
         inst.instanceMatrix.needsUpdate = true; level15Group.add(inst);
 
@@ -6035,6 +6079,8 @@
         }
         if (wPosM.length > 0) {
           const instM = new THREE.InstancedMesh(new THREE.BoxGeometry(CELLM, 4.2, CELLM), outWallM, wPosM.length);
+          instM.frustumCulled = false;
+          instM.frustumCulled = false;
           const dmM = new THREE.Object3D();
           wPosM.forEach((p, idx) => { dmM.position.set(p.x, 2.1, p.z); dmM.updateMatrix(); instM.setMatrixAt(idx, dmM.matrix); });
           instM.instanceMatrix.needsUpdate = true;
@@ -6130,6 +6176,8 @@
         }
         if (wPosM.length > 0) {
           const instMir = new THREE.InstancedMesh(new THREE.BoxGeometry(CELLM, HM, CELLM), mirMat, wPosM.length);
+          instMir.frustumCulled = false;
+          instMir.frustumCulled = false;
           const dmMir = new THREE.Object3D();
           wPosM.forEach((p, idx) => { dmMir.position.set(p.x, HM / 2, p.z); dmMir.updateMatrix(); instMir.setMatrixAt(idx, dmMir.matrix); });
           instMir.instanceMatrix.needsUpdate = true; levelMirrorGroup.add(instMir);

@@ -2781,4 +2781,3 @@
         window.addEventListener('pointerup', () => { dragging = false; }, { passive: true });
         window.addEventListener('pointercancel', () => { dragging = false; }, { passive: true });
       })();
-
