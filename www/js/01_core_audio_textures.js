@@ -1374,8 +1374,7 @@
       window.__zulmatHdUpdaters = window.__zulmatHdUpdaters || [];
       window.__zulmatDrawHd = function(ctx, img, tex, overlayFn) {
         const cv = ctx && ctx.canvas;
-        const tw = Math.min(2048, Math.max(512, img.naturalWidth || 512));
-        if (cv && cv.width !== tw) { cv.width = tw; cv.height = tw; }
+        const tw = cv ? cv.width : 512;
         const sz = cv ? cv.width : 512;
         ctx.drawImage(img, 0, 0, sz, sz);
         if (typeof overlayFn === 'function') {
@@ -1413,7 +1412,7 @@
             let m = mats[i];
             if (!m || !m.map || !m.map._zhdId) continue;
             const id = m.map._zhdId;
-            if (hasAny && normUrlMap[id]) {
+            if (hasAny && normUrlMap[id] && !window.__zulmatIsMobGpu) {
               if (m.isMeshLambertMaterial && !m.isMeshStandardMaterial) {
                 let std = upgradedCache.get(m);
                 if (!std) {

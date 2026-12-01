@@ -319,7 +319,7 @@
           speedMult: 1.2
         }
       };
-      const wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: backWallTex });
+      const wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: backWallTex, side: THREE.DoubleSide });
       const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
       const wallBoxes = [];
       const flickLights = [];

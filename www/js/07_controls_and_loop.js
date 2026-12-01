@@ -91,7 +91,7 @@
             }
           }
           if (_fpsEl) {
-            _fpsEl.textContent = fps + ' FPS';
+            _fpsEl.textContent = fps + ' FPS • W5';
             _fpsEl.style.color = fps >= 50 ? '#4ade80' : (fps >= 30 ? '#facc15' : '#f87171');
           }
         }
