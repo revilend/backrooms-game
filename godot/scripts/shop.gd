@@ -129,6 +129,15 @@ func _refresh() -> void:
 		var price := SKINS_SCRIPT.get_price(id)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
+		# skinning aksent rang namunasi (fonar/HUD shu rangda)
+		var accent := SKINS_SCRIPT.get_color(id)
+		var swatch := ColorRect.new()
+		swatch.name = "SkinSwatch_" + id
+		swatch.color = accent
+		swatch.custom_minimum_size = Vector2(18, 18)
+		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		swatch.tooltip_text = "#" + accent.to_html(false)
+		row.add_child(swatch)
 		var name_label := Label.new()
 		var owned := GameState.has_skin(id)
 		var chosen := GameState.player_skin == id

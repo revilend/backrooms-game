@@ -68,7 +68,7 @@ JS `CAMPAIGN_ORDER` bilan bir xil. Har biri `level_theme.gd` da JS
 | **Ventilyatsiya** (8 bekat: 1, 3, 6, 8, 22, 33, shady, 922) | O'lik uchdan 3 katakli tunnel, shift 1.25 m — faqat o'tirib (emaklab) o'tiladi; oxirida devordagi maxfiy xona va buyum |
 | **14/15 tugunlari** | Yig'ilmaydi: faqat `E` bilan yoqiladi, yonganda yorug'lik + hisoblagich (5 tadan) |
 | **Bodom suvi / batareya** | `E` bilan olinadi, `1`/`2` bilan ishlatiladi; inventar 5 tagacha; HUD'da ko'rinadi |
-| **Do'kon** | `Tab`: bodom suvi 50, batareya 40, personajlar 300/500/800 tanga |
+| **Do'kon** | `Tab`: bodom suvi 50, batareya 40, personajlar 300/500/800 tanga; har bir skin qatorida aksent rang namunasi |
 | **Personajlar** | 4 ta skin: ishbilarmon (bepul), ziyofatchi, qorovul, smiler. Tanlangan skin **fonar rangini va HUD aksentini** o'zgartiradi, tanlov `user://` save'da saqlanadi |
 | **Crouch kollayderi** | O'tirganda kapsula 1.65 → 1.05 m, radius 0.34 → 0.30 — ventga kirish uchun |
 | **Yagona pauza** | `PauseManager` — `Esc` ochiq oynani yopadi, bo'sh bo'lsa pauza menyusini ochadi; `Tab` faqat do'konni ochadi/yopadi, menyu ochiq bo'lsa e'tiborsiz |
@@ -109,6 +109,8 @@ model ro'yxatdan chiqariladi.
 - ✅ **Skin ko'rinishi**: `partygoer` → fonar/HUD `#ff6fb5`, `smiler` → `#b6ff7a`,
   `businessman` → `#fff2d6`; saqlab qayta yuklanganda tanlov tiklandi,
   noto'g'ri id e'tiborsiz qoldi.
+- ✅ **Do'kondagi rang namunalari**: 4 qator / 4 namuna, ranglar jadvalga mos,
+  xariddan keyingi yangilanishda ham yo'qolmaydi.
 - ⚠️ Vizual ko'rinish, zinapoyaga chiqish hissi, emaklash va do'kon
   oynasi **ko'rilmagan** (GPU/oyna yo'q). `F5` bilan o'zingizda sinang.
 - ⚠️ `mesh_get_surface_count` xabari — Godot 4.3 headless quirk
