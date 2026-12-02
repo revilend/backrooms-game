@@ -44,6 +44,7 @@ godot/
     hud.gd               # HUD: bekat nomi, kalitlar, bodom/batareya/tanga
     interactable.gd      # bodom suvi, batareya, 14/15 tugunlari (E)
     shop.gd              # do'kon + personaj tanlash (Tab)
+    pause_manager.gd     # yagona pauza: Esc/Tab faqat shu yerda hal qilinadi
     exit_door.gd         # chiqish eshigi
     game_state.gd        # holat, inventar, tangalar, skinlar, saqlash
     save_manager.gd      # user://zulmat_save.json
@@ -69,6 +70,7 @@ JS `CAMPAIGN_ORDER` bilan bir xil. Har biri `level_theme.gd` da JS
 | **Do'kon** | `Tab`: bodom suvi 50, batareya 40, personajlar 300/500/800 tanga |
 | **Personajlar** | 4 ta skin: ishbilarmon (bepul), ziyofatchi, qorovul, smiler; tanlov saqlanadi |
 | **Crouch kollayderi** | O'tirganda kapsula 1.65 → 1.05 m, radius 0.34 → 0.30 — ventga kirish uchun |
+| **Yagona pauza** | `PauseManager` — `Esc` ochiq oynani yopadi, bo'sh bo'lsa pauza menyusini ochadi; `Tab` faqat do'konni ochadi/yopadi, menyu ochiq bo'lsa e'tiborsiz |
 
 Hali soddalashtirilgan: 5-bekatdagi ko'p qavatli mehmonxona o'rniga bitta
 zinapoya, vent xonalar 2×2 emas 1 katak, suv fizikasi yo'q, 14/15 da maxsus

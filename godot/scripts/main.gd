@@ -58,6 +58,7 @@ func _ready() -> void:
 	_build_pause_menu()
 	_build_end_screen()
 
+	PauseManager.overlay_changed.connect(_on_overlay_changed)
 	GameState.died.connect(_on_died)
 	GameState.level_finished.connect(_on_level_finished)
 	GameState.info.connect(_on_info)
@@ -105,7 +106,7 @@ func _build_pause_menu() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_box.add_child(title)
 
-	_add_button(_pause_box, Localization.t("resume"), _toggle_pause)
+	_add_button(_pause_box, Localization.t("resume"), PauseManager.close)
 	_add_button(_pause_box, Localization.t("restart"), _restart)
 	_add_button(_pause_box, Localization.t("menu"), _back_to_menu)
 
@@ -122,22 +123,14 @@ func _add_button(parent: Node, text: String, callback: Callable) -> Button:
 	return b
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and not GameState.is_dead:
-		_toggle_pause()
-		get_viewport().set_input_as_handled()
-
-
-func _toggle_pause() -> void:
-	GameState.is_paused = not GameState.is_paused
-	_pause_layer.visible = GameState.is_paused
-	get_tree().paused = GameState.is_paused
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if GameState.is_paused else Input.MOUSE_MODE_CAPTURED
+## Pauza holatini faqat PauseManager boshqaradi — menyu shunchaki
+## ko'rsatiladi/yashiriladi, Esc ni o'zi tutmaydi.
+func _on_overlay_changed(kind: String) -> void:
+	_pause_layer.visible = kind == PauseManager.PAUSE
 
 
 func _restart() -> void:
-	get_tree().paused = false
-	GameState.is_paused = false
+	PauseManager.close()
 	get_tree().reload_current_scene()
 
 

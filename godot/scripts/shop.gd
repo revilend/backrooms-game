@@ -26,6 +26,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	visible = false
+	PauseManager.overlay_changed.connect(_on_overlay_changed)
 
 
 func _build() -> void:
@@ -87,22 +88,16 @@ func _build() -> void:
 	column.add_child(close)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("shop") and not GameState.is_dead:
-		toggle()
-		get_viewport().set_input_as_handled()
-	elif visible and event.is_action_pressed("pause"):
-		toggle()
-		get_viewport().set_input_as_handled()
-
-
+## Esc/Tab PauseManager da hal qilinadi — bu yerda faqat ko'rsatish.
 func toggle() -> void:
-	visible = not visible
-	GameState.is_paused = visible
-	get_tree().paused = visible
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if visible else Input.MOUSE_MODE_CAPTURED
-	if visible:
+	PauseManager.toggle_shop()
+
+
+func _on_overlay_changed(kind: String) -> void:
+	var should_show := kind == PauseManager.SHOP
+	if should_show and not visible:
 		_refresh()
+	visible = should_show
 
 
 func _refresh() -> void:
