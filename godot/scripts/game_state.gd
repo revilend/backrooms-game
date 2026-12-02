@@ -58,6 +58,7 @@ func _register_input_map() -> void:
 	_add_action("inventory_1", [KEY_1])
 	_add_action("inventory_2", [KEY_2])
 	_add_action("shop", [KEY_TAB])
+	_add_action("vhs", [KEY_V])
 
 
 func _add_action(action: String, keycodes: Array) -> void:
@@ -88,6 +89,13 @@ func reset_run(level_name: String = "level0", total_keys: int = MAX_KEYS, kind: 
 	stamina_changed.emit(stamina)
 
 
+## Har muhim o'zgarishdan keyin progressni saqlaymiz — o'yin qayta
+## ishga tushganda tangalar, inventar va skin yo'qolmaydi.
+func _save() -> void:
+	if get_node_or_null("/root/SaveManager") != null:
+		SaveManager.save_game()
+
+
 func add_key() -> void:
 	if keys_collected >= keys_total:
 		return
@@ -113,6 +121,7 @@ func replace_battery() -> void:
 		return
 	inventory["battery"] = int(inventory["battery"]) - 1
 	items_changed.emit("battery")
+	_save()
 	battery = 100.0
 	battery_changed.emit(battery)
 	AudioManager.play_sfx("switch_breaker")
@@ -125,6 +134,7 @@ func drink_almond() -> void:
 		return
 	inventory["almond"] = int(inventory["almond"]) - 1
 	items_changed.emit("almond")
+	_save()
 	stamina = 100.0
 	stamina_changed.emit(stamina)
 	AudioManager.play_sfx("almond_drink")
@@ -134,12 +144,14 @@ func drink_almond() -> void:
 func add_coins(amount: int) -> void:
 	coins += amount
 	coins_changed.emit(coins)
+	_save()
 
 
 func add_item(kind: String, amount: int = 1) -> void:
 	var cur := int(inventory.get(kind, 0))
 	inventory[kind] = clampi(cur + amount, 0, MAX_INVENTORY)
 	items_changed.emit(kind)
+	_save()
 
 
 func spend_coins(amount: int) -> bool:
@@ -147,6 +159,7 @@ func spend_coins(amount: int) -> bool:
 		return false
 	coins -= amount
 	coins_changed.emit(coins)
+	_save()
 	return true
 
 
@@ -168,6 +181,7 @@ func set_skin(id: String) -> void:
 		return
 	player_skin = id
 	skin_changed.emit(id)
+	_save()
 
 
 func kill_player(reason: String = "caught") -> void:

@@ -9,6 +9,14 @@ const SIGHT_RANGE := 34.0
 const CATCH_DIST := 1.35
 const GRAVITY := 14.0
 
+const MONSTERS_SCRIPT := preload("res://scripts/monsters.gd")
+
+## Tur: bacteria / smiler / skinstealer / wolf — `monsters.gd` dan.
+var type_id := "bacteria"
+var _sight := SIGHT_RANGE
+var _catch := CATCH_DIST
+var _type_label := "Bacteria"
+
 var _target: Node3D
 var _wander_dir := Vector3.ZERO
 var _wander_timer := 0.0
@@ -44,7 +52,23 @@ func _ready() -> void:
 	mesh_inst.material_override = mat
 	add_child(mesh_inst)
 
+	_apply_type(mat)
 	_pick_wander_dir()
+
+
+## Tur statistikasini qo'llaydi: rang, ko'rish, ushlash, tezlik.
+func _apply_type(mat: StandardMaterial3D) -> void:
+	var info := MONSTERS_SCRIPT.get_type(type_id)
+	type_id = MONSTERS_SCRIPT.normalize(type_id)
+	_type_label = String(info.get("label", "Bacteria"))
+	var color := Color(String(info.get("color", "#8b1a1a")))
+	speed_mult *= float(info.get("speed", 1.0))
+	_sight = float(info.get("sight", SIGHT_RANGE))
+	_catch = float(info.get("catch", CATCH_DIST))
+	mat.albedo_color = color.darkened(0.55)
+	mat.emission = color
+	mat.emission_energy_multiplier = 0.55
+	print("[Monster] %s sight=%.0f catch=%.2f speed=%.2f" % [type_id, _sight, _catch, speed_mult])
 
 
 func _physics_process(delta: float) -> void:
@@ -65,11 +89,11 @@ func _physics_process(delta: float) -> void:
 		var flat := Vector3(to_target.x, 0.0, to_target.z)
 		var distance := flat.length()
 
-		if distance < CATCH_DIST:
+		if distance < _catch:
 			GameState.kill_player("caught")
 			return
 
-		if distance < SIGHT_RANGE:
+		if distance < _sight:
 			move_dir = flat.normalized()
 			speed = CHASE_SPEED * speed_mult
 		else:

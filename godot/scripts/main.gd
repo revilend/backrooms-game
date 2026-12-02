@@ -11,12 +11,17 @@ const PLAYER_SCRIPT := preload("res://scripts/player.gd")
 const MONSTER_SCRIPT := preload("res://scripts/monster.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 const SHOP_SCRIPT := preload("res://scripts/shop.gd")
+const JUMPSCARE_SCRIPT := preload("res://scripts/jumpscare.gd")
+const VHS_SCRIPT := preload("res://scripts/vhs.gd")
+const MONSTERS_SCRIPT := preload("res://scripts/monsters.gd")
 
 var level
 var player
 var monster
 var hud
 var shop
+var jumpscare
+var vhs
 
 var _pause_layer: CanvasLayer
 var _pause_box: VBoxContainer
@@ -45,6 +50,7 @@ func _ready() -> void:
 	player.global_position = level.get_spawn_position()
 
 	monster = MONSTER_SCRIPT.new()
+	monster.type_id = String(theme.get("monster", "bacteria"))
 	add_child(monster)
 	monster.global_position = level.get_monster_spawn()
 	monster.speed_mult = float(theme.get("monster_speed", theme.get("speed_mult", 1.0)))
@@ -54,6 +60,12 @@ func _ready() -> void:
 
 	shop = SHOP_SCRIPT.new()
 	add_child(shop)
+
+	vhs = VHS_SCRIPT.new()
+	add_child(vhs)
+
+	jumpscare = JUMPSCARE_SCRIPT.new()
+	add_child(jumpscare)
 
 	_build_pause_menu()
 	_build_end_screen()
@@ -176,6 +188,11 @@ func _build_end_screen() -> void:
 
 
 func _on_died(_reason: String) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	jumpscare.play(MONSTERS_SCRIPT.label(monster.type_id))
+	await get_tree().create_timer(1.15).timeout
+	if not is_inside_tree():
+		return
 	_end_title.text = Localization.t("caught")
 	_end_title.add_theme_color_override("font_color", Color(0.95, 0.25, 0.25))
 	_end_sub.text = ""

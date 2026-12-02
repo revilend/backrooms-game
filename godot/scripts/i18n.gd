@@ -50,7 +50,9 @@ const STRINGS := {
 		"skin_watchman": "Qorovul",
 		"skin_smiler": "Smiler",
 		"use_almond": "Bodom suvi ishlatildi (1)",
-		"use_battery": "Batareya almashtirildi (2)"
+		"use_battery": "Batareya almashtirildi (2)",
+		"vhs_on": "VHS effekti yoqildi",
+		"vhs_off": "VHS effekti o'chirildi"
 	},
 	"en": {
 		"start": "PLAY",
@@ -100,7 +102,9 @@ const STRINGS := {
 		"skin_watchman": "Watchman",
 		"skin_smiler": "Smiler",
 		"use_almond": "Almond water used (1)",
-		"use_battery": "Battery replaced (2)"
+		"use_battery": "Battery replaced (2)",
+		"vhs_on": "VHS filter on",
+		"vhs_off": "VHS filter off"
 	},
 	"ru": {
 		"start": "ИГРАТЬ",
@@ -150,7 +154,9 @@ const STRINGS := {
 		"skin_watchman": "Сторож",
 		"skin_smiler": "Смайлер",
 		"use_almond": "Вода выпита (1)",
-		"use_battery": "Батарея заменена (2)"
+		"use_battery": "Батарея заменена (2)",
+		"vhs_on": "VHS-фильтр включён",
+		"vhs_off": "VHS-фильтр выключен"
 	}
 }
 

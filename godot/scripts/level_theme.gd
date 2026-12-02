@@ -304,6 +304,23 @@ const FEATURES := {
 }
 
 
+## Bekatga qarab mahluq turi (qolganlarida bacteria).
+const MONSTER_BY_LEVEL := {
+	"level5": "smiler",
+	"level6": "skinstealer",
+	"level9": "wolf",
+	"level22": "skinstealer",
+	"level37": "smiler",
+	"level94": "smiler",
+	"level188": "skinstealer",
+	"level3999": "smiler",
+	"levelend": "skinstealer",
+	"levelfun": "smiler",
+	"levelrun": "wolf",
+	"levelshady": "wolf"
+}
+
+
 static func get_theme(raw: String) -> Dictionary:
 	var id := normalize(raw)
 	var theme: Dictionary = THEMES[id].duplicate(true)
@@ -311,6 +328,7 @@ static func get_theme(raw: String) -> Dictionary:
 	theme["almond"] = int(theme.get("almond", 2))
 	theme["battery"] = int(theme.get("battery", 2))
 	theme["collectible_mode"] = String(theme.get("collectible_mode", "pickup"))
+	theme["monster"] = String(MONSTER_BY_LEVEL.get(id, theme.get("monster", "bacteria")))
 	var extra: Dictionary = FEATURES.get(id, {})
 	for key in extra.keys():
 		theme[key] = extra[key]

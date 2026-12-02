@@ -27,6 +27,7 @@ Assetlar yo'q bo'lsa ham o'yin ishlaydi — faqat ogohlantirish yoziladi.
 | Bodom suvi ichish | `1` |
 | Batareya almashtirish | `2` |
 | Do'kon / personajlar | `Tab` |
+| VHS effekti | `V` |
 | Pauza | `Esc` |
 
 ## Fayl tuzilishi
@@ -40,7 +41,10 @@ godot/
     level_theme.gd       # 31 bekat jadvali + FEATURES (zinapoya/vent/tugun)
     level_builder.gd     # quruvchi: labirint, lampalar, zinapoya, vent, buyumlar
     player.gd            # FPS boshqaruv, crouch kollayderi, fonar, 1/2 tugmalari
-    monster.gd           # ta'qib qiluvchi mahluq (bekat tezligi bilan)
+    monster.gd           # ta'qib qiluvchi mahluq (tur + bekat tezligi)
+    monsters.gd          # mahluq turlari: rang, tezlik, ko'rish, ushlash
+    jumpscare.gd         # ushlanganda qizil chaqnash + mahluq nomi
+    vhs.gd               # VHS shader qatlami (V bilan yonadi/o'chadi)
     hud.gd               # HUD: bekat nomi, kalitlar, bodom/batareya/tanga
     interactable.gd      # bodom suvi, batareya, 14/15 tugunlari (E)
     shop.gd              # do'kon + personaj tanlash (Tab)
@@ -111,15 +115,46 @@ model ro'yxatdan chiqariladi.
   noto'g'ri id e'tiborsiz qoldi.
 - ✅ **Do'kondagi rang namunalari**: 4 qator / 4 namuna, ranglar jadvalga mos,
   xariddan keyingi yangilanishda ham yo'qolmaydi.
+- ✅ **Progress saqlanishi**: xarid, tanga yig'ish va buyum terishdan keyin avtomatik
+  save; yangi jarayonda (`--t=read`) tanga 737, bodom 2, batareya 1 tiklandi.
+- ✅ **Phase 3 (1-qism)**: mahluq turlari (bacteria/smiler/skin-stealer/wolf)
+  har bekatda qo'llanadi (31/31 `[Monster]` qatori), jumpscare o'ynaydi va
+  `Wolf` nomini ko'rsatadi, VHS qatlami (layer 4) `V` bilan yonib/o'chadi.
 - ⚠️ Vizual ko'rinish, zinapoyaga chiqish hissi, emaklash va do'kon
   oynasi **ko'rilmagan** (GPU/oyna yo'q). `F5` bilan o'zingizda sinang.
 - ⚠️ `mesh_get_surface_count` xabari — Godot 4.3 headless quirk
   (minimal loyihada ham takrorlanadi), kodga aloqasi yo'q.
 
+## 3-bosqich — nima qilindi
+
+### 3.0 Progress saqlanishi
+
+Har muhim o'zgarish `GameState._save()` orqali darhol diskka yoziladi: tanga
+yig'ish/sarflash, buyum terish, bodom suvi/batareya ishlatish va skin tanlash.
+Qayta ishga tushirganda hammasi tiklanadi — alohida "saqlash" tugmasi shart emas.
+
+### 3.1 Mahluq turlari, jumpscare, VHS
+
+| Tur | Tezlik | Ko'rish | Ushlash | Bekatlar |
+|---|---|---|---|---|
+| Bacteria | ×1.00 | 34 m | 1.35 m | standart |
+| Smiler | ×0.85 | 44 m | 1.40 m | 5, 37, 94, fun, 3999 |
+| Skin-Stealer | ×1.15 | 30 m | 1.30 m | 6, 22, 188, end |
+| Wolf | ×1.35 | 38 m | 1.45 m | 9, run, shady |
+
+- Rang tur bo'yicha (emissiya) — qorong'ida tanib olish mumkin.
+- Ushlanganda jumpscare: qizil chaqnash, mahluq nomi, qichqiriq; 1.1 s dan keyin
+  end ekrani chiqadi.
+- VHS: skanline + shovqin + vinyetka shader'i, `V` bilan yonadi/o'chadi
+  (`GameState.info` orqali xabar). HUD ostida (layer 4), shuning uchun matn
+  o'qilishi buzilmaydi.
+
+**3-bosqichda qolgan:** HD pack assetlari, bekat menyusi (level select).
+
 ## Keyingi bosqichlar
 
 | Bosqich | Mazmun |
 |---|---|
-| 3 | Mahluq turlari (bacteria/smiler/skin-stealer/wolf), jumpscare, VHS, HD pack, bekat menyusi |
+| 3 | ~~Mahluq turlari, jumpscare, VHS~~ ✅ / HD pack, bekat menyusi |
 | 4 | Cloud save (Firebase REST), auth, endless 50k, AI dims |
 | 5 | Co-op (ENet APK / WebSocket web), Android eksport, CI |
