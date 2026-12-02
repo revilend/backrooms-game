@@ -1,0 +1,5 @@
+# Lokal loglar (server, test)
+.logs/
+
+# Tarqatish arxivlari — kodning takroriy nusxasi
+*.zip

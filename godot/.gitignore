@@ -1,0 +1,11 @@
+# Godot 4 muharrir keshi va import natijalari
+.godot/
+*.translation
+
+# Eksport chiqimlari
+build/
+export/
+*.apk
+*.aab
+*.pck
+*.zip
