@@ -275,7 +275,7 @@
         noiseBuf: null,
         muted: false,
         bgm: null,
-        bgmUrl: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/music/level0_ambience.m4a',
+        bgmUrl: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/music/level0_lobby.m4a',
         // 100% Self-Hosted Commercial Audio Clips (zero Wikimedia/Incompetech external hotlinks!)
         realClips: {
           trainBrake: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/sfx/metro_arrive.m4a',
@@ -283,7 +283,7 @@
           doorClose: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/sfx/locker_hide.m4a',
           fireAlarm: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/sfx/electric_zap.m4a',
           heartbeat: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/sfx/monster_growl.m4a',
-          musicBox: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/music/level_fun_musicbox.m4a',
+          musicBox: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/music/level_fun.m4a',
           wind: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/sfx/desert_wind.m4a',
           rain: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/sfx/wade_water.m4a',
           windchime: 'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/audio/music/level94_dreamcore.m4a',

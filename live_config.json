@@ -1,0 +1,8 @@
+{
+  "_note": "Remote live config stub. Update notice/noticeId, giftId/giftCoins or extraDims to push changes without an APK update.",
+  "notice": "",
+  "noticeId": 0,
+  "giftId": "",
+  "giftCoins": 0,
+  "extraDims": []
+}

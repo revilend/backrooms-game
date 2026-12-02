@@ -4348,9 +4348,10 @@
           'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/hd_pack/hd_textures.json',
           'https://raw.githubusercontent.com/revilend/backrooms-game/main/hd_pack/hd_textures.json'
         ];
+        // 2K/Ultra rejimi manifest.json orqali ishlaydi; bu xarita mavjud ultra to'plamiga bog'langan
         const HD_2K_URLS = [
-          'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/hd_pack/hd_textures_2k.json',
-          'https://raw.githubusercontent.com/revilend/backrooms-game/main/hd_pack/hd_textures_2k.json'
+          'https://cdn.jsdelivr.net/gh/revilend/backrooms-game@main/hd_pack/ultra/hd_textures.json',
+          'https://raw.githubusercontent.com/revilend/backrooms-game/main/hd_pack/ultra/hd_textures.json'
         ];
         let busy = false;
         function setStatus(loaded, msg) {
