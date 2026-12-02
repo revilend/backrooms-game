@@ -71,7 +71,8 @@
           const base = window.__zulmatBasePixelRatio || renderer.getPixelRatio() || 1;
           const s = Math.max(_AUTO_SCALE_MIN, Math.min(1, window.__zulmatAutoScale || 1));
           window.__zulmatAutoScale = s;
-          renderer.setPixelRatio(Math.max(_AUTO_SCALE_MIN, base * s));
+          // Faqat preset nisbatidan: Past rejimda (base 0.60) floor nisbatni oshirib yuborardi.
+          renderer.setPixelRatio(base * s);
         } catch (e) {}
       }
       function _tickFpsMeter() {
@@ -87,7 +88,7 @@
           _fpsSum += fps; _fpsSamples++;
           window.__zulmatFpsMin = _fpsMin === 999 ? fps : _fpsMin;
           window.__zulmatFpsAvg = Math.round(_fpsSum / Math.max(1, _fpsSamples));
-          if (typeof _isMobGpu !== 'undefined' && _isMobGpu && typeof state !== 'undefined' && state.started && !state.paused) {
+          if (typeof _isMobGpu !== 'undefined' && _isMobGpu && typeof state !== 'undefined' && state.started && !state.paused && state.gfxQuality !== 'low') {
             const curScale = window.__zulmatAutoScale || 1;
             if (fps > 0 && fps < 24) { _lowFpsStreak++; _highFpsStreak = 0; }
             else if (fps >= 52) { _highFpsStreak++; _lowFpsStreak = 0; }
