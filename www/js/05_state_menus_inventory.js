@@ -4255,7 +4255,7 @@
           if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = true;
           if (gfxLbl) gfxLbl.textContent = 'Ultra (4K)';
         } else {
-          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 0.78 : 1.5));
+          renderer.setPixelRatio(Math.min(dpr, _isMobGpu ? 1.0 : 1.5));
           renderer.shadowMap.enabled = false;
           if (typeof dirLight !== 'undefined' && dirLight) dirLight.castShadow = false;
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -4263,6 +4263,9 @@
           if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = !_isMobGpu;
           if (gfxLbl) gfxLbl.textContent = "O'rta (Balans)";
         }
+        // Avtomatik pasaytirish shu tayanch nisbatdan hisoblanadi (0.62 ga qulflash yo'q)
+        window.__zulmatBasePixelRatio = renderer.getPixelRatio();
+        window.__zulmatAutoScale = 1;
         try { LSset('zulmat_gfx', state.gfxQuality); } catch (e) {}
       }
       applyGraphicsQuality(state.gfxQuality);

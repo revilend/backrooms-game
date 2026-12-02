@@ -63,7 +63,17 @@
       }
 
       const _fpsEl = document.getElementById('fps-pill');
-      let _fpsFrames = 0, _fpsLastT = performance.now(), _fpsMin = 999, _fpsSum = 0, _fpsSamples = 0, _lowFpsStreak = 0, _autoScaledDown = false;
+      let _fpsFrames = 0, _fpsLastT = performance.now(), _fpsMin = 999, _fpsSum = 0, _fpsSamples = 0, _lowFpsStreak = 0, _highFpsStreak = 0;
+      const _AUTO_SCALE_MIN = 0.72, _AUTO_SCALE_STEP = 0.14;
+      // Zinapoyali va qaytariladigan render-masshtab: 1.0 → 0.86 → 0.72, FPS tiklanganda orqaga.
+      function _applyAutoRenderScale() {
+        try {
+          const base = window.__zulmatBasePixelRatio || renderer.getPixelRatio() || 1;
+          const s = Math.max(_AUTO_SCALE_MIN, Math.min(1, window.__zulmatAutoScale || 1));
+          window.__zulmatAutoScale = s;
+          renderer.setPixelRatio(Math.max(_AUTO_SCALE_MIN, base * s));
+        } catch (e) {}
+      }
       function _tickFpsMeter() {
         _fpsFrames++;
         const now = performance.now();
@@ -77,17 +87,19 @@
           _fpsSum += fps; _fpsSamples++;
           window.__zulmatFpsMin = _fpsMin === 999 ? fps : _fpsMin;
           window.__zulmatFpsAvg = Math.round(_fpsSum / Math.max(1, _fpsSamples));
-          if (typeof _isMobGpu !== 'undefined' && _isMobGpu && typeof state !== 'undefined' && state.started && !state.paused && !_autoScaledDown) {
-            if (fps > 0 && fps < 22) _lowFpsStreak++;
-            else _lowFpsStreak = 0;
-            if (_lowFpsStreak >= 4) {
-              _autoScaledDown = true;
-              try {
-                renderer.setPixelRatio(0.62);
-                renderer.shadowMap.enabled = false;
-                renderer.toneMapping = THREE.NoToneMapping;
-                if (typeof dustMotes !== 'undefined' && dustMotes) dustMotes.visible = false;
-              } catch (e) {}
+          if (typeof _isMobGpu !== 'undefined' && _isMobGpu && typeof state !== 'undefined' && state.started && !state.paused) {
+            const curScale = window.__zulmatAutoScale || 1;
+            if (fps > 0 && fps < 24) { _lowFpsStreak++; _highFpsStreak = 0; }
+            else if (fps >= 52) { _highFpsStreak++; _lowFpsStreak = 0; }
+            else { _lowFpsStreak = 0; _highFpsStreak = 0; }
+            if (_lowFpsStreak >= 4 && curScale > _AUTO_SCALE_MIN) {
+              _lowFpsStreak = 0;
+              window.__zulmatAutoScale = Math.max(_AUTO_SCALE_MIN, curScale - _AUTO_SCALE_STEP);
+              _applyAutoRenderScale();
+            } else if (_highFpsStreak >= 10 && curScale < 1) {
+              _highFpsStreak = 0;
+              window.__zulmatAutoScale = Math.min(1, curScale + _AUTO_SCALE_STEP);
+              _applyAutoRenderScale();
             }
           }
           if (_fpsEl) {

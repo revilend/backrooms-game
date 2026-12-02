@@ -1811,7 +1811,15 @@
         THREE.InstancedMesh.prototype = _OrigInstancedMesh.prototype;
         THREE.InstancedMesh.__zulmatPatched = true;
       }
-      const _isMobGpu = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 0);
+      const _isMobGpu = (function () {
+        const ua = navigator.userAgent || '';
+        // Haqiqiy mobil qurilmalar: mobil UA (sensorli Windows noutbuk bu yerga tushmaydi).
+        if (/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua)) return true;
+        // iPadOS 13+ o'zini Macintosh deb tanishtiradi: faqat kichik ekran + coarse pointer bilan mobil hisoblanadi.
+        const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const smallScreen = Math.min(window.innerWidth || 0, window.innerHeight || 0) <= 820;
+        return coarse && smallScreen;
+      })();
       const camera = new THREE.PerspectiveCamera(savedFov, window.innerWidth / window.innerHeight, 0.18, _isMobGpu ? 60 : 75);
       const renderer = new THREE.WebGLRenderer({ antialias: !_isMobGpu, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _isMobGpu ? 0.78 : 1.75));
