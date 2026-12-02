@@ -4,6 +4,7 @@ extends CanvasLayer
 
 var _objective: Label
 var _keys: Label
+var _items: Label
 var _battery: ProgressBar
 var _stamina: ProgressBar
 var _prompt: Label
@@ -36,6 +37,11 @@ func _ready() -> void:
 	_keys.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	box.add_child(_keys)
 
+	_items = Label.new()
+	_items.add_theme_font_size_override("font_size", 15)
+	_items.add_theme_color_override("font_color", Color(0.85, 0.9, 0.95))
+	box.add_child(_items)
+
 	_battery = _make_bar(box, Color(0.95, 0.8, 0.25))
 	_stamina = _make_bar(box, Color(0.4, 0.85, 0.5))
 
@@ -67,6 +73,8 @@ func _ready() -> void:
 	GameState.keys_changed.connect(_on_keys_changed)
 	GameState.battery_changed.connect(_on_battery_changed)
 	GameState.stamina_changed.connect(_on_stamina_changed)
+	GameState.items_changed.connect(_on_items_changed)
+	GameState.coins_changed.connect(_on_coins_changed)
 
 	var player := get_tree().get_first_node_in_group("player")
 	if player and player.has_signal("prompt_changed"):
@@ -75,6 +83,8 @@ func _ready() -> void:
 	_on_keys_changed(GameState.keys_collected, GameState.keys_total)
 	_on_battery_changed(GameState.battery)
 	_on_stamina_changed(GameState.stamina)
+	_on_items_changed("")
+	_on_coins_changed(GameState.coins)
 
 
 func _make_bar(parent: Node, color: Color) -> ProgressBar:
@@ -107,6 +117,19 @@ func _on_stamina_changed(value: float) -> void:
 
 func _on_prompt_changed(text: String) -> void:
 	_prompt.text = text
+
+
+func _on_items_changed(_kind: String) -> void:
+	_items.text = "🌰 %d   🔋 %d   🪙 %d   [Tab] %s" % [
+		int(GameState.inventory.get("almond", 0)),
+		int(GameState.inventory.get("battery", 0)),
+		GameState.coins,
+		Localization.t("shop_title")
+	]
+
+
+func _on_coins_changed(_value: int) -> void:
+	_on_items_changed("")
 
 
 func show_toast(text: String) -> void:

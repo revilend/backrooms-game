@@ -6,6 +6,7 @@ signal keys_changed(collected: int, total: int)
 signal battery_changed(value: float)
 signal stamina_changed(value: float)
 signal coins_changed(value: int)
+signal items_changed(kind: String)
 signal died(reason: String)
 signal info(text: String)
 signal level_finished(level_name: String)
@@ -20,6 +21,8 @@ var stamina: float = 100.0
 var flashlight_on: bool = true
 var coins: int = 250
 var inventory := {"almond": 0, "battery": 0, "radar": 0}
+var unlocked_skins := {"businessman": true}
+const MAX_INVENTORY := 5
 var completed_levels := {}
 var player_skin: String = "businessman"
 var language: String = "uz"
@@ -52,6 +55,7 @@ func _register_input_map() -> void:
 	_add_action("pause", [KEY_ESCAPE])
 	_add_action("inventory_1", [KEY_1])
 	_add_action("inventory_2", [KEY_2])
+	_add_action("shop", [KEY_TAB])
 
 
 func _add_action(action: String, keycodes: Array) -> void:
@@ -106,6 +110,7 @@ func replace_battery() -> void:
 		info.emit(Localization.t("no_battery"))
 		return
 	inventory["battery"] = int(inventory["battery"]) - 1
+	items_changed.emit("battery")
 	battery = 100.0
 	battery_changed.emit(battery)
 	AudioManager.play_sfx("switch_breaker")
@@ -117,6 +122,7 @@ func drink_almond() -> void:
 		info.emit(Localization.t("no_almond"))
 		return
 	inventory["almond"] = int(inventory["almond"]) - 1
+	items_changed.emit("almond")
 	stamina = 100.0
 	stamina_changed.emit(stamina)
 	AudioManager.play_sfx("almond_drink")
@@ -126,6 +132,28 @@ func drink_almond() -> void:
 func add_coins(amount: int) -> void:
 	coins += amount
 	coins_changed.emit(coins)
+
+
+func add_item(kind: String, amount: int = 1) -> void:
+	var cur := int(inventory.get(kind, 0))
+	inventory[kind] = clampi(cur + amount, 0, MAX_INVENTORY)
+	items_changed.emit(kind)
+
+
+func spend_coins(amount: int) -> bool:
+	if coins < amount:
+		return false
+	coins -= amount
+	coins_changed.emit(coins)
+	return true
+
+
+func has_skin(id: String) -> bool:
+	return bool(unlocked_skins.get(id, false))
+
+
+func unlock_skin(id: String) -> void:
+	unlocked_skins[id] = true
 
 
 func kill_player(reason: String = "caught") -> void:

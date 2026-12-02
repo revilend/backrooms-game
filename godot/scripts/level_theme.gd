@@ -285,8 +285,33 @@ static func normalize(raw: String) -> String:
 	return "level0"
 
 
+## Boshqa bosqichda qo'shilgan mexanikalar: zinapoyalar, ventilyatsiya
+## tunnellari, E bilan yoqiladigan tugunlar va yeg'ib olinadigan buyumlar.
+const FEATURES := {
+	"level5": {"stairs": true},
+	"level1": {"vents": true},
+	"level3": {"vents": true},
+	"level6": {"vents": true, "almond": 1, "battery": 1},
+	"level8": {"vents": true, "almond": 1},
+	"level22": {"vents": true, "almond": 3},
+	"level33": {"vents": true},
+	"levelshady": {"vents": true, "battery": 1},
+	"level922": {"vents": true},
+	"level14": {"collectible_mode": "interact", "almond": 2},
+	"level15": {"collectible_mode": "interact", "battery": 2},
+	"levelfun": {"battery": 3, "almond": 3},
+	"level61": {"battery": 3, "almond": 3}
+}
+
+
 static func get_theme(raw: String) -> Dictionary:
 	var id := normalize(raw)
 	var theme: Dictionary = THEMES[id].duplicate(true)
 	theme["id"] = id
+	theme["almond"] = int(theme.get("almond", 2))
+	theme["battery"] = int(theme.get("battery", 2))
+	theme["collectible_mode"] = String(theme.get("collectible_mode", "pickup"))
+	var extra: Dictionary = FEATURES.get(id, {})
+	for key in extra.keys():
+		theme[key] = extra[key]
 	return theme

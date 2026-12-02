@@ -10,11 +10,13 @@ const THEME_SCRIPT := preload("res://scripts/level_theme.gd")
 const PLAYER_SCRIPT := preload("res://scripts/player.gd")
 const MONSTER_SCRIPT := preload("res://scripts/monster.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
+const SHOP_SCRIPT := preload("res://scripts/shop.gd")
 
 var level
 var player
 var monster
 var hud
+var shop
 
 var _pause_layer: CanvasLayer
 var _pause_box: VBoxContainer
@@ -49,6 +51,9 @@ func _ready() -> void:
 
 	hud = HUD_SCRIPT.new()
 	add_child(hud)
+
+	shop = SHOP_SCRIPT.new()
+	add_child(shop)
 
 	_build_pause_menu()
 	_build_end_screen()

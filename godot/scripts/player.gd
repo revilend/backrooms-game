@@ -23,6 +23,8 @@ var _head: Node3D
 var _camera: Camera3D
 var _flash: SpotLight3D
 var _ray: RayCast3D
+var _collider: CollisionShape3D
+var _capsule: CapsuleShape3D
 
 var _yaw := 0.0
 var _pitch := 0.0
@@ -37,13 +39,13 @@ func _ready() -> void:
 	collision_mask = 1
 	floor_max_angle = deg_to_rad(50.0)
 
-	var col := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.34
-	capsule.height = 1.65
-	col.shape = capsule
-	col.position.y = 0.85
-	add_child(col)
+	_collider = CollisionShape3D.new()
+	_capsule = CapsuleShape3D.new()
+	_capsule.radius = 0.34
+	_capsule.height = 1.65
+	_collider.shape = _capsule
+	_collider.position.y = 0.85
+	add_child(_collider)
 
 	_head = Node3D.new()
 	_head.position.y = STAND_HEIGHT
@@ -65,6 +67,7 @@ func _ready() -> void:
 	_ray = RayCast3D.new()
 	_ray.target_position = Vector3(0.0, -0.12, -3.0)
 	_ray.collision_mask = 4
+	_ray.collide_with_areas = true
 	_camera.add_child(_ray)
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -92,10 +95,11 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 		AudioManager.play_sfx("footstep_concrete", -14.0)
 
-	# --- o'tirish ---
+	# --- o'tirish / ventilyatsiyada emaklash ---
 	var want_crouch := Input.is_action_pressed("crouch")
 	if want_crouch != _crouching:
 		_crouching = want_crouch
+		_apply_crouch()
 	_head.position.y = lerpf(_head.position.y, CROUCH_HEIGHT if _crouching else STAND_HEIGHT, clampf(delta * 10.0, 0.0, 1.0))
 
 	# --- harakat ---
@@ -113,10 +117,26 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
+	# 1 — bodom suvi, 2 — zaxira batareya
+	if Input.is_action_just_pressed("inventory_1"):
+		GameState.drink_almond()
+	if Input.is_action_just_pressed("inventory_2"):
+		GameState.replace_battery()
+
 	_update_stamina(delta, sprinting)
 	_update_flashlight(delta)
 	_update_interaction()
 	_update_footsteps(delta, moving, sprinting)
+
+
+## O'tirganda kollayder ham kichrayadi — 1.25 m shiftli ventilyatsiya
+## tunnelida emaklash uchun.
+func _apply_crouch() -> void:
+	if _capsule == null or _collider == null:
+		return
+	_capsule.height = 1.05 if _crouching else 1.65
+	_capsule.radius = 0.30 if _crouching else 0.34
+	_collider.position.y = 0.55 if _crouching else 0.85
 
 
 func _update_stamina(delta: float, sprinting: bool) -> void:

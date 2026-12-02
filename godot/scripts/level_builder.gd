@@ -11,6 +11,7 @@ signal built(level_id: String)
 
 const THEME_SCRIPT := preload("res://scripts/level_theme.gd")
 const EXIT_DOOR_SCRIPT := preload("res://scripts/exit_door.gd")
+const INTERACTABLE_SCRIPT := preload("res://scripts/interactable.gd")
 
 var theme_id := "level0"
 
@@ -41,13 +42,22 @@ func _ready() -> void:
 
 	_setup_environment()
 	_generate_maze()
+	_carve_vents()
 	_build_geometry()
 	_build_colliders()
+	_build_vent_ceilings()
 	_build_lights()
+	_build_stairs()
 	_spawn_collectibles()
+	_spawn_pickups()
 	_build_exit()
 	_spawn_props()
-	print("[Level] %s qurildi (%dx%d, cell %.1f)" % [theme_id, _grid, _grid, _cell])
+	print("[Level] %s qurildi (%dx%d, cell %.1f) | vent=%d zinapoya=%s tugun=%s" % [
+		theme_id, _grid, _grid, _cell, _vent_cells.size(),
+		str(bool(_theme.get("stairs", false))),
+		String(_theme.get("collectible_mode", "pickup"))
+	])
+	print("[Level] buyumlar: %d ta olinadigan, %d ta tugun" % [_pickup_count, _node_count])
 	built.emit(theme_id)
 
 
@@ -298,7 +308,19 @@ func _spawn_collectibles() -> void:
 	if total <= 0:
 		return
 	var kind := String(_theme.get("collectible", "key"))
+	var interact_mode := String(_theme.get("collectible_mode", "pickup")) == "interact"
 	var placed := 0
+
+	# zinapoya ustidagi 2 ta buyum/tugun
+	for point in _platform_points:
+		if placed >= total:
+			break
+		if interact_mode:
+			_create_node(point + Vector3(0, 0.9, 0), kind)
+		else:
+			_create_collectible(point, kind)
+		placed += 1
+
 	var attempts := 0
 	while placed < total and attempts < total * 400:
 		attempts += 1
@@ -308,7 +330,10 @@ func _spawn_collectibles() -> void:
 			continue
 		if pos.distance_to(_exit_pos) < _cell * 1.5:
 			continue
-		_create_collectible(pos, kind)
+		if interact_mode:
+			_create_node(pos + Vector3(0, 1.0, 0), kind)
+		else:
+			_create_collectible(pos, kind)
 		placed += 1
 
 
@@ -492,3 +517,287 @@ func _fit_to_height(node: Node3D, target_h: float) -> void:
 		return
 	var scale_factor := target_h / box.size.y
 	node.scale = Vector3.ONE * clampf(scale_factor, 0.05, 20.0)
+
+
+# --- Ventilyatsiya tunnellari (2-bosqich) -------------------------------------
+
+var _vent_cells: Array[Vector2i] = []
+var _pickup_count := 0
+var _node_count := 0
+
+
+func _find_dead_ends() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for cell in _open_cells:
+		var openings := 0
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if not is_wall(cell.x + d.x, cell.y + d.y):
+				openings += 1
+		if openings == 1:
+			out.append(cell)
+	return out
+
+
+## O'lik uchdan chiqadigan koridorni past shiftli (1.25 m) emaklash
+## tunneliga aylantiradi va devordagi katakni maxfiy xona qiladi.
+## JS'dagi crouch-only ventilyatsiya tunnellari va maxfiy xonalar.
+func _carve_vents() -> void:
+	if not bool(_theme.get("vents", false)):
+		return
+	var dead_ends := _find_dead_ends()
+	dead_ends.shuffle()
+	var made := 0
+	for dead in dead_ends:
+		if made >= 4:
+			break
+		if _vent_cells.has(dead):
+			continue
+		var back_dir := Vector2i.ZERO
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if not is_wall(dead.x + d.x, dead.y + d.y):
+				back_dir = d
+				break
+		if back_dir == Vector2i.ZERO:
+			continue
+
+		var run: Array[Vector2i] = [dead]
+		var x: int = dead.x + back_dir.x
+		var z: int = dead.y + back_dir.y
+		for _step in 2:
+			if x < 1 or z < 1 or x > _grid - 2 or z > _grid - 2:
+				break
+			if int(_walls[z][x]) != 0:
+				break
+			if _vent_cells.has(Vector2i(x, z)):
+				break
+			run.append(Vector2i(x, z))
+			x += back_dir.x
+			z += back_dir.y
+		if run.size() < 3:
+			continue
+
+		# o'lik uchning orqasidagi devor katagi — maxfiy xona
+		var room := Vector2i(dead.x - back_dir.x, dead.y - back_dir.y)
+		if room.x < 1 or room.y < 1 or room.x > _grid - 2 or room.y > _grid - 2:
+			continue
+		if int(_walls[room.y][room.x]) != 1:
+			continue
+		_walls[room.y][room.x] = 0
+
+		for cell in run:
+			_vent_cells.append(cell)
+		made += 1
+		var kind := "battery" if made % 2 == 0 else "almond"
+		_spawn_interactable(cell_to_world(room.x, room.y) + Vector3(0, 0.7, 0), kind)
+	if made > 0:
+		print("[Level] ventilyatsiya tunnellari: %d" % made)
+
+
+func _build_vent_ceilings() -> void:
+	if _vent_cells.is_empty():
+		return
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	add_child(body)
+	var box := BoxMesh.new()
+	box.size = Vector3(_cell, 0.2, _cell)
+	box.material = _material(_ceil_color())
+	var positions: Array[Vector3] = []
+	for cell in _vent_cells:
+		var p := cell_to_world(cell.x, cell.y) + Vector3(0, 1.25, 0)
+		positions.append(p)
+		var col := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(_cell, 0.2, _cell)
+		col.shape = shape
+		col.position = p
+		body.add_child(col)
+	_add_multimesh(box, positions, Vector3.ZERO)
+
+
+# --- Zinapoyalar (5-bekat) ----------------------------------------------------
+
+var _platform_points: Array[Vector3] = []
+
+
+func _find_open_block() -> Vector2i:
+	var candidates: Array[Vector2i] = []
+	for cell in _open_cells:
+		if cell.x + 1 >= _grid - 1 or cell.y + 1 >= _grid - 1:
+			continue
+		if not (is_open_cell(cell.x + 1, cell.y) and is_open_cell(cell.x, cell.y + 1) and is_open_cell(cell.x + 1, cell.y + 1)):
+			continue
+		if cell_to_world(cell.x, cell.y).distance_to(_spawn) < _cell * 4.0:
+			continue
+		candidates.append(cell)
+	if candidates.is_empty():
+		return Vector2i(-1, -1)
+	return candidates[randi() % candidates.size()]
+
+
+## 2x2 ochiq joyda 3 m balandlikka chiqadigan pogonalar + rampa kollayderi
+## va yuqorida maydoncha. Pogonaning o'zi emas, rampa bo'ylab yuriladi.
+func _build_stairs() -> void:
+	if not bool(_theme.get("stairs", false)):
+		return
+	var origin := _find_open_block()
+	if origin.x < 0:
+		print("[Level] zinapoya uchun 2x2 ochiq joy topilmadi")
+		return
+
+	var centre := cell_to_world(origin.x, origin.y) + Vector3(_cell * 0.5, 0, _cell * 0.5)
+	var run := 5.6
+	var rise := 3.0
+	var width := 1.8
+	var steps := 10
+	var step_depth := run / steps
+	var step_h := rise / steps
+
+	var step_mesh := BoxMesh.new()
+	step_mesh.size = Vector3(step_depth, step_h, width)
+	step_mesh.material = _material(_floor_color().lerp(Color(0.75, 0.72, 0.6), 0.35))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = step_mesh
+	mm.instance_count = steps
+	for i in steps:
+		var px := centre.x - run * 0.5 + step_depth * (i + 0.5)
+		var py := step_h * (i + 1) * 0.5
+		var basis := Basis().scaled(Vector3(1, i + 1, 1))
+		mm.set_instance_transform(i, Transform3D(basis, Vector3(px, py, centre.z)))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	add_child(mmi)
+
+	var ramp_body := StaticBody3D.new()
+	ramp_body.collision_layer = 1
+	ramp_body.collision_mask = 0
+	add_child(ramp_body)
+	var ramp_col := CollisionShape3D.new()
+	var ramp_shape := BoxShape3D.new()
+	ramp_shape.size = Vector3(sqrt(run * run + rise * rise), 0.25, width)
+	ramp_col.shape = ramp_shape
+	ramp_col.position = Vector3(centre.x, rise * 0.55, centre.z)
+	ramp_col.rotation.z = atan2(rise, run)
+	ramp_body.add_child(ramp_col)
+
+	var platform_pos := Vector3(centre.x + run * 0.5 + 1.1, rise, centre.z)
+	var plat_body := StaticBody3D.new()
+	plat_body.collision_layer = 1
+	plat_body.collision_mask = 0
+	add_child(plat_body)
+	var plat_col := CollisionShape3D.new()
+	var plat_shape := BoxShape3D.new()
+	plat_shape.size = Vector3(2.4, 0.2, 2.4)
+	plat_col.shape = plat_shape
+	plat_col.position = platform_pos + Vector3(0, -0.1, 0)
+	plat_body.add_child(plat_col)
+
+	var plat_mesh := BoxMesh.new()
+	plat_mesh.size = Vector3(2.4, 0.2, 2.4)
+	plat_mesh.material = _material(_floor_color())
+	var plat_inst := MeshInstance3D.new()
+	plat_inst.mesh = plat_mesh
+	plat_inst.position = platform_pos + Vector3(0, -0.1, 0)
+	add_child(plat_inst)
+
+	for z_dir in [-1.0, 1.0]:
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(2.4, 0.9, 0.1)
+		rail_mesh.material = _material(_wall_color())
+		var rail := MeshInstance3D.new()
+		rail.mesh = rail_mesh
+		rail.position = platform_pos + Vector3(0, 0.45, z_dir * 1.15)
+		add_child(rail)
+
+	_platform_points.clear()
+	_platform_points.append(platform_pos + Vector3(-0.55, 0.15, -0.55))
+	_platform_points.append(platform_pos + Vector3(0.55, 0.15, 0.55))
+	print("[Level] zinapoyalar qurildi (%.1f m balandlik)" % rise)
+
+
+# --- Bodom suvi / batareya va E bilan olinadigan buyumlar ---------------------
+
+func _spawn_pickups() -> void:
+	for i in int(_theme.get("almond", 2)):
+		_spawn_random_interactable("almond")
+	for i in int(_theme.get("battery", 2)):
+		_spawn_random_interactable("battery")
+
+
+func _spawn_random_interactable(kind: String) -> void:
+	if _open_cells.is_empty():
+		return
+	for _attempt in 40:
+		var cell: Vector2i = _open_cells[randi() % _open_cells.size()]
+		var pos := cell_to_world(cell.x, cell.y) + Vector3(0, 0.7, 0)
+		if pos.distance_to(_spawn) < _cell * 1.5:
+			continue
+		_spawn_interactable(pos, kind)
+		return
+
+
+func _spawn_interactable(pos: Vector3, kind: String) -> void:
+	_pickup_count += 1
+	var area: Area3D = INTERACTABLE_SCRIPT.new()
+	area.kind = kind
+	area.collision_layer = 4
+	area.collision_mask = 2
+	area.monitoring = false
+	area.position = pos
+
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.0, 1.2, 1.0)
+	col.shape = shape
+	area.add_child(col)
+
+	var mesh_inst := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	if kind == "almond":
+		mesh.size = Vector3(0.16, 0.34, 0.16)
+		mesh.material = _material(Color(0.95, 0.9, 0.78), true)
+	else:
+		mesh.size = Vector3(0.26, 0.14, 0.12)
+		mesh.material = _material(Color(0.35, 0.85, 0.45), true)
+	mesh_inst.mesh = mesh
+	area.add_child(mesh_inst)
+
+	add_child(area)
+
+
+## 14/15 bekatlaridagi tugun: faqat E bilan yoqiladi, o'zi olinmaydi.
+func _create_node(pos: Vector3, kind: String) -> void:
+	_node_count += 1
+	var color := Color(1.0, 0.32, 0.32) if kind == "beacon" else Color(0.35, 0.9, 1.0)
+	var area: Area3D = INTERACTABLE_SCRIPT.new()
+	area.kind = "node"
+	area.collision_layer = 4
+	area.collision_mask = 2
+	area.monitoring = false
+	area.position = pos
+
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.9, 2.4, 0.9)
+	col.shape = shape
+	area.add_child(col)
+
+	var mesh_inst := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.24, 2.2, 0.24)
+	mesh.material = _material(color, true)
+	mesh_inst.mesh = mesh
+	mesh_inst.position.y = 0.2
+	area.add_child(mesh_inst)
+
+	var base_inst := MeshInstance3D.new()
+	var base_mesh := BoxMesh.new()
+	base_mesh.size = Vector3(0.7, 0.16, 0.7)
+	base_mesh.material = _material(color.darkened(0.35))
+	base_inst.mesh = base_mesh
+	base_inst.position.y = -0.85
+	area.add_child(base_inst)
+
+	add_child(area)
