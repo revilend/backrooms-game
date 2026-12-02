@@ -7,12 +7,7 @@ const ITEMS := [
 	{"id": "battery", "label": "battery", "price": 40}
 ]
 
-const SKINS := [
-	{"id": "businessman", "price": 0},
-	{"id": "partygoer", "price": 300},
-	{"id": "watchman", "price": 500},
-	{"id": "smiler", "price": 800}
-]
+const SKINS_SCRIPT := preload("res://scripts/skins.gd")
 
 var _panel: Control
 var _coins_label: Label
@@ -129,15 +124,15 @@ func _refresh() -> void:
 		row.add_child(buy)
 		_items_box.add_child(row)
 
-	for skin in SKINS:
-		var id := String(skin["id"])
-		var price := int(skin["price"])
+	for skin_id in SKINS_SCRIPT.IDS:
+		var id := String(skin_id)
+		var price := SKINS_SCRIPT.get_price(id)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		var name_label := Label.new()
 		var owned := GameState.has_skin(id)
 		var chosen := GameState.player_skin == id
-		name_label.text = "%s%s" % [Localization.t("skin_" + id), "" if owned else " — %d" % price]
+		name_label.text = "%s%s" % [Localization.t(SKINS_SCRIPT.label_key(id)), "" if owned else " — %d" % price]
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
 		var button := Button.new()
@@ -169,13 +164,13 @@ func _buy_skin(id: String, price: int) -> void:
 		GameState.info.emit(Localization.t("no_coins"))
 		return
 	GameState.unlock_skin(id)
-	GameState.player_skin = id
+	GameState.set_skin(id)
 	SaveManager.save_game()
 	AudioManager.play_sfx("win", -6.0)
 	_refresh()
 
 
 func _select_skin(id: String) -> void:
-	GameState.player_skin = id
+	GameState.set_skin(id)
 	SaveManager.save_game()
 	_refresh()

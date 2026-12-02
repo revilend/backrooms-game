@@ -63,6 +63,8 @@ func _ready() -> void:
 	_flash.light_energy = 2.6
 	_flash.shadow_enabled = false
 	_camera.add_child(_flash)
+	_apply_skin_color()
+	GameState.skin_changed.connect(_on_skin_changed)
 
 	_ray = RayCast3D.new()
 	_ray.target_position = Vector3(0.0, -0.12, -3.0)
@@ -127,6 +129,16 @@ func _physics_process(delta: float) -> void:
 	_update_flashlight(delta)
 	_update_interaction()
 	_update_footsteps(delta, moving, sprinting)
+
+
+## Tanlangan skin rangi fonarga o'tadi (do'konda tanlanganda darhol yangilanadi).
+func _apply_skin_color() -> void:
+	if _flash != null:
+		_flash.light_color = GameState.skin_color()
+
+
+func _on_skin_changed(_id: String) -> void:
+	_apply_skin_color()
 
 
 ## O'tirganda kollayder ham kichrayadi — 1.25 m shiftli ventilyatsiya

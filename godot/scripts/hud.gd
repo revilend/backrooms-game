@@ -75,6 +75,7 @@ func _ready() -> void:
 	GameState.stamina_changed.connect(_on_stamina_changed)
 	GameState.items_changed.connect(_on_items_changed)
 	GameState.coins_changed.connect(_on_coins_changed)
+	GameState.skin_changed.connect(_on_skin_changed)
 
 	var player := get_tree().get_first_node_in_group("player")
 	if player and player.has_signal("prompt_changed"):
@@ -85,6 +86,7 @@ func _ready() -> void:
 	_on_stamina_changed(GameState.stamina)
 	_on_items_changed("")
 	_on_coins_changed(GameState.coins)
+	_apply_skin_accent()
 
 
 func _make_bar(parent: Node, color: Color) -> ProgressBar:
@@ -130,6 +132,18 @@ func _on_items_changed(_kind: String) -> void:
 
 func _on_coins_changed(_value: int) -> void:
 	_on_items_changed("")
+
+
+## HUD aksenti tanlangan skin rangiga moslashadi.
+func _apply_skin_accent() -> void:
+	var accent := GameState.skin_color()
+	_keys.add_theme_color_override("font_color", accent)
+	_items.add_theme_color_override("font_color", accent.lerp(Color(1, 1, 1), 0.35))
+	_prompt.add_theme_color_override("font_color", accent.lerp(Color(1, 1, 1), 0.25))
+
+
+func _on_skin_changed(_id: String) -> void:
+	_apply_skin_accent()
 
 
 func show_toast(text: String) -> void:

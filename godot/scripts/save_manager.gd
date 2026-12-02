@@ -41,6 +41,7 @@ func load_game() -> bool:
 	GameState.completed_levels = data.get("completed_levels", {})
 	GameState.player_skin = String(data.get("player_skin", "businessman"))
 	GameState.language = String(data.get("language", "uz"))
+	GameState.skin_changed.emit(GameState.player_skin)
 	var inv: Variant = data.get("inventory", {})
 	if typeof(inv) == TYPE_DICTIONARY:
 		for k in inv.keys():

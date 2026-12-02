@@ -44,6 +44,7 @@ godot/
     hud.gd               # HUD: bekat nomi, kalitlar, bodom/batareya/tanga
     interactable.gd      # bodom suvi, batareya, 14/15 tugunlari (E)
     shop.gd              # do'kon + personaj tanlash (Tab)
+    skins.gd             # skin jadvali: narx va aksent rangi
     pause_manager.gd     # yagona pauza: Esc/Tab faqat shu yerda hal qilinadi
     exit_door.gd         # chiqish eshigi
     game_state.gd        # holat, inventar, tangalar, skinlar, saqlash
@@ -68,7 +69,7 @@ JS `CAMPAIGN_ORDER` bilan bir xil. Har biri `level_theme.gd` da JS
 | **14/15 tugunlari** | Yig'ilmaydi: faqat `E` bilan yoqiladi, yonganda yorug'lik + hisoblagich (5 tadan) |
 | **Bodom suvi / batareya** | `E` bilan olinadi, `1`/`2` bilan ishlatiladi; inventar 5 tagacha; HUD'da ko'rinadi |
 | **Do'kon** | `Tab`: bodom suvi 50, batareya 40, personajlar 300/500/800 tanga |
-| **Personajlar** | 4 ta skin: ishbilarmon (bepul), ziyofatchi, qorovul, smiler; tanlov saqlanadi |
+| **Personajlar** | 4 ta skin: ishbilarmon (bepul), ziyofatchi, qorovul, smiler. Tanlangan skin **fonar rangini va HUD aksentini** o'zgartiradi, tanlov `user://` save'da saqlanadi |
 | **Crouch kollayderi** | O'tirganda kapsula 1.65 → 1.05 m, radius 0.34 → 0.30 — ventga kirish uchun |
 | **Yagona pauza** | `PauseManager` — `Esc` ochiq oynani yopadi, bo'sh bo'lsa pauza menyusini ochadi; `Tab` faqat do'konni ochadi/yopadi, menyu ochiq bo'lsa e'tiborsiz |
 
@@ -105,6 +106,9 @@ model ro'yxatdan chiqariladi.
   tanga yetmasa `false`, inventar 5 da to'xtaydi.
 - ✅ **Crouch kollayderi** testi: `1.05/0.30/0.55` ↔ `1.65/0.34/0.85`,
   interaksiya raycast'i Area3D larni ham ko'radi.
+- ✅ **Skin ko'rinishi**: `partygoer` → fonar/HUD `#ff6fb5`, `smiler` → `#b6ff7a`,
+  `businessman` → `#fff2d6`; saqlab qayta yuklanganda tanlov tiklandi,
+  noto'g'ri id e'tiborsiz qoldi.
 - ⚠️ Vizual ko'rinish, zinapoyaga chiqish hissi, emaklash va do'kon
   oynasi **ko'rilmagan** (GPU/oyna yo'q). `F5` bilan o'zingizda sinang.
 - ⚠️ `mesh_get_surface_count` xabari — Godot 4.3 headless quirk

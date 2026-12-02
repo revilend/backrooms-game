@@ -7,10 +7,12 @@ signal battery_changed(value: float)
 signal stamina_changed(value: float)
 signal coins_changed(value: int)
 signal items_changed(kind: String)
+signal skin_changed(id: String)
 signal died(reason: String)
 signal info(text: String)
 signal level_finished(level_name: String)
 
+const SKINS_SCRIPT := preload("res://scripts/skins.gd")
 const MAX_KEYS := 8
 
 var current_level: String = "level0"
@@ -154,6 +156,18 @@ func has_skin(id: String) -> bool:
 
 func unlock_skin(id: String) -> void:
 	unlocked_skins[id] = true
+
+
+## Tanlangan skinning rangi — fonar va HUD aksenti shundan olinadi.
+func skin_color() -> Color:
+	return SKINS_SCRIPT.get_color(player_skin)
+
+
+func set_skin(id: String) -> void:
+	if not SKINS_SCRIPT.exists(id):
+		return
+	player_skin = id
+	skin_changed.emit(id)
 
 
 func kill_player(reason: String = "caught") -> void:
